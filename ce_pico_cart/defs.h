@@ -24,6 +24,7 @@
     #define MAX(X,Y)    ((X > Y) ? X : Y)
 #endif
 
+#define DEV_FEATURE_CART    16      // CE on the cartridge port - the host maps any ID to the CE one (ce_cores HDD_IF_CART)
 #define DEV_FEATURE_IKBD    8
 #define DEV_FEATURE_FDD     4
 #define DEV_FEATURE_SCSI    2

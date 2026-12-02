@@ -93,7 +93,10 @@ TEST_WRITE 32 kB 336 kB/s, no errors (Pico side: 32 kB read 16 ms, write 19 ms).
 - [x] boot status (not connected yet) for the cartridge loader - PROTO_CMD_BOOT_STATUS, step 5
 - [ ] STinG raw network (`sting_net.cpp` of ce_pico_hdd) - left out: its buffers (~77 kB) + the 128 kB windows don't fit
       the RAM. Bring it back with smaller buffers, or point the ROM3 window at the ROM4 one (step 2 note) to free 64 kB
-- [ ] an own interface type for the host (web UI, logs) instead of reporting ACSI
+- [x] own interface type (2026-12-02): the Pico reports DEV_FEATURE_CART (16) + 0x43; ce_cores HDD_IF_CART maps any ID
+      in the commands to the CE_DD / TRANSLATED ID (no OFF / SLM check), getIdBits() = 0xFF, features letter "C";
+      web UI: no ACSI / SCSI IDs button, GEM Drives / ScreenCast / Update stay; the Pico doesn't check IDs any more;
+      libacsiscsi findCE(IF_CART) = one IDENTIFY on ID 0 (no 0 - 7 scan), the boot loader + CARTTEST the same
 
 ## 4. Atari: libacsiscsi `IF_CART`
 

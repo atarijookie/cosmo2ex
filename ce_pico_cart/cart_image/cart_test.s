@@ -4,7 +4,8 @@
 | sector of the translated drive does (ce_dd_bootsectors), through the cartridge:
 |   1. waits till the Pico is connected to the CE host (PROTO_CMD_BOOT_STATUS), shows its network state; ESC / Space or
 |      60 s: give up, boot on without CE_DD. Shift held at boot: skip it all.
-|   2. finds the ID of the translated drive (TRAN_CMD_IDENTIFY, as find_ce.c)
+|   2. checks that the CE translated drive answers (TRAN_CMD_IDENTIFY on ID 0 - on the cartridge any ID means the CE
+|      device, the host maps it)
 |   3. reads sector 0 of it - the host's boot sector of CE_DD, its config ('XX', RAM size, ID, sector count)
 |   4. Malloc(RAM size), reads sectors 1 - count (the level 2 boot sector + CE_DD.PRG from the host's config drive)
 |   5. jumps to the level 2 boot sector with A1 = the RAM, A2 = A1 + 512 (as ce_dd.bs does) - it relocates CE_DD and
@@ -40,9 +41,9 @@
 |
 | The CE test (ceTest, TODO.md step 3) - PROTO_CMD_CE through the Pico to the CE host, with the host's TEST_READ /
 | TEST_WRITE commands of the translated drive (they don't touch any disk):
-|   - IDs 0 - 7: TEST_READ of 512 B, prints what each ID answers - the translated drive is the one with status 00 and
-|     the right data
-|   - on that ID: TEST_READ of 32 kB (copied to RAM + checked) and TEST_WRITE of 32 kB (checked by the host), timed
+|   - TEST_READ of 512 B on ID 0 (on the cartridge any ID means the CE device): prints what it answers - status 00 and
+|     the right data = OK
+|   - then TEST_READ of 32 kB (copied to RAM + checked) and TEST_WRITE of 32 kB (checked by the host), timed
 |
 | The code runs straight from the cartridge - position dependent only through the header (CART_BASE).
 
@@ -346,11 +347,11 @@ printIpNext:
     movem.l (sp)+,d0-d1/a0-a1
     rts
 
-| -> d7.w: ID of the translated drive (TRAN_CMD_IDENTIFY answers 'CosmosEx translated disk'), -1 none
+| -> d7.w: 0 when the translated drive answers TRAN_CMD_IDENTIFY with 'CosmosEx translated disk', -1 not. Only ID 0 -
+| on the cartridge any ID means the CE device (the host maps it, HDD_IF_CART).
 bootFindId:
     movem.l d0-d6/a0-a4,-(sp)
     moveq   #0,d7
-bootFindIdLoop:
     move.w  #6,(a5)                                 | CDB: ID, 'C', 'E', HOSTMOD_TRANSLATED, TRAN_CMD_IDENTIFY, 0
     move.b  d7,d0
     lsl.b   #5,d0
@@ -376,9 +377,6 @@ bootFindIdCmp:
     dbra    d1,bootFindIdCmp
     bra.s   bootFindIdDone                          | found
 bootFindIdNext:
-    addq.w  #1,d7
-    cmp.w   #8,d7
-    blt.s   bootFindIdLoop
     moveq   #-1,d7
 bootFindIdDone:
     movem.l (sp)+,d0-d6/a0-a4
@@ -970,14 +968,9 @@ ceTestMem:
     movea.l d0,a2                                   | a2: buffer
     moveq   #-1,d7                                  | d7: ID of the translated drive, -1 not found yet
 
-    | IDs 0 - 7: TEST_READ 512 B, xor $1234
+    | TEST_READ 512 B, xor $1234 - just ID 0, the cartridge is one device
     moveq   #0,d6
 ceScan:
-    move.w  d6,d0
-    add.w   #'0',d0
-    bsr     putChar
-    moveq   #':',d0
-    bsr     putChar
     move.w  d6,d0
     move.w  #TEST_READ,d1
     move.l  #512,d2
@@ -1026,11 +1019,6 @@ ceScanHex:
 ceScanPrint:
     bsr     print
 ceScanNext:
-    moveq   #' ',d0
-    bsr     putChar
-    addq.w  #1,d6
-    cmp.w   #8,d6
-    blt     ceScan
     lea     msgCrLf(pc),a0
     bsr     print
 
@@ -1712,12 +1700,12 @@ msgInfoNames:   .asciz  "ok "
                 .asciz  ", odd "
                 .asciz  ", late "
 msgSent:        .asciz  "sent words "
-msgCe:          .asciz  "CE host IDs: "
+msgCe:          .asciz  "CE host: "
 msgTo:          .asciz  "to"
 msgNc:          .asciz  "nc"
 msgDash:        .asciz  "--"
 msgBd:          .asciz  "bd"
-msgCeId:        .asciz  "CE"
+msgCeId:        .asciz  "OK, translated drive"
 msgCeRead:      .asciz  "CE TEST_READ 32k: "
 msgCeWrite:     .asciz  "CE TEST_WRITE 32k: "
 msgCeErrors:    .asciz  " kB/s, errors "

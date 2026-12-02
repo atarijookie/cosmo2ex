@@ -42,6 +42,7 @@ void StatusReport::createSingleReportFile(int i)
         if(statuses[i].features & DEV_FEATURE_SCSI) report += std::string("SCSI ");
         if(statuses[i].features & DEV_FEATURE_IKBD) report += std::string("IKBD ");
         if(statuses[i].features & DEV_FEATURE_FDD) report += std::string("FDD ");
+        if(statuses[i].features & DEV_FEATURE_CART) report += std::string("CART ");
 
         report += std::string("\n");
     }

@@ -148,8 +148,13 @@ void HddClient::handleAcsiCommand(uint8_t *bufIn)
 
     AcsiIDinfo* acsiIdInfo = scsi->getAcsiIDinfo();
 
+    if(hwConfig.hddIface == HDD_IF_CART) {                  // cartridge: there's just one device, any ID means the CE one
+        uint8_t ceId = (acsiIdInfo->ceddId != ACSI_ID_NONE) ? acsiIdInfo->ceddId : CEDD_DEFAULT_ACSI_ID;
+        bufIn[0] = (bufIn[0] & 0x1f) | (ceId << 5);
+    }
+
     uint8_t acsiId = bufIn[0] >> 5;                            // get just ACSI ID
-    if(acsiIdInfo->acsiIDdevType[acsiId] == DEVTYPE_OFF) {    // if this ACSI ID is off, reply with error and quit
+    if(acsiIdInfo->acsiIDdevType[acsiId] == DEVTYPE_OFF && hwConfig.hddIface != HDD_IF_CART) {    // if this ACSI ID is off, reply with error and quit
         logHdd(LOG_WARNING, "HddClient::handleAcsiCommand - acsiId %d is OFF, sending CHECK CONDITION", acsiId);
         dataTrans->clear();                                     // drop data / direction left over from previous command, send just status
         dataTrans->setStatus(SCSI_ST_CHECK_CONDITION);
@@ -157,7 +162,7 @@ void HddClient::handleAcsiCommand(uint8_t *bufIn)
         return;
     }
 
-    if(acsiIdInfo->slmIDbits & (1 << acsiId)) {             // SLM laser printer? It has its own command set, no retries
+    if((acsiIdInfo->slmIDbits & (1 << acsiId)) && hwConfig.hddIface != HDD_IF_CART) {  // SLM laser printer? It has its own command set, no retries
         handleSlmCommand(bufIn);
         return;
     }
@@ -351,6 +356,10 @@ uint8_t HddClient::getIdBits(void)
     AcsiIDinfo* acsiIdInfo = scsi->getAcsiIDinfo();
     uint8_t enabledIDbits = acsiIdInfo->enabledIDbits;
 
+    if(hwConfig.hddIface == HDD_IF_CART) {          // cartridge: no IDs - the device takes any, handleAcsiCommand() maps them
+        return 0xff;
+    }
+
     if(hwConfig.hddIface == HDD_IF_SCSI) {          // SLM printers are ACSI only - don't answer on their IDs on SCSI
         enabledIDbits &= ~acsiIdInfo->slmIDbits;
     }
@@ -405,6 +414,10 @@ void HddClient::extractInterfaceInfo(uint8_t xilinxInfo)
         // GOOD
         case 0x42:  hwConfig.version        = 4;                        // v.4
                     hwConfig.hddIface       = HDD_IF_SCSI;              // HDD int: SCSI
+                    break;
+
+        case 0x43:  hwConfig.version        = 4;                        // v.4
+                    hwConfig.hddIface       = HDD_IF_CART;              // HDD int: cartridge port (ce_pico_cart)
                     break;
     }
 

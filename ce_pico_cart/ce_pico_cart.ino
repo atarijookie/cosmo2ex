@@ -174,10 +174,10 @@ void setupAtnBuffers(void)
     storeHeader(atnSendFwVersion, ATN_FW_VERSION, 0);
     storeWord(atnSendFwVersion + TX_HEADER_SIZE, version[0]);
     storeWord(atnSendFwVersion + TX_HEADER_SIZE + 2, version[1]);
-    // TODO (TODO.md step 3): an own interface type for the cartridge - for now it reports itself as ACSI, the commands
-    // it will pass on are ACSI style CDBs
-    atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_ACSI;          // features bits - ACSI
-    atnSendFwVersion[TX_HEADER_SIZE + 5] = 0x41;                    // v.4, ACSI
+    // the cartridge interface: ACSI style CDBs, but no IDs - the host (HDD_IF_CART) takes any ID as the CE device's one,
+    // the web UI shows no ACSI IDs page for it
+    atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_CART;          // features bits - cartridge
+    atnSendFwVersion[TX_HEADER_SIZE + 5] = 0x43;                    // v.4, cartridge ('C')
 }
 
 void loop(void)

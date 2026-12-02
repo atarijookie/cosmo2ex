@@ -7,6 +7,9 @@ level shifters, W6100-EVB-Pico). The plan and its status: [TODO.md](TODO.md).
   device on the cartridge (`IF_CART` in libacsiscsi); test_acsi D (254 sector reads + writes) runs without errors,
   E (read speed) 874 kB/s, writes ~330 kB/s.
 - hold Shift while the ST boots to skip the cartridge boot loader
+- the host sees it as its own interface type, the cartridge (features "C", `HDD_IF_CART` in ce_cores): it has no IDs -
+  any ACSI ID in a command means the CE device (the host maps it to the CE_DD / translated drive's ID), the web UI shows
+  no ACSI IDs page for it, CE_DD finds it with one IDENTIFY instead of scanning IDs 0 - 7
 - based on `ce_pico_hdd` (network, host connection, firmware update over the web UI); the bus code is new. Left out
   for now: STinG raw network (`sting_net`) - not enough RAM next to the 128 kB cartridge windows, see TODO.md
 - the SidecarT projects were used only as a reference for how the cartridge bus works (they are GPL-3), no code from them

@@ -473,6 +473,7 @@ void ChipInterface::storeDeviceFeatures(uint8_t* mac, uint8_t featureBits)
     if(featureBits & DEV_FEATURE_SCSI) featureString += "S";
     if(featureBits & DEV_FEATURE_FDD) featureString += "F";
     if(featureBits & DEV_FEATURE_IKBD) featureString += "I";
+    if(featureBits & DEV_FEATURE_CART) featureString += "C";
 
     Debug::out(whichLog, LOG_DEBUG, "storeDeviceFeatures - mac: %02X:%02X:%02X:%02X:%02X:%02X, features: %s", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], featureString.c_str());
 

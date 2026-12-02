@@ -241,6 +241,7 @@ func deviceFeatures(mac string) map[string]bool {
 			"scsi": true,
 			"fdd":  true,
 			"ikbd": true,
+			"cart": false, // the cartridge device always reports its features
 		}
 	}
 
@@ -252,6 +253,7 @@ func deviceFeatures(mac string) map[string]bool {
 		"scsi": strings.Contains(contentStr, "S"),
 		"fdd":  strings.Contains(contentStr, "F"),
 		"ikbd": strings.Contains(contentStr, "I"),
+		"cart": strings.Contains(contentStr, "C"), // CE on the cartridge port (ce_pico_cart) - HDD without IDs
 	}
 }
 

@@ -47,7 +47,7 @@
 #define PROTO_CMD_CE_DATA       0x0012      // after PROTO_ST_NEED_DATA: the next part of the write data (0 words: no more)
 
 // PROTO_CMD_CE payload: word 0 = CDB length in bytes (6 - 14), words 1 - 7 = the CDB (14 bytes, ACSI form: ID in the
-// top 3 bits of byte 0, 0x1F + ICD byte for the long ones), then the first part of the data to write (up to
+// top 3 bits of byte 0 - any ID, the host maps it to the CE device's one - 0x1F + ICD byte for the long ones), then the first part of the data to write (up to
 // PROTO_CE_WRITE_MAX). The host asks for the write data with DATA_WRITE, in any parts.
 //
 // Replies (the SCSI status byte at +14 of the block, the data at PROTO_DATA_OFFSET):
@@ -68,7 +68,7 @@
 #define PROTO_ST_UNKNOWN_CMD    2
 #define PROTO_ST_TOO_LONG       3
 #define PROTO_ST_NOT_CONNECTED  4           // CE: not connected to the host (yet)
-#define PROTO_ST_NO_DEVICE      5           // CE: this ID isn't enabled on the host
+#define PROTO_ST_NO_DEVICE      5           // CE: not used any more (was: this ID isn't enabled on the host)
 #define PROTO_ST_HOST_TIMEOUT   6           // CE: the host didn't finish the command in time
 #define PROTO_ST_BUSY           7           // CE: the previous command is still running (till its host timeout)
 #define PROTO_ST_BAD_CDB        8           // CE: wrong CDB length

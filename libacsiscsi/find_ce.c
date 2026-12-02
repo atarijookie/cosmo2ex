@@ -50,7 +50,7 @@ uint8_t findDeviceInSupervisor(void)
     machine = getMachineType();
     
     while(1) {
-        if(cartIsPresent()) {                                   // CE on the cartridge port (ce_pico_cart) - any machine
+        if(cartIsPresent()) {                                   // CE on the cartridge port (ce_pico_cart) - any machine, ID 0 (any ID works)
             deviceId = findCE(FIND_DEV_CE, IF_CART);
 
             if(deviceId != DEVICE_NOT_FOUND) {
@@ -141,6 +141,18 @@ uint8_t findCE(uint8_t device, uint8_t hddIf)
     }
 
     hdd_if_select(hddIf);                           // select HDD IF
+
+    if(hddIf == IF_CART) {                          // cartridge: one device, no IDs - the host takes any ID as the CE one
+        res = (device == FIND_DEV_CE) ? ce_identify(0, hddIf) : 0;     // CosmoSolo never sits on the cartridge
+
+        if(res == 1) {
+            (void) Cconws("found!\n\r");
+            return 0;
+        }
+
+        (void) Cconws("not found\n\r");
+        return DEVICE_NOT_FOUND;
+    }
     
     for(id=0; id<8; id++) {                         // try to talk to all ACSI devices
         Cconout('0' + id);                          // write out BUS ID

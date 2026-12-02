@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <pthread.h>
 
+#define DEV_FEATURE_CART    16      // CE on the Atari cartridge port (ce_pico_cart) - no IDs, one device
 #define DEV_FEATURE_IKBD    8
 #define DEV_FEATURE_FDD     4
 #define DEV_FEATURE_SCSI    2
@@ -54,6 +55,7 @@
 // HDD interface types
 #define HDD_IF_ACSI     1
 #define HDD_IF_SCSI     2
+#define HDD_IF_CART     3       // cartridge port (ce_pico_cart): any ACSI ID in the commands means the CE_DD / TRANSLATED ID
 
 #define SCSI_MACHINE_UNKNOWN    0
 #define SCSI_MACHINE_TT         1

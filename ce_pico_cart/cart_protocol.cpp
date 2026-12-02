@@ -179,11 +179,7 @@ static void ceStart(void)
         cdb[i] = dataByteGet(2 + i);
     }
 
-    uint8_t id = cdb[0] >> 5;
-    if(!(settings.enabledIDs & (1 << id))) {
-        reply(frameToken, PROTO_ST_NO_DEVICE, 0);
-        return;
-    }
+    // No ID check - the cartridge is one device, the host (HDD_IF_CART) takes any ID in cdb[0] as the CE device's one.
 
     IPCbuffer* bfr = ipcGetFreeBuffer(0, CMD_TIMEOUT_SHORT);
     if(!bfr) {

@@ -323,10 +323,11 @@
                     var ikbdButton = document.getElementById('ikbd-button');
                     var statusButton = document.getElementById('status-button');
 
-                    // Show ACSI IDs and GEM Drives only if acsi OR scsi is true
-                    var showAcsiButtons = features.acsi || features.scsi;
+                    // GEM Drives, ScreenCast, Update: any HDD device - ACSI, SCSI or the cartridge.
+                    // ACSI / SCSI IDs: not for the cartridge - it has no IDs, it's always the one CE device
+                    var showAcsiButtons = features.acsi || features.scsi || features.cart;
                     if (acsiButton) {
-                        acsiButton.style.display = showAcsiButtons ? 'block' : 'none';
+                        acsiButton.style.display = (features.acsi || features.scsi) ? 'block' : 'none';
                         // Update button text based on features
                         if (showAcsiButtons) {
                             if (features.acsi) {

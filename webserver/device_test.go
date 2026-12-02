@@ -171,3 +171,35 @@ func TestDeleteDeviceNotFound(t *testing.T) {
 		t.Fatalf("status %d, want 404", code)
 	}
 }
+
+// deviceFeatures: the features file written by ce_cores - "C" is the cartridge device (an HDD without IDs)
+func TestDeviceFeaturesCartridge(t *testing.T) {
+	settingsDir := t.TempDir()
+	t.Setenv("SETTINGS_DIR", settingsDir)
+
+	write := func(mac, features string) {
+		if err := os.MkdirAll(filepath.Join(settingsDir, mac), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(settingsDir, mac, "features"), []byte(features), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("AABBCCDDEE01", "C")
+	write("AABBCCDDEE02", "AI")
+
+	cart := deviceFeatures("AABBCCDDEE01")
+	if !cart["cart"] || cart["acsi"] || cart["scsi"] || cart["fdd"] || cart["ikbd"] {
+		t.Errorf("cartridge device: got %v, want only cart", cart)
+	}
+
+	acsi := deviceFeatures("AABBCCDDEE02")
+	if acsi["cart"] || !acsi["acsi"] || !acsi["ikbd"] {
+		t.Errorf("ACSI device: got %v, want acsi + ikbd, no cart", acsi)
+	}
+
+	unknown := deviceFeatures("AABBCCDDEE03") // no features file yet - all the old features, not the cartridge
+	if unknown["cart"] || !unknown["acsi"] || !unknown["scsi"] {
+		t.Errorf("unknown device: got %v, want acsi + scsi, no cart", unknown)
+	}
+}
