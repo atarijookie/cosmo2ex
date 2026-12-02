@@ -10,6 +10,7 @@
 	.globl	_useOldGDHandler
 	.globl	_pexec_postProc
     .globl  _pexec_callOrig
+    .globl  _ptermresSeen
     
 | ------------------------------------------------------
 	.text
@@ -47,6 +48,11 @@ gemdos_call:
 	cmp.w	#0x100,d0				        | number of entries in the function table
 	bhs.b	callOriginalHandler		        | >=0x100 are MiNT functions
 
+   	cmp.w   #0x0031,d0                      | Ptermres()? Note it (the program stays resident, gemdos_pexec.c must
+	bne.b   notPtermres                     | not free its memory), then the original handler - it doesn't return
+	st      _ptermresSeen
+	bra.b   callOriginalHandler
+notPtermres:
    	cmp.w   #0x004b,d0                      | Pexec()?
 	bne.b   callCustomHandlerNotPexec       | not Pexec(), just call the custom handler
 
@@ -176,6 +182,7 @@ callOriginalPexec:
 	.data
 _pexec_postProc:    dc.w    0       | 1 = post-process PE_LOADGO
 _pexec_callOrig:    dc.w    0       | 1 = after custom handler call original Pexec (no post processing)
+_ptermresSeen:      dc.b    0       | non-zero = a Ptermres() went through since gemdos_pexec.c cleared it
 	.even
 pexecParams:        dc.l    0       | pointer to the params of the Pexec() being handled
 

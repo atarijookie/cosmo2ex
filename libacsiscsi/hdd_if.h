@@ -74,6 +74,7 @@ extern THDif hdIf;
 #define IF_CART         4       // cartridge port (ce_pico_cart) - see cart.c
 
 void hdd_if_select(int ifType);     // call this function with above define as a param to init the pointers depending on that interface
+int  hdd_if_typeOf(const THDif* other);     // supervisor: the IF_* another program's hdIf (CE_DD's, CEPI cookie) uses, IF_NONE if unknown
 //--------------------------------
 
 void hdIfCmdAsUser(uint8_t readNotWrite, uint8_t *cmd, uint8_t cmdLength, uint8_t *buffer, uint16_t sectorCount);

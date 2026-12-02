@@ -4,6 +4,7 @@
 
 #include "../libacsiscsi/acsi.h"
 #include "../libacsiscsi/hdd_if.h"
+#include "../libacsiscsi/cart.h"
 #include "../libacsiscsi/stdlib.h"
 #include "globdefs.h"
 #include "global.h"
@@ -109,6 +110,20 @@ static uint8_t scanIf(int ifType)
     return FALSE;
 }
 
+static THDif *superHdIf;
+static int superIfType;
+static uint8_t superCart;
+
+static void ifTypeSuper(void)       // supervisor: CE_DD's interface (needs the cartridge's reply block for IF_CART)
+{
+    superIfType = hdd_if_typeOf(superHdIf);
+}
+
+static void cartPresentSuper(void)
+{
+    superCart = cartIsPresent();
+}
+
 // the ID CE_DD uses - it publishes its hdIf in the CEPI cookie
 static uint8_t tryCeDdDevice(void)
 {
@@ -122,16 +137,14 @@ static uint8_t tryCeDdDevice(void)
         return FALSE;
     }
 
-    int ifType;
-    switch(ceHdIf->scsiHostId) {                    // which interface CE_DD uses
-        case 0xff:  ifType = IF_ACSI;           break;
-        case 7:     ifType = IF_SCSI_TT;        break;
-        case 0:     ifType = IF_SCSI_FALCON;    break;
-        default:    return FALSE;
+    superHdIf = ceHdIf;                             // which interface CE_DD uses - ACSI, SCSI or the cartridge
+    Supexec(ifTypeSuper);
+    if(superIfType == IF_NONE) {
+        return FALSE;
     }
 
-    hdd_if_select(ifType);
-    return netIdentify(id);
+    hdd_if_select(superIfType);
+    return netIdentify(superIfType == IF_CART ? 0 : id);
 }
 
 uint8_t ceFindNetDevice(void)
@@ -141,6 +154,14 @@ uint8_t ceFindNetDevice(void)
     hdIf.maxRetriesCount = 0;                       // devices on the other IDs won't answer - don't retry
 
     found = tryCeDdDevice();
+
+    if(!found) {                                    // CE on the cartridge port - one device, any ID
+        Supexec(cartPresentSuper);
+        if(superCart) {
+            hdd_if_select(IF_CART);
+            found = netIdentify(0);
+        }
+    }
 
     if(!found) {
         uint8_t machine = (uint8_t) (readCookie(0x5f4d4348UL) >> 16);   // '_MCH': 2 = TT, 3 = Falcon

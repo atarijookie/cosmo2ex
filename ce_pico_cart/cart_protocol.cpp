@@ -8,6 +8,7 @@
 #include "cart_protocol.h"
 #include "ipc.h"
 #include "boot_status.h"
+#include "sting_net.h"
 
 // See cart_protocol.h for the protocol. The addresses come from cartAddrRing (every bus cycle, logged by DMA), so a
 // late core 1 doesn't lose words - unless it's late by more than the ring (~2 ms of back to back bus cycles).
@@ -44,6 +45,7 @@ static struct {
     uint32_t parts;                 // MORE / NEED_DATA count - for the log
     uint32_t lastHostMsg;           // millis() of the last host message - for the log
     uint32_t maxHostGap;            // the longest wait for the host while not waiting for the Atari - for the log
+    bool     quiet;                 // not logged (STinG's raw network commands)
 } ce;
 
 static IPCbuffer* pendingBfr = NULL;    // host message being handled - the read data may not fit the reply area at once
@@ -135,6 +137,7 @@ static void releasePending(void)
 // the end of the command - status byte from the host, or an error
 static void ceReply(uint16_t protoStatus, uint8_t scsiStatus)
 {
+    if(!ce.quiet)
     debug("cart CE end: status %d, scsi %02X, read %u B, wrote %u B, %u host messages, %u ms (%u parts, Atari %u ms, max host gap %u ms)\n",
           protoStatus, scsiStatus, ce.readTotal, ce.writeTotal, ce.hostMessages, millis() - ce.start, ce.parts, ce.atariMs,
           ce.maxHostGap);
@@ -173,11 +176,6 @@ static void ceStart(void)
     ce.token = frameToken;
     block[7] = 0;
 
-    if(!connected) {
-        reply(frameToken, PROTO_ST_NOT_CONNECTED, 0);
-        return;
-    }
-
     uint32_t cdbLen = data[0];
     if(frameCount < PROTO_CE_HEADER_WORDS || cdbLen < 6 || cdbLen > 14) {
         reply(frameToken, PROTO_ST_BAD_CDB, 0);
@@ -187,6 +185,17 @@ static void ceStart(void)
     uint8_t cdb[14];
     for(uint32_t i=0; i<14; i++) {
         cdb[i] = dataByteGet(2 + i);
+    }
+
+    // The raw network commands of STinG / MiNTnet (CE_ETH.STX, CE_ETH.XIF) are answered by the Pico itself (sting_net.cpp
+    // on core 0) - they work without the host too. Everything else needs the host.
+    bool icd = (cdb[0] & 0x1f) == 0x1f;
+    const uint8_t* p = icd ? cdb + 1 : cdb;
+    bool rawNet = (p[0] & 0x1f) == 0 && p[1] == 'C' && p[2] == 'E' && (p[3] & 0x7f) == HOSTMOD_RAW_NET;
+
+    if(!connected && !rawNet) {
+        reply(frameToken, PROTO_ST_NOT_CONNECTED, 0);
+        return;
     }
 
     // No ID check - the cartridge is one device, the host (HDD_IF_CART) takes any ID in cdb[0] as the CE device's one.
@@ -204,9 +213,11 @@ static void ceStart(void)
     ce.lastActivity = millis();
     ce.start = ce.lastActivity;
     ce.lastHostMsg = ce.lastActivity;
+    ce.quiet = rawNet;
     ce.writeBase = 2 * PROTO_CE_HEADER_WORDS;
     ce.writeAvail = (frameCount - PROTO_CE_HEADER_WORDS) * 2;
 
+    if(!rawNet)                         // the raw network ones come often (polling) - not logged
     debug("cart CE start: %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X (%u B), write data %u B\n", cdb[0], cdb[1], cdb[2],
           cdb[3], cdb[4], cdb[5], cdb[6], cdb[7], cdb[8], cdb[9], cdbLen, ce.writeAvail);
 

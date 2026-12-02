@@ -5,6 +5,7 @@
 
 #include "../libacsiscsi/acsi.h"
 #include "../libacsiscsi/hdd_if.h"
+#include "../libacsiscsi/cart.h"
 #include "../libacsiscsi/stdlib.h"
 #include "../libacsiscsi/translated.h"
 #include "video.h"
@@ -90,13 +91,18 @@ static uint8_t scanIf(int ifType)
 }
 
 static uint32_t cookieVal;
-static void readCepiSuper(void)
+static int cepiIfType;
+static uint8_t cartPresent;
+static void readCepiSuper(void)     // also which interface CE_DD uses, and whether CE is on the cartridge port
 {
     uint32_t *jar = *((uint32_t **) 0x5a0);
-    cookieVal = 0;
+    cookieVal  = 0;
+    cepiIfType = IF_NONE;
+    cartPresent = cartIsPresent();
     for(; jar && jar[0] != 0; jar += 2) {
         if(jar[0] == 0x43455049UL) {                                // 'CEPI' - CE_DD's hdIf
             cookieVal = jar[1];
+            cepiIfType = hdd_if_typeOf((THDif *) cookieVal);
             return;
         }
     }
@@ -111,16 +117,15 @@ uint8_t brwFind(void)
     Supexec(readCepiSuper);                                         // the device CE_DD uses first
     THDif *ceHdIf = (THDif *) cookieVal;
     if(ceHdIf && ceHdIf->ceDeviceId <= 7) {
-        int ifType = -1;
-        switch(ceHdIf->scsiHostId) {
-            case 0xff:  ifType = IF_ACSI;           break;
-            case 7:     ifType = IF_SCSI_TT;        break;
-            case 0:     ifType = IF_SCSI_FALCON;    break;
+        if(cepiIfType != IF_NONE) {
+            hdd_if_select(cepiIfType);
+            found = identify(cepiIfType == IF_CART ? 0 : ceHdIf->ceDeviceId);
         }
-        if(ifType >= 0) {
-            hdd_if_select(ifType);
-            found = identify(ceHdIf->ceDeviceId);
-        }
+    }
+
+    if(!found && cartPresent) {                                     // CE on the cartridge port - one device, any ID
+        hdd_if_select(IF_CART);
+        found = identify(0);
     }
 
     if(!found) {

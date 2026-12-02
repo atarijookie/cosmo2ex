@@ -71,14 +71,7 @@ the Pico (33324), odd words arrive; send ~300 kB/s. See readme.md "Step 2 test".
 - [x] read / copy speed of the reply window (2327 / 1422 kB/s) (the first per-frame timing was too coarse, 3200 kB/s was wrong) - now
       16 x 16 kB timed as one block, read only and copied to RAM
 - [x] longer run from the desktop (500 + 32 frames) - all OK (2026-12-02)
-- [ ] later: ROM3 window could point to the ROM4 one (Y = X) - frees 64 kB of RAM (e.g. for STinG), once the bus test
-      isn't needed
-
-## 3. Pico: CE integration
-
-**Works on a real ST with the host** (2026-12-02): translated drive found on its ID, TEST_READ 32 kB 800 kB/s,
-TEST_WRITE 32 kB 336 kB/s, no errors (Pico side: 32 kB read 16 ms, write 19 ms). Test: readme.md "Step 3 test".
-
+- [x] ROM3 window freed (see STinG below)
 - [x] `PROTO_CMD_CE` (cart_protocol.h): payload = CDB length + 14 CDB bytes (ACSI form, ID in byte 0) + the write data;
       the Pico passes the CDB to the host like the ACSI bridge (core 0, ATN_ACSI_COMMAND), keeps the write data till the
       host asks for it (DATA_WRITE, in any parts - zeros past what the Atari sent), collects the read data in the reply
@@ -91,8 +84,16 @@ TEST_WRITE 32 kB 336 kB/s, no errors (Pico side: 32 kB read 16 ms, write 19 ms).
 - [x] test: `ceTest` in cart_test.s - TEST_READ / TEST_WRITE of the translated drive (no disk access)
 - [x] run it on a real ST with the host
 - [x] boot status (not connected yet) for the cartridge loader - PROTO_CMD_BOOT_STATUS, step 5
-- [ ] STinG raw network (`sting_net.cpp` of ce_pico_hdd) - left out: its buffers (~77 kB) + the 128 kB windows don't fit
-      the RAM. Bring it back with smaller buffers, or point the ROM3 window at the ROM4 one (step 2 note) to free 64 kB
+- [x] STinG raw network (2026-12-02, builds, not run): ROM3 has no RAM of its own any more (base 0x20000000, only read)
+      - 64 kB freed; window + address ring in .uninitialized_data (after .bss, no alignment padding) - heap 64 kB;
+      sting_net.cpp + its core 0 hooks back; RAW_NET commands work without the host. CE_ETH.STX / .XIF: hdd_if_typeOf()
+      in libacsiscsi tells IF_CART from CE_DD's hdIf, scan tries the cartridge first
+- [x] ce_fakesting/cecmd.c and ce_browser_prg/brw.c: hdd_if_typeOf() (via Supexec) + try IF_CART first - builds, not run
+- [x] fake STinG (CE_STING.PRG, host network) over the cartridge: test_sting all tests on ST TOS 1.02, 2026-12-02 -
+      same as real STinG 1.26 on all 911 exact values except resolve("localhost") (on purpose). Needed a CE_DD fix
+      (TOS 1.0x PE_GO path freed the memory of Ptermres programs) and test_sting on the shared buffers (1 MB ST)
+- [ ] test real STinG + CE_ETH.STX (the Pico's sting_net raw frames - not used by the fake STinG), ping from the LAN;
+      CARTTEST bus test (ROM3 now only timed)
 - [x] own interface type (2026-12-02): the Pico reports DEV_FEATURE_CART (16) + 0x43; ce_cores HDD_IF_CART maps any ID
       in the commands to the CE_DD / TRANSLATED ID (no OFF / SLM check), getIdBits() = 0xFF, features letter "C";
       web UI: no ACSI / SCSI IDs button, GEM Drives / ScreenCast / Update stay; the Pico doesn't check IDs any more;

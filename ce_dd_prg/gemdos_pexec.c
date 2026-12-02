@@ -17,6 +17,8 @@
 #include "bios.h"
 #include "main.h"
 
+extern volatile uint8_t ptermresSeen;                  // gemdos_asm.s - a Ptermres() went through
+
 // * CosmosEx GEMDOS driver by Jookie, 2013 & 2014
 // * GEMDOS hooks part (assembler and C) by MiKRO (Miro Kropacek), 2013
 
@@ -229,9 +231,18 @@ int32_t custom_pexec( void *sp )
 		return (uint32_t) pBasePage;
 	}
 
-	// TOS 1.00 / 1.02 - no PE_GOTHENFREE: run it from here, then free its memory
+	// TOS 1.00 / 1.02 - no PE_GOTHENFREE: run it from here, then free its memory - but not when it stayed resident with
+	// Ptermres() (a driver, e.g. CE_STING.PRG): freeing it let the next program overwrite the resident code. The flag is
+	// set by gemdos_asm.s for any Ptermres() - one of a grandchild started by TOS would only keep this memory (a leak).
+	uint8_t outerSeen = ptermresSeen;                                   // nested Pexec() of the child - keep the outer flag
+	ptermresSeen = 0;
+
 	int32_t res = Pexec(PE_GO, 0, (char *) pBasePage, 0);
-	freeTheBasePage(sBasePage);
+
+	if(!ptermresSeen) {
+		freeTheBasePage(sBasePage);
+	}
+	ptermresSeen = outerSeen | ptermresSeen;
 	return res;
 }
 

@@ -15,7 +15,7 @@ extern uint32_t MY_ADDR;                // our IP, as STinG reports it in CNgeti
 extern uint8_t  slowMachine;            // longer timeouts
 
 extern uint8_t *rBuf, *wBuf;            // wBuf[i] = (uint8_t) i
-#define BUF_SIZE        (130 * 1024)
+#define BUF_SIZE        (128 * 1024)       // = SHARED_BUFFER_SIZE of common/buffers.h - rBuf / wBuf are those
 
 // ports of the test server, see ../sting_server/sting_server.c - all relative to the base port
 extern uint16_t serverPortBase;         // 10000 by default, asked at start (server: sting_server -p <port>)

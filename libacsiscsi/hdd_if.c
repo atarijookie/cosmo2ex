@@ -186,3 +186,20 @@ void hdIfCmdAsUser(uint8_t readNotWrite, uint8_t *cmd, uint8_t cmdLength, uint8_
     Supexec(hdIfCmdAsSuper);
 }
 //--------------------------------------------------
+
+// Supervisor. The interface of another program's hdIf (CE_DD publishes its hdIf in the CEPI cookie): the cartridge sets
+// dmaAlignMask 0 (checked with the cartridge itself - older CE_DD don't have the field), else by the SCSI host ID.
+int hdd_if_typeOf(const THDif* other)
+{
+    if(other->dmaAlignMask == 0 && cartIsPresent()) {
+        return IF_CART;
+    }
+
+    switch(other->scsiHostId) {
+        case 0xff:  return IF_ACSI;
+        case 7:     return IF_SCSI_TT;
+        case 0:     return IF_SCSI_FALCON;
+    }
+
+    return IF_NONE;
+}

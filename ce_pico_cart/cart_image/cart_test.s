@@ -23,10 +23,9 @@
 | - from the desktop (cartridge drive, CARTTEST.TOS): 16 bus test passes, a long protocol test, the CE test, a key
 |
 | A bus test pass:
-|   1. word reads of ROM4 $2000 - $3FFF and of the whole ROM3 - compared with the pattern
-|   2. byte reads of all the odd addresses of ROM3 (/UDS H, only /LDS L - what the command protocol will use)
-|   3. byte reads of all the even addresses of ROM3 (/UDS L)
-|   The time of step 1 on ROM3 (64 kB of word reads) gives the read speed.
+|   1. word reads of ROM4 $2000 - $3FFF - compared with the pattern
+|   2. byte reads of the odd addresses there (/UDS H, only /LDS L - what the command protocol uses), then the even ones
+|   3. 64 kB of word reads of ROM3 - timed, not compared (ROM3 has no data of its own, it carries the commands)
 |
 | Pattern: the word at offset o of a window: idx = o / 2, value = idx ^ rol.w(idx, 7) ^ salt, salt ROM4 0xA55A, ROM3 0x5AA5.
 | Keep it the same as cartPatternWord() in ../cart_bus.cpp.
@@ -599,21 +598,24 @@ passLoop:
     move.w  #SALT_ROM4,d2
     bsr     checkWords
 
-    | ROM3 words - timed
+    | ROM4 bytes of the pattern, odd (/UDS H) and even addresses
+    movea.l #CART_BASE + PATTERN_START + 1,a0
+    bsr     checkBytes
+    movea.l #CART_BASE + PATTERN_START,a0
+    bsr     checkBytes
+
+    | ROM3 words - only timed: ROM3 has no data of its own (it carries the commands), its content isn't checked
     move.l  HZ200.w,-(sp)
     movea.l #ROM3_BASE,a0
-    move.l  #0x10000 / 2,d4
-    moveq   #0,d3
-    move.w  #SALT_ROM3,d2
-    bsr     checkWords
+    move.w  #0x10000 / 8 - 1,d4
+rom3Read:
+    tst.w   (a0)+
+    tst.w   (a0)+
+    tst.w   (a0)+
+    tst.w   (a0)+
+    dbra    d4,rom3Read
     move.l  HZ200.w,d4
     sub.l   (sp)+,d4                                | d4: ticks of 64 kB word reads (5 ms each)
-
-    | ROM3 bytes, odd and even addresses
-    movea.l #ROM3_BASE + 1,a0
-    bsr     checkBytes
-    movea.l #ROM3_BASE,a0
-    bsr     checkBytes
 
     tst.l   d5
     bne.s   passErrors
@@ -676,16 +678,18 @@ checkWordsNext:
     rts
 
 | a0: ROM3 address of the 1st byte (odd: low bytes, even: high bytes), checks every 2nd byte of ROM3. Counts errors in d5.
+| a0: ROM4 address of the 1st pattern byte (odd: low bytes, even: high bytes), checks every 2nd byte of the pattern
+| ($2000 - $3FFF). Counts errors in d5.
 checkBytes:
     movem.l d2-d4,-(sp)
-    move.l  #0x10000 / 2,d4
-    moveq   #0,d3                                   | idx
+    move.l  #(0x4000 - PATTERN_START) / 2,d4
+    move.w  #PATTERN_START / 2,d3                   | idx
 checkBytesLoop:
     move.w  d3,d0
     move.w  d0,d1
     rol.w   #7,d1
     eor.w   d1,d0
-    eor.w   #SALT_ROM3,d0                           | d0: expected word
+    eor.w   #SALT_ROM4,d0                           | d0: expected word
     move.l  a0,d2
     btst    #0,d2
     bne.s   checkBytesLow

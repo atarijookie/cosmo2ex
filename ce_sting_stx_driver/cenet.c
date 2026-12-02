@@ -1,3 +1,4 @@
+#include "cart.h"
 #include <mint/osbind.h>
 #include <stdint.h>
 
@@ -107,16 +108,13 @@ static uint8 tryCeDdDevice(void)
         return FALSE;
     }
 
-    int ifType;
-    switch(ceHdIf->scsiHostId) {            // which interface CE_DD uses
-        case 0xff:  ifType = IF_ACSI;           break;
-        case 7:     ifType = IF_SCSI_TT;        break;
-        case 0:     ifType = IF_SCSI_FALCON;    break;
-        default:    return FALSE;
+    int ifType = hdd_if_typeOf(ceHdIf);     // which interface CE_DD uses - ACSI, SCSI or the cartridge
+    if(ifType == IF_NONE) {
+        return FALSE;
     }
 
     hdd_if_select(ifType);
-    return isOurDevice(id);
+    return isOurDevice(ifType == IF_CART ? 0 : id);
 }
 
 uint8 netFindDevice(void)
@@ -132,7 +130,12 @@ uint8 netFindDevice(void)
         return TRUE;
     }
 
-    switch(getMachineType()) {             // no CE_DD (or it has another device) - look on the buses
+    if(cartIsPresent()) {                   // CE on the cartridge port - one device, any ID
+        hdd_if_select(IF_CART);
+        found = isOurDevice(0);
+    }
+
+    if(!found) switch(getMachineType()) {  // no CE_DD (or it has another device) - look on the buses
         case MACHINE_TT:
             found = scanIf(IF_ACSI) || scanIf(IF_SCSI_TT);
             break;

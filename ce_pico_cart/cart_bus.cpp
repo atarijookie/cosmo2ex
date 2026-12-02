@@ -21,9 +21,8 @@
     #error "the pins in defs.h don't match cart_bus.pio"
 #endif
 
-// Both windows in RAM, each 64 kB aligned: the PIO makes the RAM address as (window address >> 16) << 16 | Atari address.
-// The arrays can't move, the PIO + DMA read them all the time.
-uint16_t cartWindow[2][CART_WIN_WORDS] __attribute__((aligned(65536)));
+// cartWindow and cartAddrRing (both aligned) are in zz_cart_ram.cpp - see there.
+static_assert((CART_ROM3_BASE % 65536) == 0, "CART_ROM3_BASE must be 64 kB aligned");
 
 static PIO  cartPio = pio1;             // pio0 may have the LOG_LED debug UART
 static int  smEdgeRom4 = -1;
@@ -36,7 +35,6 @@ static int  dmaLog = -1;                // the address dmaLookup used -> cartAdd
 // Every served address (RAM address = window base | Atari offset), written by dmaLog after the data is on its way to
 // the PIO - so logging costs the bus cycle nothing. The ring wraps by the DMA ring feature (needs the alignment).
 // cartAddrRingWritePos() tells where the DMA will write next, the reader (cart_protocol.cpp) follows it.
-uint32_t cartAddrRing[CART_ADDR_RING_ENTRIES] __attribute__((aligned(CART_ADDR_RING_ENTRIES * 4)));
 
 static void busPinsInit(void)
 {
@@ -88,6 +86,11 @@ static bool claimAll(void)
 
 bool cartBusInit(void)
 {
+    if((uint32_t) &cartWindow[CART_WIN_ROM4][0] == CART_ROM3_BASE) {   // the served addresses would not tell ROM3 from ROM4
+        debug("cartBusInit: the ROM4 window is at CART_ROM3_BASE\n");
+        return false;
+    }
+
     if(!claimAll()) {
         return false;
     }
@@ -105,7 +108,7 @@ bool cartBusInit(void)
     pio_sm_clear_fifos(cartPio, smBus);
     pio_sm_set_enabled(cartPio, smBus, true);
     pio_sm_put_blocking(cartPio, smBus, ((uint32_t) &cartWindow[CART_WIN_ROM4][0]) >> 16);
-    pio_sm_put_blocking(cartPio, smBus, ((uint32_t) &cartWindow[CART_WIN_ROM3][0]) >> 16);
+    pio_sm_put_blocking(cartPio, smBus, CART_ROM3_BASE >> 16);
 
     // DMA: log - the read address of dmaLookup (it doesn't increment, so it's still the served address) -> the ring,
     // then restart dmaAddr. Unpaced, started by dmaLookup's chain.
@@ -144,7 +147,7 @@ bool cartBusInit(void)
     pio_set_sm_mask_enabled(cartPio, (1u << smEdgeRom4) | (1u << smEdgeRom3), true);
 
     debug("cartBusInit: ROM4 window at %08X, ROM3 at %08X, clock %u MHz\n", (uint32_t) &cartWindow[CART_WIN_ROM4][0],
-          (uint32_t) &cartWindow[CART_WIN_ROM3][0], (unsigned) (clock_get_hz(clk_sys) / 1000000));
+          CART_ROM3_BASE, (unsigned) (clock_get_hz(clk_sys) / 1000000));
     return true;
 }
 
@@ -170,7 +173,7 @@ uint32_t __not_in_flash_func(cartAddrRingWritePos)(void)
 
 uint32_t cartWindowBase(int window)
 {
-    return (uint32_t) &cartWindow[window][0];
+    return (window == CART_WIN_ROM3) ? CART_ROM3_BASE : (uint32_t) &cartWindow[CART_WIN_ROM4][0];
 }
 
 void cartPutBytes(int window, uint32_t offset, const uint8_t* data, uint32_t len)
@@ -186,7 +189,8 @@ uint16_t cartPatternWord(int window, uint32_t offset)
 {
     uint16_t idx  = offset / 2;
     uint16_t rol7 = (uint16_t) ((idx << 7) | (idx >> 9));
-    uint16_t salt = (window == CART_WIN_ROM4) ? CART_TEST_SALT_ROM4 : CART_TEST_SALT_ROM3;
+    uint16_t salt = CART_TEST_SALT_ROM4;
+    (void) window;
 
     return idx ^ rol7 ^ salt;
 }
@@ -201,8 +205,5 @@ void cartBusFillTestImage(void)
     for(uint32_t offset = CART_TEST_PATTERN_START; offset < CART_TEST_PATTERN_END; offset += 2) {     // below the reply block
         cartWindow[CART_WIN_ROM4][offset / 2] = cartPatternWord(CART_WIN_ROM4, offset);
     }
-
-    for(uint32_t offset = 0; offset < 2 * CART_WIN_WORDS; offset += 2) {
-        cartWindow[CART_WIN_ROM3][offset / 2] = cartPatternWord(CART_WIN_ROM3, offset);
-    }
 }
+

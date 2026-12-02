@@ -5,6 +5,7 @@
 #include "connection.h"
 #include "utils.h"
 #include "ipc.h"
+#include "sting_net.h"
 #include "fw_update.h"
 #include "boot_status.h"
 
@@ -627,6 +628,8 @@ void handleReadDataReceived(void)
 
         ipcSetBufferAndPutToFifo(bfr, 1, STATE_DATA_READ, actualCnt, NULL, 0);
         dataCnt -= actualCnt;                   // update total data needed to be read
+
+        stingNetProcess();                      // long reads would let W6100 socket 0 buffer overflow meanwhile
     }
 
     // if we should end reading by sending status byte

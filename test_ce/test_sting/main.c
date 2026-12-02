@@ -6,6 +6,7 @@
 // then compare the logs with ../sting_server/sting_diff.py. See ../sting_server/README.md.
 //--------------------------------------------------
 #include "stest.h"
+#include "../common/buffers.h"
 
 TPL     *tpl;
 uint32_t SERVER_ADDR;
@@ -44,6 +45,8 @@ static int32_t machineTypeInSuper(void)      // getMachineType() reads the cooki
     return getMachineType();
 }
 
+int test_sting_main(void);
+
 static uint8_t initSting(void)
 {
     Supexec(findSting);
@@ -57,6 +60,10 @@ static uint8_t initSting(void)
         ce_printf("STinG magic mismatch.\n");
         return 0;
     }
+
+    // where things are - with CRASHDMP.TOS this places a crash address
+    ce_printf("STiK %08lX get_dftab %08lX, test_sting_main %08lX\n", (unsigned long) stingDrivers,
+              (unsigned long) stingDrivers->get_dftab, (unsigned long) test_sting_main);
 
     tpl = (TPL *) (*stingDrivers->get_dftab)(TRANSPORT_DRIVER);
     if(!tpl) {
@@ -234,15 +241,8 @@ int test_sting_main(void)
         return 0;
     }
 
-    rBuf = (uint8_t *) Malloc(BUF_SIZE);
-    wBuf = (uint8_t *) Malloc(BUF_SIZE);
-    if(!rBuf || !wBuf) {
-        ce_printf("Not enough RAM for the buffers.\n");
-        if(rBuf) Mfree(rBuf);
-        if(wBuf) Mfree(wBuf);
-        Cnecin();
-        return 0;
-    }
+    rBuf = readBuffer;                      // the shared buffers of ce_tests (common/buffers.c) - a Malloc() of 2 more
+    wBuf = writeBuffer;                     // didn't fit on a 1 MB ST next to CE_DD + STinG
     fillWriteBuffer();
 
     ce_printf("Transport: %s / %s / %s\n\n", tpl->module ? tpl->module : "?", tpl->author ? tpl->author : "?",
@@ -346,7 +346,5 @@ int test_sting_main(void)
         }
     }
 
-    Mfree(rBuf);
-    Mfree(wBuf);
     return 0;
 }
