@@ -23,7 +23,12 @@ static struct {
     uint8_t  waiting;               // CE_WAIT_*
     uint32_t token;                 // of the last frame of this command - the next reply is for it
     uint32_t lastActivity;          // millis() of the last event (host message, frame, data sent)
-    uint32_t readChunk;             // read data in the reply area now (at PROTO_DATA_OFFSET)
+    uint8_t  fillHalf;              // read data: the half being filled from the host (0 / 1)
+    uint8_t  giveHalf;              // read data: the half the Atari gets next
+    uint32_t halfFill[2];           // read data bytes in each half
+    bool     halfFull[2];           // the half is full - till the Atari copied it (CONTINUE)
+    bool     statusPending;         // the host's status came - the reply goes out once all the halves are copied
+    uint8_t  statusByte;
     uint32_t readTotal;             // for the log
     uint32_t writeBase;             // offset of the write data in the data area: after the CE header, or 0 (CE_DATA)
     uint32_t writeAvail;            // write data bytes from the Atari in the data area now
@@ -96,10 +101,11 @@ void cartProtocolInit(void)
 }
 
 // status + length, then the token - low word first: a reader that sees the new high word sees the new low word too
-static void __not_in_flash_func(reply)(uint32_t token, uint16_t status, uint16_t length)
+static void __not_in_flash_func(reply)(uint32_t token, uint16_t status, uint16_t length, uint16_t dataOffset = 0)
 {
     block[2] = status;
     block[3] = length;
+    block[8] = dataOffset;
     __dmb();
     block[1] = token & 0xffff;
     __dmb();
@@ -134,7 +140,11 @@ static void ceReply(uint16_t protoStatus, uint8_t scsiStatus)
           ce.maxHostGap);
 
     block[7] = scsiStatus;
-    reply(ce.token, protoStatus, (protoStatus == PROTO_ST_OK) ? ce.readChunk : 0);
+    if(protoStatus == PROTO_ST_OK) {    // the last part of the read data - in the half being filled
+        reply(ce.token, protoStatus, ce.halfFill[ce.fillHalf], ce.fillHalf * PROTO_HALF);
+    } else {
+        reply(ce.token, protoStatus, 0);
+    }
     ce.busy = false;
     ce.waiting = CE_WAIT_NONE;
     releasePending();
@@ -203,7 +213,31 @@ static void ceStart(void)
     ipcSetBufferAndPutToFifo(bfr, 0, STATE_GET_COMMAND, cdbLen, cdb, cdbLen);
 }
 
-// PROTO_CMD_CE_CONTINUE: the Atari copied the read data - the reply area is free again
+// Read data: give the Atari the next full half (MORE), or - when the host's status came and all the full halves are
+// copied - the final reply with the rest. Only when the Atari isn't busy with a half (it answers each reply with
+// CONTINUE, the next reply needs its token).
+static void ceReadPump(void)
+{
+    if(!ce.busy || ce.waiting != CE_WAIT_NONE) {
+        return;
+    }
+
+    uint8_t h = ce.giveHalf;
+
+    if(ce.halfFull[h]) {
+        reply(ce.token, PROTO_ST_MORE, PROTO_HALF, h * PROTO_HALF);
+        ce.waiting = CE_WAIT_READ;
+        ce.waitStart = millis();
+        ce.parts++;
+        return;
+    }
+
+    if(ce.statusPending) {          // all the full halves are copied - the rest is in the half being filled (== h)
+        ceReply(PROTO_ST_OK, ce.statusByte);
+    }
+}
+
+// PROTO_CMD_CE_CONTINUE: the Atari copied the half it got - it's free again
 static void ceContinue(void)
 {
     if(!ce.busy || ce.waiting != CE_WAIT_READ) {
@@ -211,12 +245,17 @@ static void ceContinue(void)
         return;
     }
 
+    uint8_t h = ce.giveHalf;
+    ce.halfFull[h] = false;
+    ce.halfFill[h] = 0;
+    ce.giveHalf = h ^ 1;
+
     ce.token = frameToken;
-    ce.readChunk = 0;
     ce.waiting = CE_WAIT_NONE;
     ce.lastActivity = millis();
     ce.atariMs += ce.lastActivity - ce.waitStart;
-    ce.lastHostMsg = ce.lastActivity;       // the host gap counts from now
+
+    ceReadPump();                   // the other half may be full already
 }
 
 // PROTO_CMD_CE_DATA: the next part of the write data is in the data area (from offset 0)
@@ -242,26 +281,39 @@ static void ceData(void)
 static bool ceHostMessage(IPCbuffer* bfr)
 {
     switch(bfr->command) {
-        case STATE_DATA_READ: {     // a part of the read data - into the reply area, MORE when it's full
+        case STATE_DATA_READ: {     // a part of the read data - into the half being filled
             uint32_t len = bfr->length;
 
             while(pendingOff < len) {
-                if(ce.readChunk >= PROTO_DATA_MAX) {
-                    reply(ce.token, PROTO_ST_MORE, ce.readChunk);
-                    ce.waiting = CE_WAIT_READ;
-                    ce.waitStart = millis();
-                    ce.parts++;
-                    return false;   // the rest of this buffer after CONTINUE
+                uint8_t h = ce.fillHalf;
+
+                if(ce.halfFull[h]) {        // both halves full (the Atari copies one, the other waits) - later
+                    return false;
                 }
 
-                dataBytePut(ce.readChunk++, bfr->data[pendingOff++]);
-                ce.readTotal++;
+                uint32_t cnt = MIN(len - pendingOff, PROTO_HALF - ce.halfFill[h]);
+                uint32_t base = h * PROTO_HALF + ce.halfFill[h];
+                for(uint32_t i=0; i<cnt; i++) {
+                    dataBytePut(base + i, bfr->data[pendingOff + i]);
+                }
+                pendingOff += cnt;
+                ce.halfFill[h] += cnt;
+                ce.readTotal += cnt;
+                ce.lastActivity = millis();
+
+                if(ce.halfFill[h] == PROTO_HALF) {      // full - fill the other one, the Atari gets this one
+                    ce.halfFull[h] = true;
+                    ce.fillHalf = h ^ 1;
+                    ceReadPump();
+                }
             }
             return true;
         }
 
-        case STATE_READ_STATUS:     // the end of the command
-            ceReply(PROTO_ST_OK, bfr->data[0]);
+        case STATE_READ_STATUS:     // the end of the command - the reply once all the full halves are copied
+            ce.statusPending = true;
+            ce.statusByte = bfr->data[0];
+            ceReadPump();
             return true;
 
         case STATE_DATA_WRITE:      // the host wants write data - sent by cartProtocolCeProcess()
@@ -278,7 +330,7 @@ static bool ceHostMessage(IPCbuffer* bfr)
 
 void cartProtocolHostPoll(void)
 {
-    if(ce.busy && ce.waiting != CE_WAIT_NONE) {     // the Atari has to answer first - the host data waits in the FIFO
+    if(ce.busy && ce.waiting == CE_WAIT_DATA) {     // the Atari has to send the write data first
         return;
     }
 
@@ -303,9 +355,8 @@ void cartProtocolHostPoll(void)
             ce.maxHostGap = now - ce.lastHostMsg;
         }
         ce.lastHostMsg = now;
+        ce.lastActivity = now;
     }
-
-    ce.lastActivity = millis();
 
     IPCbuffer* bfr = pendingBfr;
     if(ceHostMessage(bfr) && pendingBfr == bfr) {   // done with it (ceReply() may have released it already)
@@ -329,7 +380,7 @@ void cartProtocolCeProcess(void)
     uint32_t now = millis();
 
     if(ce.waiting != CE_WAIT_NONE) {
-        if((now - ce.lastActivity) > CE_ATARI_TIMEOUT_MS) {
+        if((now - ce.waitStart) > CE_ATARI_TIMEOUT_MS) {
             ceDrop("the Atari didn't continue");
         }
         return;

@@ -47,7 +47,7 @@ RAM: `cartWindow` sits at 0x20010000 (the 64 kB alignment wastes ~41 kB below it
       even byte checks of a pattern in ROM3 + ROM4, error count + 1st error, read speed
 - [x] run it on a real ST (1st run: all ROM3 reads came from the ROM4 window - with autopull on, the 2nd `pull` was a
       no-op so Y = X; fixed with `out null, 32`). Scope / `SETTLE` tuning not needed so far
-- [ ] longer run: `CARTTEST.TOS` from the desktop (16 passes), other machines (STE, Mega STE)
+- [x] longer run: `CARTTEST.TOS` from the desktop, 16 passes OK (2026-12-02); other machines (STE, Mega STE) - see 6.
 - [x] odd byte reads: the DMA gets an odd address for a 16 bit read (/UDS H) - SidecarT works the same way, check that the
       RP2040 DMA rounds it down (the test's odd byte pass shows it)
 
@@ -70,7 +70,7 @@ the Pico (33324), odd words arrive; send ~300 kB/s. See readme.md "Step 2 test".
 - [x] odd command words arrive (INFO `odd` > 0) - the DMA's read address keeps bit 0 (/UDS)
 - [x] read / copy speed of the reply window (2327 / 1422 kB/s) (the first per-frame timing was too coarse, 3200 kB/s was wrong) - now
       16 x 16 kB timed as one block, read only and copied to RAM
-- [ ] longer run from the desktop (500 + 32 frames)
+- [x] longer run from the desktop (500 + 32 frames) - all OK (2026-12-02)
 - [ ] later: ROM3 window could point to the ROM4 one (Y = X) - frees 64 kB of RAM (e.g. for STinG), once the bus test
       isn't needed
 
@@ -125,7 +125,15 @@ Written 2026-12-02, **builds, not run yet** (libacsiscsi, CE_DD and the other dr
 - [x] rerun D with that fix (2026-12-02): reads + writes all OK, no bad checksum / drop / ring overflow. 254 sector
       command: read 122 ms on the Pico (68 ms the ST copying) = 874 kB/s on the ST, write 252 ms (189 ms the ST
       sending) = ~330 kB/s - both limited by the 68000 (copy ~1.4 MB/s, one ROM3 read per written word)
-- [ ] write speed: unroll the send loop of cart_asm.s (now ~34 cycles per word)
+- [x] speed work (2026-12-02, not run yet): read data double buffered - 2 halves of 23.75 kB, the Pico fills one while
+      the ST copies the other (data offset in the reply block +16); copy with movem.l 48 B blocks; send loop unrolled
+      4x (~24 cycles a word). Expected: read ~1.1 - 1.2 MB/s (copy bound), write ~450 - 500 kB/s (one bus cycle a word)
+- [x] measured: double buffering OK (CARTTEST CE TEST_READ 32k errors 0 through it); E 1198 kB/s - but with the movem.l
+      copy test_acsi D reads were all wrong ('c') and programs loaded through CE_DD crashed. movem.l reads 22 cartridge
+      words back to back; move.l only 2 (then RAM cycles) and is fine -> back to the move.l copy (+ data offset).
+- [x] measured again with the move.l copy (2026-12-02): E 1200 kB/s, D 3 rows of reads + writes OK, programs from the
+      config drive start fine
+- [x] movem.l bursts: not pursued (user decision 2026-12-02) - the move.l copy works fine and reaches 1200 kB/s
 - [ ] big transfers (MORE / NEED_DATA): copy big files both ways, compare
 - [ ] CE programs that touch the DMA chip directly: CE_DD screencast saves / restores the DMA address (harmless here);
       gemdos_rw.c bounces fast RAM buffers through ST RAM (needed for DMA, not for the cartridge - could be skipped)
@@ -148,7 +156,7 @@ Written 2026-12-02, **builds, not run yet**.
 
 ## 6. Hardware
 
-- [ ] board: tongue to exactly 41.5 mm, confirm which side is pin 1 / odd pins against a real cartridge, then order
+- [x] board: made, soldered, fits the cartridge port and works electrically (all the tests above)
 - [x] first bring-up: power, the bus test from step 1 (2026-12-02)
 - [ ] test on ST, STE, Mega STE (16 MHz + its cache - check whether the cartridge window gets cached), later TT
 

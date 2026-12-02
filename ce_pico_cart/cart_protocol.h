@@ -18,6 +18,7 @@
 //      +6  length (word) - reply data bytes at PROTO_DATA_OFFSET
 //      +8  signature 'CECA' (long), +12 protocol version (word) - always there, for detecting the device
 //      +14 SCSI status byte (word) of PROTO_CMD_CE
+//      +16 data offset (word) - where the reply data starts, from PROTO_DATA_OFFSET (0 or PROTO_HALF, see PROTO_CMD_CE)
 // The Atari waits till the token equals its own one (a new token differs from the last one in both words, so a torn read
 // of the long never matches), then reads status, length, data.
 //
@@ -50,13 +51,16 @@
 // top 3 bits of byte 0 - any ID, the host maps it to the CE device's one - 0x1F + ICD byte for the long ones), then the first part of the data to write (up to
 // PROTO_CE_WRITE_MAX). The host asks for the write data with DATA_WRITE, in any parts.
 //
-// Replies (the SCSI status byte at +14 of the block, the data at PROTO_DATA_OFFSET):
+// Replies (the SCSI status byte at +14 of the block, the data at PROTO_DATA_OFFSET + the offset at +16):
 //   PROTO_ST_OK        - done: status byte from the host, length = the (last part of the) read data
-//   PROTO_ST_MORE      - the reply area is full of read data (length): copy it, then PROTO_CMD_CE_CONTINUE
+//   PROTO_ST_MORE      - a half of the reply area is full of read data (length): copy it, then PROTO_CMD_CE_CONTINUE.
+//                        Read data is double buffered: the 2 halves (PROTO_HALF each) take turns, the Pico fills one
+//                        from the host while the Atari copies the other - so the copy hides the network time.
 //   PROTO_ST_NEED_DATA - the host wants more write data than the Pico has: PROTO_CMD_CE_DATA with the next part (up to
 //                        PROTO_DATA_MAX; length = what the host still asks for now, max 65535)
 //   PROTO_ST_HOST_TIMEOUT after CE_HOST_TIMEOUT_MS without anything from the host. The Pico drops the command when the
 //   Atari doesn't answer MORE / NEED_DATA in CE_ATARI_TIMEOUT_MS (a new PROTO_CMD_CE drops it too).
+#define PROTO_HALF              (PROTO_DATA_MAX / 2)            // 24320 B - a read data half
 #define PROTO_CE_HEADER_WORDS   8
 #define PROTO_CE_WRITE_MAX      (PROTO_DATA_MAX - 2 * PROTO_CE_HEADER_WORDS)    // 48624 B = 94 sectors (+ 496 B)
 #define CE_HOST_TIMEOUT_MS      3000

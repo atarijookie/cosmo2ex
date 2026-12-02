@@ -12,6 +12,6 @@ void cart_cmd(uint8_t readNotWrite, uint8_t *cmd, uint8_t cmdLength, uint8_t *bu
 
 // cart_asm.s
 void cartSendFrame(uint32_t cmd, uint32_t token, const uint8_t* hdr, uint32_t hdrBytes, const uint8_t* data, uint32_t dataBytes);
-void cartCopyIn(uint8_t* dst, uint32_t bytes);
+void cartCopyIn(uint8_t* dst, uint32_t offset, uint32_t bytes);     // from the reply data area + offset
 
 #endif

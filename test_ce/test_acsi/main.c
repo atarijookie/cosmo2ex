@@ -229,7 +229,7 @@ int test_acsi_main(void)
         
         // test for full CE only (RPi is needed)
         (void) Cconws("\33pTests which talk to RPi\33q\r\n");
-        showTestName('E', isCEnotCS, "short speed test from RPi");
+        showTestName('E', isCEnotCS, "read + write speed test from RPi");
         showTestName('D', isCEnotCS, "data from RPi validity check");
         showTestName('C', isCEnotCS, "data from RPi continous read");
         (void) Cconws("\r\n");
@@ -742,6 +742,7 @@ void testContinousRead(uint8_t CEnotCS, uint8_t testReadNotSDcard)
 
 void testDataReliability(uint8_t CEnotCS)
 {
+    memset(&counts, 0, sizeof(counts));     // a new run - not the numbers of the previous one
     uint8_t key;
     uint16_t xorVal=0xC0DE;
     int charcnt=0;
@@ -1168,10 +1169,54 @@ void deleteErrorLines(void)
     }
 }
 
-void speedTest(uint8_t CEnotCS)
+// 20 x MAXSECTORS of TEST_READ or TEST_WRITE, timed -> kB/s, or -1 on a failure (reported on screen). Write: the data
+// must already be in the buffer - nothing is generated or checked while the time runs.
+static int speedRun(uint8_t readNotWrite, uint8_t *buffer)
 {
     uint32_t byteCount = ((uint32_t) MAXSECTORS) << 9;    // convert sector count to byte count ( sc * 512 )
 
+    commandLong[4+1] = readNotWrite ? TEST_READ : TEST_WRITE;
+
+    // size to read / write
+    commandLong[5+1] = (byteCount >> 16) & 0xFF;
+    commandLong[6+1] = (byteCount >>  8) & 0xFF;
+    commandLong[7+1] = (byteCount      ) & 0xFF;
+
+    // Word to XOR with data on CE side
+    commandLong[8+1] = 0;
+    commandLong[9+1] = 0;
+
+    uint32_t now, until, diff;
+    now = getTicksAsUser();
+
+    int i;
+
+    for(i=0; i<20; i++) {
+        hdIfCmdAsUser(readNotWrite ? ACSI_READ : ACSI_WRITE, commandLong, CMD_LENGTH_LONG, buffer, MAXSECTORS );
+
+        if(!hdIf.success || (!readNotWrite && hdIf.statusByte != OK)) {     // xCSI error, or the host rejected the data
+            (void) Cconws("fail -- on ");
+            showInt(i, 2);
+            (void) Cconws("out of ");
+            showInt(20, 2);
+            (void) Cconws("\n\r");
+            return -1;
+        }
+    }
+
+    until   = getTicksAsUser();
+    diff    = until - now;
+
+    int timeMs  = (diff * 1000) / 200;
+    if(timeMs < 1) {
+        timeMs = 1;
+    }
+
+    return ((20 * MAXSECTORS) * 500) / timeMs;
+}
+
+void speedTest(uint8_t CEnotCS)
+{
     if(CEnotCS) {
         hdIf.maxRetriesCount = 16;                  // enable retries
         commandLong[0] = (deviceID << 5) | 0x1f;    // CE device ID
@@ -1181,50 +1226,39 @@ void speedTest(uint8_t CEnotCS)
         commandLong[0] = (sdCardId << 5) | 0x1f;    // SD card device ID
         commandLong[3] = 'S';                       // for CS
     }
-    
-    commandLong[4+1] = TEST_READ;
 
-    // size to read
-    commandLong[5+1] = (byteCount >> 16) & 0xFF;
-    commandLong[6+1] = (byteCount >>  8) & 0xFF;
-    commandLong[7+1] = (byteCount      ) & 0xFF;
+    // the write data as the host's TEST_WRITE checks it (word i = i ^ xor, xor 0) - made once, before the timing
+    uint32_t byteCount = ((uint32_t) MAXSECTORS) << 9;
+    uint32_t i;
+    for(i=0; i<byteCount; i += 2) {
+        uint16_t counter = i >> 1;
+        wBuffer[i]     = counter >> 8;
+        wBuffer[i + 1] = counter & 0xff;
+    }
 
-    // Word to XOR with data on CE side
-    commandLong[8+1] = 0;
-    commandLong[9+1] = 0;
+    VT52_Clear_home();
+    print_head(CEnotCS);
+    (void) Cconws("\r\nSpeed test: 20 x 127 kB each way\r\n\r\n");
+    (void) Cconws("Read speed : ");
+    int kbps = speedRun(TRUE, rBuffer);
+    if(kbps >= 0) {
+        showInt(kbps, -1);
+        (void) Cconws(" kB/s\n\r");
+    }
 
-    VT52_Goto_pos(0, 23);
-    (void) Cconws("Read speed: ");
-    
-    uint32_t now, until, diff;
-    now = getTicksAsUser();
-    
-    int i;
-    
-    for(i=0; i<20; i++) {
-        hdIfCmdAsUser(ACSI_READ, commandLong, CMD_LENGTH_LONG, rBuffer, MAXSECTORS );  // issue the command and check the result
-
-        if(!hdIf.success) {                     // ACSI ERROR?
-            (void) Cconws("fail -- on ");
-            showInt(i, 2);
-            (void) Cconws("out of ");
-            showInt(20, 2);
-            (void) Cconws("\n\r");
-
-            (void) Cnecin();
-            return;
+    if(CEnotCS) {                               // TEST_WRITE - CosmosEx only
+        (void) Cconws("Write speed: ");
+        kbps = speedRun(FALSE, wBuffer);
+        if(kbps >= 0) {
+            showInt(kbps, -1);
+            (void) Cconws(" kB/s\n\r");
         }
     }
-    
-    until   = getTicksAsUser();
-    diff    = until - now;
 
-    int timeMs  = (diff * 1000) / 200;
-    int kbps    = ((20 * MAXSECTORS) * 500) / timeMs;
-    
-    showInt(kbps, -1);
-    (void) Cconws(" kB/s\n\r");
-    
+    (void) Cconws("\n\rThis is the raw speed of the interface,\n\r");
+    (void) Cconws("file reads / writes through GEMDOS or\n\r");
+    (void) Cconws("a HDD driver may differ.\n\r");
+
     (void) Cconws("Press any key to continue...\n\r");
     (void) Cnecin();
 }

@@ -5,7 +5,7 @@ level shifters, W6100-EVB-Pico). The plan and its status: [TODO.md](TODO.md).
 
 - **status: steps 1 - 5 work on a real ST** (2026-12-02): the cartridge boots CE_DD from the host, CE_DD finds the
   device on the cartridge (`IF_CART` in libacsiscsi); test_acsi D (254 sector reads + writes) runs without errors,
-  E (read speed) 874 kB/s, writes ~330 kB/s.
+  E (read speed) 1200 kB/s (read data double buffered on the Pico), writes ~330 - 450 kB/s.
 - hold Shift while the ST boots to skip the cartridge boot loader
 - the host sees it as its own interface type, the cartridge (features "C", `HDD_IF_CART` in ce_cores): it has no IDs -
   any ACSI ID in a command means the CE device (the host maps it to the CE_DD / translated drive's ID), the web UI shows

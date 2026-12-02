@@ -73,6 +73,7 @@
     .equ    ST_NOT_CONNECTED, 4
     .equ    ST_NO_DEVICE,   5
     .equ    REPLY_SCSI,     CART_BASE + 0x400e
+    .equ    REPLY_OFFSET,   CART_BASE + 0x4010      | where the read data starts (double buffered halves)
     .equ    CE_TIMEOUT,     1000                    | 5 s in 5 ms ticks - more than the Pico's host timeout (3 s)
     .equ    TEST_READ,      0x90
     .equ    TEST_WRITE,     0x91
@@ -464,6 +465,9 @@ bootCeCopy:
 bootCeCopyGo:
     sub.l   d0,d4
     movea.l #REPLY_DATA,a0
+    moveq   #0,d1
+    move.w  REPLY_OFFSET,d1                         | the half the data is in
+    adda.l  d1,a0
     move.l  d0,d1
     lsr.l   #2,d1
     beq.s   bootCeCopyTail
@@ -527,8 +531,19 @@ msgEol:             .asciz  "\033K"
     .even
 
 | ------------------------------------------------------------------------------------------------------------------------
-| desktop application - user mode, so the test runs through Supexec()
+| desktop application - user mode, so the test runs through Supexec(). TOS gives a started program all the free memory -
+| give it back (keep the basepage + 8 kB for the stack), the tests Malloc() their buffers.
 appRun:
+    movea.l 4(sp),a5                                | basepage
+    move.l  #0x100 + 0x2000,d0
+    lea     0(a5,d0.l),sp                           | the stack at the end of the kept block
+    move.l  d0,-(sp)
+    move.l  a5,-(sp)
+    clr.w   -(sp)
+    move.w  #0x4a,-(sp)                             | Mshrink()
+    trap    #1
+    lea     12(sp),sp
+
     pea     appSuper(pc)
     move.w  #38,-(sp)                               | Supexec()
     trap    #14
@@ -539,7 +554,11 @@ appRun:
     clr.w   -(sp)                                   | Pterm0()
     trap    #1
 
+| FLOCK set for the whole test: CE_DD (when installed) talks to the cartridge from its VBL code when FLOCK is free - its
+| frames would get mixed into ours
 appSuper:
+    move.w  0x43e.w,-(sp)                           | FLOCK
+    move.w  #-1,0x43e.w
     lea     msgBanner(pc),a0
     bsr     print
     moveq   #PASSES_APP,d0
@@ -547,7 +566,9 @@ appSuper:
     move.w  #SMALL_APP,d0
     move.w  #BIG_APP,d1
     move.w  #CE_ITER_APP,d2
-    bra     protoTest
+    bsr     protoTest
+    move.w  (sp)+,0x43e.w
+    rts
 
 | ------------------------------------------------------------------------------------------------------------------------
 | d0.w: count of passes. Supervisor mode. Prints the result of each pass.
@@ -1002,7 +1023,7 @@ ceScanScsi:
     bne.s   ceScanHex
     move.l  #512,d2                                 | 00 - is the data right?
     move.w  #0x1234,d3
-    movea.l #REPLY_DATA,a3
+    lea     16(a2),a3
     bsr     ceCheckPattern
     bne.s   ceScanBadData
     lea     msgCeId(pc),a0
@@ -1045,20 +1066,7 @@ ceRead:
     addq.l  #1,d5
     bsr     printCeCode
     bra.s   ceReadNext
-ceReadOk:
-    movea.l #REPLY_DATA,a3
-    lea     16(a2),a4
-    move.w  #CE_BYTES / 32 - 1,d1
-ceReadCopy:
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    move.l  (a3)+,(a4)+
-    dbra    d1,ceReadCopy
+ceReadOk:                                           | the data is in a2 + 16 already (copied by bootCeRead)
 ceReadNext:
     dbra    d6,ceRead
     sub.l   HZ200.w,d4
@@ -1176,10 +1184,11 @@ ceCheckDone:
     rts
 
 | A CE command TEST_READ / TEST_WRITE of the translated drive through PROTO_CMD_CE.
-| d0.w: ID, d1.w: TEST_READ / TEST_WRITE, d2.l: bytes, d3.w: xor, a2: buffer (16 B header, then the write data)
+| d0.w: ID, d1.w: TEST_READ / TEST_WRITE, d2.l: bytes, d3.w: xor, a2: buffer (16 B header, then the write data / where
+| the read data goes)
 | -> d0.l: -1 no reply in 5 s, else protocol status << 8 | SCSI status (0 = all good)
 ceCommand:
-    movem.l d1-d7/a0-a1,-(sp)
+    movem.l d1-d7/a0-a1/a4-a5,-(sp)
     move.w  #13,(a2)                                | CDB length
     lsl.b   #5,d0
     or.b    #0x1f,d0
@@ -1209,6 +1218,14 @@ ceCommand:
     lsr.l   #1,d4
     add.w   d4,d5
 ceCommandSend:
+    cmp.b   #TEST_READ,d1                           | read: through bootCeRead - MORE parts, data offset - into a2 + 16
+    bne.s   ceCommandWrite
+    movea.l a2,a5
+    lea     16(a2),a4
+    move.l  d2,d4
+    bsr     bootCeRead
+    bra.s   ceCommandDone
+ceCommandWrite:
     bsr     nextToken                               | d1: token
     move.w  #CMD_CE,d0
     move.w  d5,d2
@@ -1223,7 +1240,7 @@ ceCommandSend:
     move.b  REPLY_SCSI + 1,d0
     and.l   #0xffff,d0
 ceCommandDone:
-    movem.l (sp)+,d1-d7/a0-a1
+    movem.l (sp)+,d1-d7/a0-a1/a4-a5
     rts
 
 | Sends a frame with the payload from memory: d0.w cmd, d1.l token, d2.w payload words, a0: payload

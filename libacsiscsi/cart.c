@@ -41,6 +41,7 @@
 #define REPLY_LENGTH    ((volatile uint16_t *) 0xFA4006)
 #define REPLY_SIGNATURE ((volatile uint32_t *) 0xFA4008)
 #define REPLY_SCSI      ((volatile uint16_t *) 0xFA400E)
+#define REPLY_OFFSET    ((volatile uint16_t *) 0xFA4010)    // where the read data starts (double buffered halves)
 
 #define CART_REPLY_TICKS    1000                // 5 s - more than the Pico's host timeout (3 s)
 #define CART_BUSY_TICKS     800                 // 4 s of BUSY (the previous command still runs) - then fail
@@ -172,7 +173,7 @@ static void cartCmdLocked(uint8_t readNotWrite, uint8_t *cmd, uint8_t cmdLength,
             case PROTO_ST_OK:                   // done - the last part of the read data, the status byte
                 if(readNotWrite && done < total) {
                     uint32_t cnt = ((total - done) < length) ? (total - done) : length;
-                    cartCopyIn(buffer + done, cnt);
+                    cartCopyIn(buffer + done, *REPLY_OFFSET, cnt);
                 }
                 hdIf.statusByte = (uint8_t) *REPLY_SCSI;
                 hdIf.success    = TRUE;
@@ -184,7 +185,7 @@ static void cartCmdLocked(uint8_t readNotWrite, uint8_t *cmd, uint8_t cmdLength,
                 }
                 if(done < total) {
                     uint32_t cnt = ((total - done) < length) ? (total - done) : length;
-                    cartCopyIn(buffer + done, cnt);
+                    cartCopyIn(buffer + done, *REPLY_OFFSET, cnt);
                     done += cnt;
                 }
                 token = nextToken();
