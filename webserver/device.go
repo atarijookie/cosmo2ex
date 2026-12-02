@@ -127,6 +127,7 @@ func readDevices() ([]Device, error) {
 				MAC:       macFormatted,
 				Name:      deviceName,
 				Connected: connected[strings.ToUpper(folderName)],
+				Features:  reportedFeatures(filepath.Join(settingsDir, folderName)),
 			})
 		}
 	}
@@ -218,6 +219,31 @@ func (s *Server) handleGetDeviceFeatures(w http.ResponseWriter, r *http.Request)
 	macWithoutColons := stripMACColons(mac)
 
 	writeJSON(w, http.StatusOK, deviceFeatures(macWithoutColons))
+}
+
+// featureLetters maps the letters of the features file (written by ce_cores on every connect) to the feature names.
+var featureLetters = []struct {
+	letter string
+	name   string
+}{{"A", "acsi"}, {"S", "scsi"}, {"C", "cart"}, {"F", "fdd"}, {"I", "ikbd"}}
+
+// reportedFeatures returns the features the device reported the last time it connected - the features file stays when
+// the device disconnects. Unlike deviceFeatures() nothing is assumed: an empty list when the file is missing or empty.
+func reportedFeatures(deviceDir string) []string {
+	features := make([]string, 0)
+
+	content, err := os.ReadFile(filepath.Join(deviceDir, "features"))
+	if err != nil {
+		return features
+	}
+
+	letters := strings.ToUpper(strings.TrimSpace(string(content)))
+	for _, f := range featureLetters {
+		if strings.Contains(letters, f.letter) {
+			features = append(features, f.name)
+		}
+	}
+	return features
 }
 
 // deviceFeatures returns the features of the device, mac is without colons.

@@ -143,6 +143,60 @@
     </div>
 
     <script>
+    // Icons of the device kinds - drawn in currentColor, so they follow the button's text color (white when connected,
+    // gray when not). Shown from the features the device reported the last time it connected (/devices 'features').
+    var SVG_HEAD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+                   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    var FEATURE_ICONS = [
+        // cartridge: the body with a label, the narrower tongue with its contacts
+        { key: 'cart', label: 'CART', title: 'Cartridge port',
+          svg: '<path d="M5 3h14a1 1 0 0 1 1 1v11H4V4a1 1 0 0 1 1-1z"/><path d="M8 7h8v4H8z"/>' +
+               '<path d="M7 15v5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-5"/><path d="M9.5 18v3M12 18v3M14.5 18v3"/>' },
+        // ACSI: a big A (round top) whose crossbar runs out to the side - in the style of the SCSI logo below
+        { key: 'acsi', label: 'ACSI', title: 'ACSI (DMA port)',
+          // the bar doesn't touch the left leg, the right leg stops short above and below it
+          svg: '<path d="M3 21.5L8 7.2Q9.5 3 11 7.2L12.8 12.3" stroke-width="2.4" stroke-linecap="butt"/>' +
+               '<path d="M14.25 16.5L16 21.5" stroke-width="2.4" stroke-linecap="butt"/>' +
+               '<path d="M7.6 13H22.5v2.8H7.6z" fill="currentColor" stroke="none"/>' },
+        // SCSI: the SCSI logo - a diamond open on the right, a bar from its middle out to the right
+        { key: 'scsi', label: 'SCSI', title: 'SCSI',
+          svg: '<path d="M15.6 7.4L11 2.8 1.8 12 11 21.2l4.6-4.6" stroke-width="2" stroke-linejoin="miter" stroke-linecap="butt"/>' +
+               '<path d="M11.2 10.4H22.5v3.2H11.2a1.6 1.6 0 0 1 0-3.2z" fill="currentColor" stroke="none"/>' },
+        // floppy: 3.5" disk with the metal shutter and the label
+        { key: 'fdd', label: 'FDD', title: 'Floppy drive',
+          svg: '<path d="M4 3h13l3 3v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/>' +
+               '<path d="M12.5 4.5v2"/><path d="M7 21v-7h10v7"/>' },
+        // keyboard + mouse port
+        { key: 'ikbd', label: 'IKBD', title: 'Keyboard / mouse (IKBD)',
+          svg: '<rect x="2" y="6.5" width="20" height="11" rx="1.5"/>' +
+               '<path d="M5.5 9.5h.01M8.5 9.5h.01M11.5 9.5h.01M14.5 9.5h.01M17.5 9.5h.01M7 12.5h.01M10 12.5h.01' +
+               'M13 12.5h.01M16 12.5h.01M7.5 15h9"/>' }
+    ];
+
+    // the row of icons + short names, or null when the device never reported its features
+    function featureIcons(features) {
+        if (!features || features.length === 0) {
+            return null;
+        }
+
+        var row = document.createElement('div');
+        row.style.cssText = 'display: flex; gap: 14px; justify-content: center; margin-top: 8px;';
+
+        FEATURE_ICONS.forEach(function(icon) {
+            if (features.indexOf(icon.key) < 0) {
+                return;
+            }
+            var item = document.createElement('span');
+            item.title = icon.title;
+            item.style.cssText = 'display: flex; flex-direction: column; align-items: center; line-height: 1;';
+            item.innerHTML = SVG_HEAD + icon.svg + '</svg>' +
+                             '<span style="font-size: 10px; margin-top: 2px; letter-spacing: 0.5px;">' + icon.label + '</span>';
+            row.appendChild(item);
+        });
+
+        return row.childNodes.length ? row : null;
+    }
+
     // Fetch and display devices
     function loadDevices() {
         fetch('/devices', {
@@ -207,6 +261,11 @@
                 // Add name and MAC to button
                 button.appendChild(nameText);
                 button.appendChild(macText);
+
+                var icons = featureIcons(device.features);     // what kind of device - also when not connected now
+                if (icons) {
+                    button.appendChild(icons);
+                }
 
                 // Add click handler - navigate to device page with MAC and name parameters
                 button.onclick = function() {

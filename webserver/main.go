@@ -37,6 +37,9 @@ type (
 		MAC       string `json:"mac"`
 		Name      string `json:"name"`
 		Connected bool   `json:"connected"`
+		// what the device reported the last time it connected (kept while it's disconnected): "acsi", "scsi", "cart",
+		// "fdd", "ikbd" - empty when it never reported anything (index.html shows the icons)
+		Features []string `json:"features"`
 	}
 )
 

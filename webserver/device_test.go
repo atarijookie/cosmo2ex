@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -87,6 +88,47 @@ func TestListDevicesConnectedOnlyFilter(t *testing.T) {
 
 	if len(devices) != 1 || devices[0].MAC != "CA:4E:3E:A4:00:30" || !devices[0].Connected {
 		t.Fatalf("got %+v, want just CA:4E:3E:A4:00:30", devices)
+	}
+}
+
+// The features in /devices are the last reported ones - also for a not connected device; none without a features file
+func TestListDevicesFeatures(t *testing.T) {
+	content := "CA4E3EA40030\n"
+	settingsDir := t.TempDir()
+	t.Setenv("SETTINGS_DIR", settingsDir)
+	files := map[string]string{"2CCF67C4B1E5": "AFI", "CA4E3EA40030": "C", "F412FAD5C554": ""} // "" - no file
+	for dir, features := range files {
+		if err := os.Mkdir(filepath.Join(settingsDir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if features != "" {
+			if err := os.WriteFile(filepath.Join(settingsDir, dir, "features"), []byte(features+"\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	connectedPath := filepath.Join(t.TempDir(), "connected_devices")
+	t.Setenv("CONNECTED_DEVICES_FILE", connectedPath)
+	if err := os.WriteFile(connectedPath, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	devices, err := readDevices()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]string{"2C:CF:67:C4:B1:E5": "[acsi fdd ikbd]", "CA:4E:3E:A4:00:30": "[cart]", "F4:12:FA:D5:C5:54": "[]"}
+	if len(devices) != len(want) {
+		t.Fatalf("got %+v", devices)
+	}
+	for _, d := range devices {
+		if got := fmt.Sprint(d.Features); got != want[d.MAC] {
+			t.Errorf("%s features = %s, want %s", d.MAC, got, want[d.MAC])
+		}
+		if d.Features == nil {
+			t.Errorf("%s features is nil - JSON null, want []", d.MAC)
+		}
 	}
 }
 
