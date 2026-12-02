@@ -6,7 +6,7 @@
 #include "stdlib.h"
 
 void clearCache030(void);
-static uint8_t acsiNeedsCacheFlush(void);
+uint8_t acsiNeedsCacheFlush(void);
 
 // --------------------------------------
 void acsi_cmd(uint8_t ReadNotWrite, uint8_t *cmd, uint8_t cmdLength, uint8_t *buffer, uint16_t sectorCount)
@@ -103,8 +103,8 @@ void acsi_cmd(uint8_t ReadNotWrite, uint8_t *cmd, uint8_t cmdLength, uint8_t *bu
 // ACSI on TT: the 68030 data cache doesn't see DMA writes to RAM, so after a DMA read the CPU could read old cached data
 // instead of what the device sent (e.g. CE_DD got a wrong drive map from Drvmap - 'drive C does not exist').
 // Flush only on 68020 / 68030 (_CPU cookie 20 / 30) - clearCache030() uses movec, illegal on 68000, and the CACR bits
-// differ on 68040 / 68060.
-static uint8_t acsiNeedsCacheFlush(void)
+// differ on 68040 / 68060. Used by cart.c too.
+uint8_t acsiNeedsCacheFlush(void)
 {
     static int8_t needsFlush = -1;              // -1 = not checked yet
 

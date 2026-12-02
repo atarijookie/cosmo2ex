@@ -35,9 +35,9 @@ AT_0 := @
 AT_1 :=
 AT = $(AT_$(V))
 
-HDR      = acsi.h cookiejar.h find_ce.h global.h hdd_if.h mutex.h scsi.h stdlib.h translated.h
-CSRC     = acsi.c cookiejar.c find_ce.c hdd_if.c scsi_falcon.c scsi_tt.c stdlib.c
-SSRC     = cache030.s 
+HDR      = acsi.h cart.h cookiejar.h find_ce.h global.h hdd_if.h mutex.h scsi.h stdlib.h translated.h
+CSRC     = acsi.c cart.c cookiejar.c find_ce.c hdd_if.c scsi_falcon.c scsi_tt.c stdlib.c
+SSRC     = cache030.s cart_asm.s
 
 CFLAGS    += -nostdlib -DSLIM
 CSRC      += stdlib.c

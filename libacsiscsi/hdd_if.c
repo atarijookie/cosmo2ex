@@ -12,6 +12,7 @@
 #include "hdd_if.h"
 #include "stdlib.h"
 #include "mutex.h"
+#include "cart.h"
 
 THDif hdIf;
 volatile mutex mtx;
@@ -137,6 +138,17 @@ void hdd_if_select(int ifType)
 
             hdIf.scsiHostId         = 0;               // SCSI ID 0 is reserved by host
             hdIf.showLogs           = 0;
+            break;
+
+        case IF_CART:           // cartridge port - no DMA, the CPU copies (any buffer address)
+            hdIf.cmdIntern          = (THddIfCmd) cart_cmd;
+            hdIf.pSetReg            = NULL;
+            hdIf.pGetReg            = NULL;
+            hdIf.pDmaDataTx_prepare = NULL;
+            hdIf.pDmaDataTx_do      = NULL;
+            hdIf.scsiHostId         = 0xff;
+            hdIf.showLogs           = 0;
+            hdIf.dmaAlignMask       = 0;
             break;
 
         default:

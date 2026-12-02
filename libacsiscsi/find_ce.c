@@ -13,6 +13,7 @@
 #include "find_ce.h"
 #include "hdd_if.h"
 #include "translated.h"
+#include "cart.h"
 
 //--------------------------------------------------
 
@@ -49,6 +50,15 @@ uint8_t findDeviceInSupervisor(void)
     machine = getMachineType();
     
     while(1) {
+        if(cartIsPresent()) {                                   // CE on the cartridge port (ce_pico_cart) - any machine
+            deviceId = findCE(FIND_DEV_CE, IF_CART);
+
+            if(deviceId != DEVICE_NOT_FOUND) {
+                hdIf.maxRetriesCount = 16;
+                return deviceId;
+            }
+        }
+
         if(machine == MACHINE_ST) {                             // for ST
             deviceId = findCE(FIND_DEV_CE, IF_ACSI);               // CE on ACSI
         
@@ -124,6 +134,8 @@ uint8_t findCE(uint8_t device, uint8_t hddIf)
     
     if(hddIf == IF_ACSI) {                          // ACSI?
         (void) Cconws("ACSI: ");
+    } else if(hddIf == IF_CART) {                   // cartridge port?
+        (void) Cconws("CART: ");
     } else {                                        // SCSI?
         (void) Cconws("SCSI: ");
     }

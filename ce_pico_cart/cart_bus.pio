@@ -1,0 +1,100 @@
+; Atari cartridge port (ROM3 + ROM4) emulation for the v40_pico_cart board - see cart_bus.cpp.
+;
+; The shared bus RW0..RW15 (GP0..GP15) carries either the Atari address (READ L: IC2 + IC3 drive it) or our data
+; (WRITE L: IC5 + IC6 put it on D0..D15). READ + WRITE are the 2 side-set pins (GP27 + GP28), bit 0 = READ.
+; Only one of them may ever be L, and the bus pins may be outputs only while READ is H.
+;
+; One bus cycle:
+;   cart_rom_edge (2 SMs, one for /ROM4, one for /ROM3) sees the falling edge and sets IRQ 4
+;   cart_bus: bus pins as inputs, READ L, wait for the address to settle, read it with the window base in front of it
+;   (X = ROM4 window >> 16, Y = ROM3 window >> 16) -> RX FIFO -> DMA reads the 16 bit word at that RAM address -> TX
+;   FIFO -> READ H, bus pins as outputs, WRITE L with the word, hold it till the /ROMx goes H, WRITE H.
+;
+; Not the SidecarT code (GPL-3) - written for this project from the same idea.
+
+.define public ROM4_GPIO    22          ; keep these the same as PIN_ROM4 / PIN_ROM3 in defs.h
+.define public ROM3_GPIO    26
+.define public CART_IRQ     4
+
+.define SIDE_IDLE           3           ; READ H, WRITE H - both buffer groups off
+.define SIDE_READ           2           ; READ L - the address on the bus
+.define SIDE_WRITE          1           ; WRITE L - our data on the Atari bus
+
+; The address settle time after READ goes L, in PIO cycles: 4 x (1 + delay). At 225 MHz that's 4 x 4 x 4.4 ns = 71 ns.
+; The LVC245 needs < 10 ns to enable its outputs, the GPIO input synchronizer 2 cycles - lots of margin. Shorten it only
+; when the data comes too late (see the timing notes in readme.md).
+.define SETTLE              3
+
+
+.program cart_rom_edge
+; in_base = the /ROMx pin. Sets IRQ 4 on each falling edge = each bus cycle of that ROM area.
+.wrap_target
+    wait 1 pin 0
+    wait 0 pin 0
+    irq set CART_IRQ
+.wrap
+
+
+.program cart_bus
+.side_set 2 opt
+; in / out base = GP0 (16 pins), side-set base = READ, jmp pin = /ROM4
+; in: shift left, autopush at 16; out: shift left, autopull at 16 (the DMA writes 16 bits = the same value in both
+; halves of the FIFO word, out takes the upper one)
+    pull block                          ; X = ROM4 window address >> 16
+    mov x, osr
+    out null, 32                        ; empty the OSR - with autopull on, PULL is a no-op while the OSR is full, so
+                                        ; without this Y got X again (all ROM3 reads came from the ROM4 window)
+    pull block                          ; Y = ROM3 window address >> 16 (autopull may have loaded it already - the same)
+    mov y, osr
+
+.wrap_target
+idle:
+    wait 1 irq CART_IRQ     side SIDE_IDLE  ; both buffers off; waits for a /ROM3 or /ROM4 cycle, clears the IRQ
+    mov osr, null
+    out pindirs, 16                     ; bus pins = inputs (READ is still H)
+    nop                     side SIDE_READ [SETTLE] ; READ L - the address goes on the bus
+    nop                     [SETTLE]
+    nop                     [SETTLE]
+    jmp pin rom3            [SETTLE]    ; /ROM4 H -> it's a /ROM3 cycle
+    mov isr, x                          ; ROM4 window
+    in pins, 16                         ; window << 16 | address (bit 0 = /UDS) -> autopush -> DMA
+    mov osr, ~null          side SIDE_IDLE  ; READ H
+    out pindirs, 16                     ; bus pins = outputs
+    out pins, 16            side SIDE_WRITE ; the word from the DMA (autopull waits for it), WRITE L
+    wait 1 gpio ROM4_GPIO               ; hold it till the end of the bus cycle
+    jmp idle
+rom3:
+    mov isr, y                          ; ROM3 window
+    in pins, 16
+    mov osr, ~null          side SIDE_IDLE
+    out pindirs, 16
+    out pins, 16            side SIDE_WRITE
+    wait 1 gpio ROM3_GPIO
+.wrap
+
+
+% c-sdk {
+static inline void cart_rom_edge_program_init(PIO pio, uint sm, uint offset, uint romPin)
+{
+    pio_sm_config c = cart_rom_edge_program_get_default_config(offset);
+    sm_config_set_in_pins(&c, romPin);
+    sm_config_set_clkdiv(&c, 1.0f);
+    pio_sm_init(pio, sm, offset, &c);
+}
+
+static inline void cart_bus_program_init(PIO pio, uint sm, uint offset, uint busBase, uint sidesetBase, uint jmpPin)
+{
+    pio_sm_config c = cart_bus_program_get_default_config(offset);
+
+    sm_config_set_in_pins(&c, busBase);
+    sm_config_set_out_pins(&c, busBase, 16);
+    sm_config_set_sideset_pins(&c, sidesetBase);
+    sm_config_set_jmp_pin(&c, jmpPin);
+
+    sm_config_set_in_shift(&c, false, true, 16);        // shift left, autopush at 16 bits
+    sm_config_set_out_shift(&c, false, true, 16);       // shift left, autopull at 16 bits
+    sm_config_set_clkdiv(&c, 1.0f);
+
+    pio_sm_init(pio, sm, offset, &c);
+}
+%}

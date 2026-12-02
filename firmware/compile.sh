@@ -6,12 +6,12 @@
 # matches the .pio files. When the committed .pio.h differ, there's a warning: run firmware/pioasm.sh and commit them,
 # the Arduino IDE builds use those.
 #
-# usage: compile.sh <repo root> <output dir> <project ...>     project: ce_pico_hdd ce_pico_fdd ce_pico_display
+# usage: compile.sh <repo root> <output dir> <project ...>     project: ce_pico_hdd ce_pico_fdd ce_pico_display ce_pico_cart
 #                                                               third_party_hardware/ce_bluescsi (path from the repo root)
 #
 # The results are named <project>_<DEVICE TYPE>.uf2 (e.g. ce_pico_hdd_W6100-EVB-PICO.uf2) - the device type is taken from
 # the identity string in the firmware (fw_update.h: FW_DEVICE_TYPE), the web UI tells the user which file their device needs.
-# ce_bluescsi is an HDD of another type for the web UI, so its file is ce_pico_hdd_<DEVICE TYPE>.uf2 too.
+# ce_bluescsi and ce_pico_cart are HDDs of another type for the web UI, so their files are ce_pico_hdd_<DEVICE TYPE>.uf2 too.
 #
 # CE_BUILD_ID env var - the build id stored in the firmware identity (default: git describe, 'unknown' without git)
 
@@ -35,6 +35,10 @@ FQBN_FDD="rp2040:rp2040:rpipico2w:arch=arm,flash=4194304_2097152,freq=150,opt=Sm
 FQBN_BLUESCSI_EVB="rp2040:rp2040:rpipico:flash=2097152_524288,freq=133,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=nousb,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
 FQBN_BLUESCSI_EVB2="rp2040:rp2040:rpipico2:arch=arm,flash=4194304_2097152,freq=150,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=nousb,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
 
+# Cartridge port board (devices/v40_pico_cart) with a W6100-EVB-Pico, with the Arduino IDE settings from the top of
+# ce_pico_cart/ce_pico_cart.ino - 225 MHz for the bus timing, USB stack for the debug output
+FQBN_CART="rp2040:rp2040:rpipico:flash=2097152_524288,freq=225,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
+
 # RP2040-Zero (Waveshare and its clones), with the Arduino IDE settings from ce_pico_display/readme.md - Generic RP2040
 # with the slow generic flash access (boot2), as the clones come with various flash chips
 FQBN_DISPLAY="rp2040:rp2040:generic:flash=2097152_0,freq=133,boot2=boot2_generic_03h_4_padded_checksum,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=default"
@@ -55,6 +59,7 @@ for projectPath in "$@"; do
         ce_pico_fdd)     FQBNS=$FQBN_FDD ;;
         ce_pico_display) FQBNS=$FQBN_DISPLAY ;;
         ce_bluescsi)     FQBNS="$FQBN_BLUESCSI_EVB $FQBN_BLUESCSI_EVB2" ;;   # one firmware per board
+        ce_pico_cart)    FQBNS=$FQBN_CART ;;
         *)               FQBNS=$FQBN_HDD ;;
     esac
 
@@ -94,7 +99,7 @@ for projectPath in "$@"; do
         fi
 
         case "$project" in
-            ce_bluescsi) NAME="ce_pico_hdd_${TYPE}" ;;     # the web UI makes the name from dev (HDD) + type
+            ce_bluescsi|ce_pico_cart) NAME="ce_pico_hdd_${TYPE}" ;;     # the web UI makes the name from dev (HDD) + type
             *)           NAME="${project}_${TYPE}" ;;
         esac
         cp "$BUILD/$project-$variant/$project.ino.uf2" "$OUT/$NAME.uf2"

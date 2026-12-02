@@ -14,6 +14,7 @@
 #include "../../libacsiscsi/stdlib.h"
 #include "../../libacsiscsi/global.h"
 #include "../../libacsiscsi/find_ce.h"
+#include "../../libacsiscsi/cart.h"
 #include "../common/translated.h"
 #include "../common/gemdos.h"
 
@@ -110,7 +111,7 @@ int test_manual_main(void)
     // get which HDD interface to user
     hddIface = getHddInterfaceForTest();
 
-    if(hddIface == 'a') {   // using ACSI? we need only 128 kB of RAM
+    if(hddIface == 'a' || hddIface == 'c') {   // using ACSI / cartridge? we need only 128 kB of RAM
         memSizeSectors = MAXSECTORS;
         memSizeBytes = SIZE_MAXSECTORS;
     } else {                // using SCSI? we can transfer megs, ask for allocation size
@@ -160,6 +161,13 @@ int test_manual_main(void)
             hdd_if_select(IF_ACSI);
             hddIf = IF_ACSI;
             deviceID = 0;           // ACSI ID 0
+            break;
+
+        case 'c':
+            (void) Cconws("\33pCartridge\33q");
+            hdd_if_select(IF_CART);
+            hddIf = IF_CART;
+            deviceID = 0;
             break;
 
         case 't':
@@ -726,8 +734,17 @@ int getIntFromUser(uint8_t allowZero, uint8_t maxDigits)
     }
 }
 
+static long cartIsPresentSuper(void)
+{
+    return cartIsPresent();
+}
+
 char getHddInterfaceForTest(void)
 {
+    if(Supexec(cartIsPresentSuper) & 0xff) {    // CosmosEx on the cartridge port (ce_pico_cart)? use it, on any machine
+        return 'c';
+    }
+
     if(machineType == MACHINE_ST) {         // it's a ST? always ACSI
         return 'a';
     }
