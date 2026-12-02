@@ -231,19 +231,12 @@ int32_t custom_pexec( void *sp )
 		return (uint32_t) pBasePage;
 	}
 
-	// TOS 1.00 / 1.02 - no PE_GOTHENFREE: run it from here, then free its memory - but not when it stayed resident with
-	// Ptermres() (a driver, e.g. CE_STING.PRG): freeing it let the next program overwrite the resident code. The flag is
-	// set by gemdos_asm.s for any Ptermres() - one of a grandchild started by TOS would only keep this memory (a leak).
-	uint8_t outerSeen = ptermresSeen;                                   // nested Pexec() of the child - keep the outer flag
-	ptermresSeen = 0;
-
-	int32_t res = Pexec(PE_GO, 0, (char *) pBasePage, 0);
-
-	if(!ptermresSeen) {
-		freeTheBasePage(sBasePage);
-	}
-	ptermresSeen = outerSeen | ptermresSeen;
-	return res;
+	// TOS 1.00 / 1.02 - no PE_GOTHENFREE: the asm handler does PE_GO from the caller's trap, and frees the memory when
+	// the child ends, unless it stayed resident with Ptermres() (gemdos_asm.s, callPexecGoOldTos / pgReturnStub).
+	// Not from here: Pexec(PE_GO) nested in this handler broke nested runs on TOS 1.02 (desktop -> STING.PRG -> its
+	// modules). Tested from the desktop; TOS' own AUTO folder run on a CE drive (supervisor mode caller) is not solved.
+	pexec_postProc = 2;
+	return (uint32_t) pBasePage;
 }
 
 // PE_GOTHENFREE (6) is in GEMDOS 0.15 and later (TOS 1.04+), same check as in SidecarT

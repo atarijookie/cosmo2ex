@@ -118,7 +118,7 @@ callCustomHandlerForPexec:
 	cmpi.w  #3,(a0)					        | PE_LOAD?
 	beq.b   handleThisPexec 		        | this is PE_LOAD, handle it!
 
-    bra.b   callOriginalHandler             | this is not PE_LOADGO and PE_LOAD, so call the original Pexec()
+    bra.w   callOriginalHandler             | this is not PE_LOADGO and PE_LOAD, so call the original Pexec()
     
 handleThisPexec:                            
 | If we got here, it's Pexec() with PE_LOADGO or PE_LOAD.
@@ -132,7 +132,7 @@ handleThisPexec:
    
 	exg		a0,d0 
 	tst.l   (a0)
-	beq.b   callOriginalHandler             | if we don't have custom (Pexec) handler, call original handler
+	beq.w   callOriginalHandler             | if we don't have custom (Pexec) handler, call original handler
     
 	movea.l (a0),a0
 	move.l  d0,pexecParams                  | remember where the caller's params are (user or supervisor stack)
@@ -146,7 +146,7 @@ handleThisPexec:
 afterCustomPexecCall:
     
     tst.w   _pexec_callOrig                 | if this is set to non-zero, call original handler now - when the C code didn't handle it and we should try it with original handler.
-    bne.b   callOriginalPexec
+    bne.w   callOriginalPexec
 
 	tst.w   _pexec_postProc                 | should we now do the post-process of PE_LOADGO by calling PE_GO?
 	bne.b   callPexecGo                     | yes, call Pexec()
@@ -163,6 +163,8 @@ callPexecGo:
 | The params are rewritten where the caller put them - on the user stack when called from user mode (desktop, most
 | programs), not in our exception frame.
 
+	cmpi.w  #2,_pexec_postProc              | 2: TOS 1.00 / 1.02 - PE_GO + the return stub, see below
+	beq.b   callPexecGoOldTos
 	clr.w   _pexec_postProc                 | clear the pexec_postProc flag
 
 	move.l  pexecParams,a0                  | a0 = pointer to the caller's params (mode is the first one)
@@ -171,6 +173,62 @@ callPexecGo:
 	move.l  d0,6(a0)                        | cmdline = pointer to base page
 	clr.l   10(a0)                          | envstr = 0
 	bra     callOriginalHandler             | ...and jump to old handler, it will take the params from the same place
+
+|------------------
+| TOS 1.00 / 1.02 have no PE_GOTHENFREE. Running the child from the C code (Pexec(PE_GO) nested in this handler, then
+| freeing) broke nested runs (desktop -> STING.PRG -> its modules: bus error after the 1st module). So it's done as on
+| newer TOS: the caller's call becomes Pexec(PE_GO, 0, basepage, 0), done by TOS from the caller's own trap - and the
+| return PC of that trap (68000 frame: SR at 0(sp), PC at 2(sp) - TOS 1.0x is 68000 only) goes to pgReturnStub, which
+| frees the child's memory (basepage + environment, as PE_GOTHENFREE would) unless the child stayed with Ptermres(),
+| then returns to the caller. A small stack of (PC, basepage, outer Ptermres flag) for nested runs.
+callPexecGoOldTos:
+	clr.w   _pexec_postProc
+	move.w  pgDepth,d1
+	cmpi.w  #PG_MAX,d1
+	bhs.b   pgNoStub                        | too deep - just PE_GO, the memory isn't freed (a leak, not a crash)
+	mulu.w  #12,d1
+	lea     pgStack,a1
+	adda.w  d1,a1
+	move.l  2(sp),(a1)                      | the caller's return PC
+	move.l  d0,4(a1)                        | the child's basepage
+	move.b  _ptermresSeen,8(a1)             | the outer flag - restored (or-ed) in the stub
+	clr.b   _ptermresSeen
+	addq.w  #1,pgDepth
+	move.l  #pgReturnStub,2(sp)             | TOS returns from this Pexec() into the stub
+pgNoStub:
+	move.l  pexecParams,a0
+	move.w  #4,(a0)                         | PE_GO
+	clr.l   2(a0)                           | fname = 0
+	move.l  d0,6(a0)                        | cmdline = pointer to base page
+	clr.l   10(a0)                          | envstr = 0
+	bra     callOriginalHandler
+
+| After the child ended: in the caller's mode (user or supervisor), d0 = the Pexec() result - kept, as d1-d2/a0-a2
+pgReturnStub:
+	subq.l  #4,sp                           | room for the return PC
+	movem.l d0-d2/a0-a2,-(sp)               | 24 B
+	subq.w  #1,pgDepth
+	move.w  pgDepth,d1
+	mulu.w  #12,d1
+	lea     pgStack,a2
+	adda.w  d1,a2                           | a2: the entry
+	move.l  (a2),24(sp)                     | the caller's return PC -> rts
+	tst.b   _ptermresSeen
+	bne.b   pgKeep                          | stayed resident - keep its memory
+	movea.l 4(a2),a0
+	move.l  0x2c(a0),-(sp)                  | p_env
+	move.w  #0x49,-(sp)                     | Mfree(environment)
+	trap    #1
+	addq.l  #6,sp
+	move.l  4(a2),-(sp)
+	move.w  #0x49,-(sp)                     | Mfree(basepage) - the TPA
+	trap    #1
+	addq.l  #6,sp
+pgKeep:
+	move.b  8(a2),d0
+	or.b    d0,_ptermresSeen                | an outer run sees the Ptermres() of this one too, as before
+	movem.l (sp)+,d0-d2/a0-a2
+	rts
     
 |------------------
 callOriginalPexec:    
@@ -186,6 +244,11 @@ _ptermresSeen:      dc.b    0       | non-zero = a Ptermres() went through since
 	.even
 pexecParams:        dc.l    0       | pointer to the params of the Pexec() being handled
 
+
+	.equ    PG_MAX, 8
+pgDepth:            dc.w    0       | entries in pgStack (TOS 1.00 / 1.02 PE_GO runs in progress)
+pgStack:            ds.b    12 * PG_MAX     | return PC (long), basepage (long), outer ptermresSeen (byte) + pad
+
 	.bss
 saveregs:			ds.l	4		| d1/d2/a1/a2 temp space
 
@@ -197,3 +260,4 @@ _ce_stack_depth:	ds.w	1		| nesting depth of GEMDOS / BIOS handler calls - only t
 	.even
 _ce_stack:			ds.b	8192
 _ce_stack_top:
+

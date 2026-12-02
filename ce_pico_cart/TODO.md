@@ -92,8 +92,10 @@ the Pico (33324), odd words arrive; send ~300 kB/s. See readme.md "Step 2 test".
 - [x] fake STinG (CE_STING.PRG, host network) over the cartridge: test_sting all tests on ST TOS 1.02, 2026-12-02 -
       same as real STinG 1.26 on all 911 exact values except resolve("localhost") (on purpose). Needed a CE_DD fix
       (TOS 1.0x PE_GO path freed the memory of Ptermres programs) and test_sting on the shared buffers (1 MB ST)
-- [ ] test real STinG + CE_ETH.STX (the Pico's sting_net raw frames - not used by the fake STinG), ping from the LAN;
-      CARTTEST bus test (ROM3 now only timed)
+- [x] real STinG 1.26 + CE_ETH.STX on ST TOS 1.02 (2026-12-02): ping from the LAN works, test_sting A = TT reference on
+      910 of 911 exact values (2024 cibafter: connection already gone after TCP_close(.., 0) on the slower ST - timing),
+      FTP download (menu D, 4 MB to C:) ~70 kB/s (TT with ACSI: 97 kB/s). Needed the CE_DD TOS 1.0x Pexec fix.
+- [ ] CARTTEST bus test (ROM3 now only timed)
 - [x] own interface type (2026-12-02): the Pico reports DEV_FEATURE_CART (16) + 0x43; ce_cores HDD_IF_CART maps any ID
       in the commands to the CE_DD / TRANSLATED ID (no OFF / SLM check), getIdBits() = 0xFF, features letter "C";
       web UI: no ACSI / SCSI IDs button, GEM Drives / ScreenCast / Update stay; the Pico doesn't check IDs any more;
@@ -153,10 +155,14 @@ Written 2026-12-02, **builds, not run yet**.
       Malloc, read sectors 1 - N (level 2 + CE_DD.PRG from the host's config drive), jump to level 2 (A1, A2 as ce_dd.bs)
 - [x] Shift held: skip; ESC / Space while waiting for the host or 60 s: boot on without CE_DD
 - [x] runs on the ST (2026-12-02) - the host must serve a CE_DD with IF_CART
-- [ ] boot drive: CE_DD sets the boot drive as on ACSI - check that the AUTO folder / desktop come from the CE drive
-
-## 6. Hardware
-
+- [ ] AUTO folder from a CE drive on TOS 1.0x (parked 2026-12-02, experiments reverted): TOS 1.02 runs AUTO only when
+      the _bootdev bit is in _drvbits (ROM $FC0C62) - CE_DD never sets it; the boot prompt's Dsetdrv() bypasses CE_DD's
+      own currentDrive + the host; TOS' AUTO process calls Pexec(0) in supervisor mode (Super(0)), where CE_DD's manual
+      loader crashed TOS and the raw drive loader loaded STING.PRG fine but STinG then got a Malloc() inside its own
+      data. Start STING.PRG from the desktop for now. TOS 1.02 ROM dump: /shared/atari_drive_c/TOS.IMG
+- [x] TOS 1.00 / 1.02 Pexec of a program on a CE drive from the desktop / programs: PE_GO from the caller's trap +
+      return stub that frees the memory unless Ptermres (gemdos_asm.s callPexecGoOldTos / pgReturnStub) - PE_GO nested
+      in CE_DD's handler crashed desktop -> STING.PRG -> TCP.STX. Tested: real STinG from the desktop
 - [x] board: made, soldered, fits the cartridge port and works electrically (all the tests above)
 - [x] first bring-up: power, the bus test from step 1 (2026-12-02)
 - [ ] test on ST, STE, Mega STE (16 MHz + its cache - check whether the cartridge window gets cached), later TT
