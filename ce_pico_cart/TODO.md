@@ -181,3 +181,8 @@ Written 2026-12-02, **builds, not run yet**.
       national Alt keys of TOS 1.x
 - [x] works on ST TOS 1.02 (2026-12-02): mouse moves, keyboard types
 - [ ] still to try: joysticks, keys on TOS 2.06 / EmuTOS (kbdvec path)
+
+## W6100-EVB-Pico2 (2026-12-02)
+
+- [x] build CART-W6100-EVB-PICO2 (RP2350, 225 MHz, 4MB / FS 2MB), in the default build = in releases
+- [x] on the ST: test_acsi read + write tests pass, same speed as with the Pico; IKBD emulation (mouse, keys) works

@@ -1,8 +1,12 @@
 /*
-    ce_pico_cart - CosmosEx drive on the Atari cartridge (ROM) port, board devices/v40_pico_cart with the W6100-EVB-Pico.
-    Status: TODO.md step 1 - serves a test cartridge (cart_image/), no CE drive yet.
+    ce_pico_cart - CosmosEx drive on the Atari cartridge (ROM) port, board devices/v40_pico_cart with the W6100-EVB-Pico
+    or the W6100-EVB-Pico2 (same pinout). Boots CE_DD from the host, HDD + STinG + IKBD emulation - see TODO.md.
 
-    Arduino IDE settings needed to compile it (keep them in sync with readme.md; not in firmware/compile.sh yet):
+    Arduino IDE settings needed to compile it (keep them in sync with readme.md and firmware/compile.sh), per board:
+
+    board on v40_pico_cart   Board (Tools menu)     Flash Size                          firmware type
+    W6100-EVB-Pico           Raspberry Pi Pico      2MB (Sketch: 1536KB, FS: 512KB)     CART-W6100-EVB-PICO
+    W6100-EVB-Pico2          Raspberry Pi Pico 2    4MB (Sketch: 2MB, FS: 2MB)          CART-W6100-EVB-PICO2
 
     - core: Raspberry Pi Pico/RP2040/RP2350 by Earle F. Philhower (arduino-pico), version 5.4.2
             (Boards Manager URL: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json)
@@ -10,11 +14,10 @@
             mklink /D "%USERPROFILE%\Documents\Arduino\libraries\Ethernet" "<repo>\third_party\Ethernet"
             (must win over the stock Ethernet library)
 
-    Tools menu:
-    - Board:                Raspberry Pi Pico
-    - Flash Size:           2MB (Sketch: 1536KB, FS: 512KB)  - the FS is needed for the firmware update from the web UI;
-                                                                another FS size = different flash layout, the web update
-                                                                refuses it and the device must be flashed via USB
+    Tools menu, the rest:
+    - Flash Size:           see above - the FS is needed for the firmware update from the web UI; another FS size =
+                            different flash layout, the web update refuses it and the device must be flashed via USB
+    - CPU Architecture:     ARM  (Pico 2)
     - CPU Speed:            225 MHz (Overclock)    - the cartridge bus timing needs it (cart_bus.cpp refuses < 200 MHz)
     - Optimize:             Small (-Os) (standard)
     - Operating System:     None
@@ -26,7 +29,8 @@
     - Debug Level:          None
     - USB Stack:            Pico SDK               - the debug output (LOG_USB in defs.h) goes to the USB serial
     - IP/Bluetooth Stack:   IPv4 Only
-    - Upload Method:        Picoprobe/Debugprobe (CMSIS-DAP)  - or hold BOOTSEL and copy the .uf2 onto the RPI-RP2 drive
+    - Upload Method:        Picoprobe/Debugprobe (CMSIS-DAP)  - or hold BOOTSEL and copy the .uf2 onto the RPI-RP2 /
+                            RP2350 drive
 
     After changing a .pio file run firmware/pioasm.sh ce_pico_cart - the Arduino IDE doesn't regenerate the *.pio.h.
     After changing cart_image/cart_test.s run python3 cart_image/make_cart_image.py (needs m68k-atari-mint binutils).

@@ -1,7 +1,7 @@
 # CosmosEx pico - cartridge port version
 
 CosmosEx drive on the Atari ST **cartridge (ROM) port**: board `devices/v40_pico_cart` (SidecarT-style shared bus,
-level shifters, W6100-EVB-Pico). The plan and its status: [TODO.md](TODO.md).
+level shifters, W6100-EVB-Pico or W6100-EVB-Pico2). The plan and its status: [TODO.md](TODO.md).
 
 - **status: steps 1 - 5 work on a real ST** (2026-12-02): the cartridge boots CE_DD from the host, CE_DD finds the
   device on the cartridge (`IF_CART` in libacsiscsi); test_acsi D (254 sector reads + writes) runs without errors,
@@ -10,8 +10,9 @@ level shifters, W6100-EVB-Pico). The plan and its status: [TODO.md](TODO.md).
 - the host sees it as its own interface type, the cartridge (features "C", `HDD_IF_CART` in ce_cores): it has no IDs -
   any ACSI ID in a command means the CE device (the host maps it to the CE_DD / translated drive's ID), the web UI shows
   no ACSI IDs page for it, CE_DD finds it with one IDENTIFY instead of scanning IDs 0 - 7
-- based on `ce_pico_hdd` (network, host connection, firmware update over the web UI); the bus code is new. Left out
-  for now: STinG raw network (`sting_net`) - not enough RAM next to the 128 kB cartridge windows, see TODO.md
+- STinG raw network (`sting_net`, for CE_ETH.STX / CE_ETH.XIF) and IKBD emulation (host keyboard / mouse / joysticks
+  passed to TOS by CE_DD, on / off in the web UI IKBD page) - see TODO.md
+- based on `ce_pico_hdd` (network, host connection, firmware update over the web UI); the bus code is new
 - the SidecarT projects were used only as a reference for how the cartridge bus works (they are GPL-3), no code from them
 
 ## Builds
@@ -20,8 +21,11 @@ Arduino IDE settings: the top of `ce_pico_cart.ino`. Differences from `ce_pico_h
 - **CPU Speed: 225 MHz (Overclock)** - the bus timing needs it, `cart_bus.cpp` refuses to compile below 200 MHz
 - **USB Stack: Pico SDK** - the debug output goes to the USB serial
 
-`firmware/compile.sh ... ce_pico_cart` gives `ce_pico_hdd_CART-W6100-EVB-PICO.uf2` (own device type, so the web UI
-update never mixes it with the ACSI / SCSI firmware). Not in the default list of `firmware/build.sh` yet.
+`firmware/build.sh ce_pico_cart` (also part of the default build and the release) gives 2 firmwares, own device types,
+so the web UI update never mixes them with the ACSI / SCSI firmware:
+- `ce_pico_hdd_CART-W6100-EVB-PICO.uf2` - W6100-EVB-Pico (RP2040), Board: Raspberry Pi Pico, flash 2MB (FS 512KB)
+- `ce_pico_hdd_CART-W6100-EVB-PICO2.uf2` - W6100-EVB-Pico2 (RP2350), Board: Raspberry Pi Pico 2, flash 4MB (FS 2MB),
+  CPU Architecture ARM
 
 After changing `cart_bus.pio` run `firmware/pioasm.sh ce_pico_cart`, after changing `cart_image/cart_test.s` run
 `python3 cart_image/make_cart_image.py` - both generated headers are committed.

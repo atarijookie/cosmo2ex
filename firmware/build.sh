@@ -2,7 +2,7 @@
 # Builds the Pico firmwares (.uf2 to drag & drop onto the Pico in BOOTSEL mode, + .elf for debugging)
 # into firmware/out/, using arduino-cli in the ce-pico-builder docker image (firmware/Dockerfile).
 #
-# usage: firmware/build.sh [project ...]     project: ce_pico_hdd ce_pico_fdd ce_pico_display
+# usage: firmware/build.sh [project ...]     project: ce_pico_hdd ce_pico_fdd ce_pico_display ce_pico_cart
 #                                                     third_party_hardware/ce_bluescsi (default: all of them)
 #
 # PICO_BUILDER_IMAGE env var - use this (already pulled / pullable) image instead of building
@@ -16,7 +16,7 @@ OUT="$FW_DIR/out"
 
 PROJECTS="$*"
 if [ -z "$PROJECTS" ]; then
-    PROJECTS="ce_pico_hdd ce_pico_fdd ce_pico_display third_party_hardware/ce_bluescsi"
+    PROJECTS="ce_pico_hdd ce_pico_fdd ce_pico_display ce_pico_cart third_party_hardware/ce_bluescsi"
 fi
 
 IMAGE=${PICO_BUILDER_IMAGE:-}

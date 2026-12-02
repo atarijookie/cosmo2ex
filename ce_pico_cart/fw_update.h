@@ -7,7 +7,8 @@
 // HDD connection, the device stores it with arduino-pico's Updater into LittleFS, the OTA stub (first 12 kB of every
 // arduino-pico image) copies it over the app on the next boot. Protocol: see the CMD_FW_UPDATE_* / ATN_FW_* in defs.h.
 //
-// Needs a firmware built with a file system ("flash size: 2MB (Sketch: 1536KB, FS: 512KB)") - without it the device
+// Needs a firmware built with a file system ("flash size: 2MB (Sketch: 1536KB, FS: 512KB)" on the Pico, "4MB (Sketch: 2MB,
+// FS: 2MB)" on the Pico 2) - without it the device
 // reports OTA as not possible, and the update must go via USB / debug probe.
 //
 // Rollback: before rebooting into the new firmware, the running one is kept in the file system. The new firmware is on
@@ -17,8 +18,10 @@
 // device type - the same string is in the release file name: ce_pico_hdd_<FW_DEVICE_TYPE>.uf2 (the web UI makes the name
 // from dev + type). Own type, so an ACSI / SCSI firmware never gets flashed onto the cartridge board and vice versa.
 #define FW_DEVICE_NAME      "HDD"
+// 2 builds (see ce_pico_cart.ino): W6100-EVB-Pico (RP2040), W6100-EVB-Pico2 (RP2350)
 #if defined(PICO_RP2350)
-    #error "ce_pico_cart: only the W6100-EVB-Pico (RP2040) for now"
+    #define FW_DEVICE_TYPE  "CART-W6100-EVB-PICO2"
+    #define FW_CHIP         "RP2350"
 #else
     #define FW_DEVICE_TYPE  "CART-W6100-EVB-PICO"
     #define FW_CHIP         "RP2040"

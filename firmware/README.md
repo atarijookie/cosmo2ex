@@ -1,4 +1,5 @@
-Pico firmwares - ce_pico_hdd (Pico), ce_pico_fdd (Pico 2 W), ce_pico_display (RP2040-Zero, the FDD front panel) and
+Pico firmwares - ce_pico_hdd (Pico), ce_pico_fdd (Pico 2 W), ce_pico_display (RP2040-Zero, the FDD front panel),
+ce_pico_cart (the HDD on the cartridge port, v40_pico_cart board with a W6100-EVB-Pico / -Pico2) and
 third_party_hardware/ce_bluescsi (the HDD on the BlueSCSI v2 board with a W6100-EVB-Pico / -Pico2) - Arduino sketches
 for the arduino-pico core, built on Linux with arduino-cli in a docker image.
 
@@ -17,6 +18,8 @@ ce_pico_fdd_PICO-2W.uf2                     - the same on the Pico 2 W, its driv
 ce_pico_display_RP2040-ZERO.uf2             - the same on the RP2040-Zero (hold BOOT), its drive is RPI-RP2
 ce_pico_hdd_BLUESCSI-W6100-EVB-PICO.uf2     - HDD on the BlueSCSI v2 with a W6100-EVB-Pico (drive RPI-RP2)
 ce_pico_hdd_BLUESCSI-W6100-EVB-PICO2.uf2    - the same with a W6100-EVB-Pico2 (drive RP2350)
+ce_pico_hdd_CART-W6100-EVB-PICO.uf2         - HDD on the cartridge port (v40_pico_cart) with a W6100-EVB-Pico
+ce_pico_hdd_CART-W6100-EVB-PICO2.uf2        - the same with a W6100-EVB-Pico2 (drive RP2350)
 *.elf (same names)                          - for flashing / debugging with a debug probe
 
 The part after the project name is the device type (board), in capitals - the HDD / FDD device reports it and the
@@ -24,8 +27,9 @@ web UI (device page, Update) shows which file the device needs. It comes from FW
 project. HDD and FDD can be updated from the web UI too (once they run a firmware with the file system partition).
 The firmware identity contains a build id - git describe (e.g. v1.0.0), or CE_BUILD_ID env var.
 
-ce_pico_hdd is for the v40_pico_hdd board (ACSI or SCSI variant, detected on boot). ce_bluescsi is one project built
-twice (RP2040 and RP2350) - see third_party_hardware/ce_bluescsi/readme.md.
+ce_pico_hdd is for the v40_pico_hdd board (ACSI or SCSI variant, detected on boot). ce_bluescsi and ce_pico_cart are
+each one project built twice (RP2040 and RP2350) - see third_party_hardware/ce_bluescsi/readme.md and the top of
+ce_pico_cart/ce_pico_cart.ino.
 
 Files:
 Dockerfile  - the ce-pico-builder image: arduino-cli + arduino-pico core + U8g2 library (pinned versions)
@@ -33,7 +37,8 @@ build.sh    - builds the image (docker layer cache makes it instant after the fi
               and runs compile.sh in it, with the repo mounted read-only
 compile.sh  - the arduino-cli compile itself; the board settings (FQBN) match the Arduino
               IDE settings in ce_pico_hdd/readme.md, ce_pico_fdd/readme.md,
-              ce_pico_display/readme.md and the top of ce_bluescsi.ino - change them in both places.
+              ce_pico_display/readme.md and the top of ce_bluescsi.ino / ce_pico_cart.ino - change them in
+              both places.
               Compiles a copy of each project with the *.pio.h regenerated from the *.pio,
               and warns when the committed ones are not up to date
 pio_gen.sh  - runs pioasm (from the arduino-pico core) on all *.pio in the given dirs
