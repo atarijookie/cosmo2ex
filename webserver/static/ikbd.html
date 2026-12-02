@@ -217,6 +217,18 @@
             <div style="font-size: 13px; color: #555; margin-left: 26px;">Off: the ST's own keyboard goes straight to the ST, nothing from the host. Stored on the device.</div>
           </div>
 
+          <div id="cart-ikbd-row" style="display: none; margin: 10px 0 20px 0;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 16px; cursor: pointer;">
+              <input type="checkbox" id="cart-ikbd" disabled>
+              IKBD emulation
+              <span id="cart-ikbd-saved" style="display: none; color: #3baf16; font-weight: bold;">saved</span>
+            </label>
+            <div style="font-size: 13px; color: #555; margin-left: 26px;">On: keyboard, mouse and joysticks from the host
+              (web, USB, app) go to the ST through the cartridge - CE_DD passes them to TOS, next to the ST's own keyboard.
+              For GEM and programs using TOS, not for games reading the keyboard chip. Takes effect within 3 seconds,
+              remembered for this device.</div>
+          </div>
+
           <div style="font-size: 13px; color: #555; margin-bottom: 8px;">The settings below are common for all STs connected to this host.</div>
           <table class="ikbd-single-column">
             <tr><td><label><input type="checkbox" id="first-joy">First Joy is 0</label></td></tr>
@@ -577,7 +589,52 @@
         }
       }
 
+      // IKBD emulation of the cartridge device (ce_pico_cart) - stored in its settings dir, CE_DD gets it every 3 s.
+      // Shown only for devices with the cartridge feature.
+      async function loadCartIkbd() {
+        if (!mac) return;
+        try {
+          const feat = await fetch('/device/' + encodeURIComponent(mac) + '/features', { method: 'GET' });
+          if (!feat.ok) throw new Error('GET features failed: ' + feat.status);
+          const features = await feat.json();
+          if (!features.cart) return;
+
+          const res = await fetch('/cart/' + encodeURIComponent(mac) + '/settings', { method: 'GET' });
+          if (!res.ok) throw new Error('GET failed: ' + res.status);
+          const data = await res.json();
+
+          const box = document.getElementById('cart-ikbd');
+          box.checked = (data.ikbd_emulation === 1);
+          box.disabled = false;
+          document.getElementById('cart-ikbd-row').style.display = 'block';
+        } catch (e) {
+          console.log('Error loading IKBD emulation setting:', e);
+        }
+      }
+
+      async function saveCartIkbd() {
+        const box = document.getElementById('cart-ikbd');
+        const saved = document.getElementById('cart-ikbd-saved');
+        saved.style.display = 'none';
+        try {
+          const res = await fetch('/cart/' + encodeURIComponent(mac) + '/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ikbd_emulation: box.checked ? 1 : 0 })
+          });
+          if (!res.ok) throw new Error('PUT failed: ' + res.status);
+          saved.style.display = 'inline';
+          setTimeout(function() { saved.style.display = 'none'; }, 2000);
+        } catch (e) {
+          box.checked = !box.checked;           // not saved - show what's stored
+          console.log('Error saving IKBD emulation setting:', e);
+          alert('Error saving setting');
+        }
+      }
+
       // Wire up page behavior
+      document.getElementById('cart-ikbd').onchange = function() { saveCartIkbd(); };
+      loadCartIkbd();
       document.getElementById('device-ikbd').onchange = function() { saveDeviceIkbd(); };
       loadDeviceIkbd();
       document.getElementById('save-ikbd').onclick = function() { saveIkbdSettings(); };

@@ -166,3 +166,18 @@ Written 2026-12-02, **builds, not run yet**.
 - one firmware for HDD + cart? Probably not - different board, pins and boot; keep `ce_pico_cart` separate, share code
   by copying from `ce_pico_hdd` / `ce_bluescsi` like `ce_bluescsi` does
 - SidecarT hardware support (Pico W, bus on GP6-GP21) = WiFi, only if there is interest
+
+## IKBD emulation through the cartridge (2026-12-02)
+
+- [x] Pico (ikbd_cart.cpp): reports DEV_FEATURE_IKBD, connects to the host's IKBD core like ce_pico_hdd/ikbd.cpp (ALIVE
+      marks only - no keyboard wires, the ST can't send commands), parses the IKBD stream into the ROM4 block at $3C00
+      (cart_protocol.h: mouse totals, buttons, joysticks, key ring, seq + epoch). The test pattern ends at $3C00 now.
+- [x] host: byte 4 of TRAN_CMD_SCREENSHOT_CONFIG = IKBD_EMULATION of the device (off by default)
+- [x] web: ikbd.html 'IKBD emulation' checkbox for cartridge devices, /cart/{mac}/settings (cart.go)
+- [x] CE_DD (ikbd_emu.c): every VBL, only on the cartridge, when enabled - mouse -> mousevec, joysticks -> joyvec,
+      keys -> kbdvec (TOS 2.00+ / EmuTOS), vectors called at IPL 6
+- [x] keys on TOS 1.x (2026-12-02, builds, not run): CE_DD tos1Key() - shift state byte, Keytbl() translation, Alt / Ctrl /
+      Shift+F rules, the keyboard Iorec, repeat by Kbrate(). Not: key click, Alt+arrows as mouse, Ctrl-Alt-Del, Alt-Help,
+      national Alt keys of TOS 1.x
+- [x] works on ST TOS 1.02 (2026-12-02): mouse moves, keyboard types
+- [ ] still to try: joysticks, keys on TOS 2.06 / EmuTOS (kbdvec path)

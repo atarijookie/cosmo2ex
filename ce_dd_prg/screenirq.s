@@ -28,6 +28,9 @@ screenirq:
     lea     __privstacktop,SP
 
     | --------------------
+    | IKBD emulation of the cartridge: only reads ROM4, no command - every VBL, FLOCK or not (ikbd_emu.c)
+    jsr     _ikbdEmuVbl
+    | --------------------
     | C code counts VBLs and tells if it's time to poll the host or send a screen
     jsr     _screenVblTick
     tst.b   D0

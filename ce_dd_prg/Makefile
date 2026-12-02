@@ -40,12 +40,12 @@ AT = $(AT_$(V))
 HDR      = xbra.h \
            gemdos.h gemdos_errno.h translated.h \
            bios.h main.h \
-           global.h screen.h screencast.h ce_extension.h
+           global.h screen.h screencast.h ce_extension.h ikbd_emu.h
 CSRC     = xbra.c \
            gemdos.c gemdos_rw.c \
            bios.c main.c \
-           screen.c screencast.c ce_extension.c
-SSRC     = gemdos_asm.s bios_asm.s screenirq.s
+           screen.c screencast.c ce_extension.c ikbd_emu.c
+SSRC     = gemdos_asm.s bios_asm.s screenirq.s ikbd_emu_asm.s
 
 ifeq ($(USE_LOWLEVEL_PEXEC),yes)
     CSRC += gemdos_pexec_lowlevel.c

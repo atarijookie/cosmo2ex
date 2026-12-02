@@ -11,6 +11,7 @@
 #include "main.h"
 #include "screen.h"
 #include "screencast.h"
+#include "ikbd_emu.h"
 
 // Screencast and screenshots from VBL. The VBL is always installed: every SCREENCAST_POLL_VBLS it asks the host
 // whether to take a screenshot, whether screencast is on (web UI is retrieving frames) and how often to send frames.
@@ -112,6 +113,8 @@ static void pollConfig(void)
     if(bfr[3] >= 2) {                       // 3: VBLs between screencast frames (0 from older host - keep the default)
         castFrameSkip = bfr[3];
     }
+
+    ikbdEmuEnabled = bfr[4];                // 4: IKBD emulation through the cartridge (0 from older host - off)
 }
 
 static void sendScreen(void)

@@ -20,7 +20,7 @@
 // ROM4 layout: cartridge code 0x0000 - 0x3fff (code below 0x2000, the test pattern 0x2000 - 0x3fff), the protocol reply
 // block + data from 0x4000 - see cart_protocol.h.
 #define CART_TEST_PATTERN_START     0x2000      // ROM4 offset of the test pattern - see cart_image/cart_test.s
-#define CART_TEST_PATTERN_END       0x4000
+#define CART_TEST_PATTERN_END       0x3C00      // the IKBD emulation block after it (cart_protocol.h)
 #define CART_TEST_SALT_ROM4         0xa55a
 #define CART_ROM3_BASE              0x20000000  // see above - must not be the ROM4 window (64 kB aligned)
 

@@ -202,7 +202,7 @@ void cartBusFillTestImage(void)
     memset(cartWindow[CART_WIN_ROM4], 0, sizeof(cartWindow[CART_WIN_ROM4]));
     cartPutBytes(CART_WIN_ROM4, 0, cartTestImage, sizeof(cartTestImage));
 
-    for(uint32_t offset = CART_TEST_PATTERN_START; offset < CART_TEST_PATTERN_END; offset += 2) {     // below the reply block
+    for(uint32_t offset = CART_TEST_PATTERN_START; offset < CART_TEST_PATTERN_END; offset += 2) {     // below the IKBD block
         cartWindow[CART_WIN_ROM4][offset / 2] = cartPatternWord(CART_WIN_ROM4, offset);
     }
 }

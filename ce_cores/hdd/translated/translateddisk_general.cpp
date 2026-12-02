@@ -1293,7 +1293,12 @@ void TranslatedDisk::getScreenShotConfig(uint8_t *cmd)
     dataTrans->addDataByte(live);                                       // 2: send screencast frames?
     dataTrans->addDataByte(frameSkip);                                  // 3: VBLs between screencast frames
 
-    logHdd(LOG_DEBUG, "getScreenShotConfig - live: %d, frameSkip: %d", (int) live, frameSkip);
+    // 4: IKBD emulation through the cartridge (ce_pico_cart) - CE_DD passes the host's keyboard / mouse / joystick from
+    // ROM4 to TOS when this is 1. Set in the web UI (ikbd.html, cartridge devices only), off by default.
+    bool ikbdEmulation = s.getBool("IKBD_EMULATION", false);
+    dataTrans->addDataByte(ikbdEmulation);
+
+    logHdd(LOG_DEBUG, "getScreenShotConfig - live: %d, frameSkip: %d, ikbdEmulation: %d", (int) live, frameSkip, (int) ikbdEmulation);
 
     dataTrans->padDataToMul16();
     dataTrans->setStatus(E_OK);

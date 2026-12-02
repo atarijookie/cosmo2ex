@@ -44,6 +44,7 @@
 #include "ipc.h"
 #include "led.h"
 #include "sting_net.h"
+#include "ikbd_cart.h"
 #include "fw_update.h"
 #include "boot_status.h"
 
@@ -177,7 +178,8 @@ void setupAtnBuffers(void)
     storeWord(atnSendFwVersion + TX_HEADER_SIZE + 2, version[1]);
     // the cartridge interface: ACSI style CDBs, but no IDs - the host (HDD_IF_CART) takes any ID as the CE device's one,
     // the web UI shows no ACSI IDs page for it
-    atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_CART;          // features bits - cartridge
+    // + IKBD: the host's keyboard / mouse / joystick go to the IKBD block of ROM4, CE_DD passes them to TOS (ikbd_cart.h)
+    atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_CART + DEV_FEATURE_IKBD;   // features bits - cartridge + IKBD
     atnSendFwVersion[TX_HEADER_SIZE + 5] = 0x43;                    // v.4, cartridge ('C')
 }
 
@@ -250,6 +252,8 @@ void loop(void)
         }
 
         stingNetProcess();      // raw ethernet frames for STinG
+
+        ikbdCartProcess();      // keyboard / mouse / joystick from the host's IKBD core into ROM4
 
         fwTrialLoop(connected); // new firmware after an update: confirm it once connected to host, or reboot (rollback)
     }

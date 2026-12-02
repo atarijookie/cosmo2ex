@@ -15,7 +15,7 @@
 | The tests (CARTTEST.TOS on the desktop - the cartridge drive):
 |
 | Test cartridge part (TODO.md steps 1 + 2): the Pico serves this code at the start of ROM4 ($FA0000), a known
-| pattern at ROM4 $2000 - $3FFF and in the whole ROM3 ($FB0000) - see ../cart_bus.cpp, cartBusFillTestImage() - and the
+| pattern at ROM4 $2000 - $3BFF (ROM3 is only timed) - see ../cart_bus.cpp, cartBusFillTestImage() - and the
 | protocol reply block + data from ROM4 $4000 - see ../cart_protocol.h.
 |
 | Built by make_cart_image.py into ../cart_test_image.h.
@@ -23,7 +23,7 @@
 | - from the desktop (cartridge drive, CARTTEST.TOS): 16 bus test passes, a long protocol test, the CE test, a key
 |
 | A bus test pass:
-|   1. word reads of ROM4 $2000 - $3FFF - compared with the pattern
+|   1. word reads of ROM4 $2000 - $3BFF - compared with the pattern
 |   2. byte reads of the odd addresses there (/UDS H, only /LDS L - what the command protocol uses), then the even ones
 |   3. 64 kB of word reads of ROM3 - timed, not compared (ROM3 has no data of its own, it carries the commands)
 |
@@ -49,6 +49,7 @@
     .equ    CART_BASE,      0xfa0000
     .equ    ROM3_BASE,      0xfb0000
     .equ    PATTERN_START,  0x2000          | ROM4 offset where the pattern starts - the code must stay below it
+    .equ    PATTERN_END,    0x3C00          | ...and ends - the IKBD emulation block of cart_protocol.h is after it
     .equ    SALT_ROM4,      0xa55a
     .equ    SALT_ROM3,      0x5aa5
     .equ    HZ200,          0x4ba
@@ -593,7 +594,7 @@ passLoop:
 
     | ROM4 words from PATTERN_START
     movea.l #CART_BASE + PATTERN_START,a0
-    move.l  #(0x4000 - PATTERN_START) / 2,d4         | below the reply block
+    move.l  #(PATTERN_END - PATTERN_START) / 2,d4   | below the IKBD block
     move.w  #PATTERN_START / 2,d3                   | 1st idx
     move.w  #SALT_ROM4,d2
     bsr     checkWords
@@ -679,10 +680,10 @@ checkWordsNext:
 
 | a0: ROM3 address of the 1st byte (odd: low bytes, even: high bytes), checks every 2nd byte of ROM3. Counts errors in d5.
 | a0: ROM4 address of the 1st pattern byte (odd: low bytes, even: high bytes), checks every 2nd byte of the pattern
-| ($2000 - $3FFF). Counts errors in d5.
+| ($2000 - $3BFF). Counts errors in d5.
 checkBytes:
     movem.l d2-d4,-(sp)
-    move.l  #(0x4000 - PATTERN_START) / 2,d4
+    move.l  #(PATTERN_END - PATTERN_START) / 2,d4
     move.w  #PATTERN_START / 2,d3                   | idx
 checkBytesLoop:
     move.w  d3,d0

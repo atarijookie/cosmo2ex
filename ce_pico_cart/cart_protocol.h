@@ -80,6 +80,37 @@
 #define PROTO_ST_NEED_DATA      10          // CE: send more write data - see above
 #define PROTO_ST_BAD_SEQUENCE   11          // CE: CONTINUE / DATA when not asked for
 
+// IKBD emulation block - ROM4 $FA3C00, read only by the Atari, separate from the command protocol (no ROM3 frames, no
+// FLOCK - CE_DD's VBL polls it at any time, also in the middle of a command). Filled by ikbd_cart.cpp from the IKBD byte
+// stream of the host (the same one an IKBD device gets). Words, big endian as the Atari reads them:
+//      +0  magic 'CEIK' (long)
+//      +4  epoch - new on every Pico start: the Atari takes the current values as its base again, injects nothing old
+//      +6  seq - odd while the Pico changes the block. The Atari reads seq, the data, seq again; uses it when both equal
+//          and even, else tries on the next VBL
+//      +8  mouse X total, +10 mouse Y total - sums of the relative mouse packets, wrapping; the Atari sends the difference
+//          to its last read as mouse packets (so nothing is lost if it reads late, nothing overflows)
+//      +12 mouse buttons - low byte = bits 0..1 of the relative mouse packet header ($F8 | buttons)
+//      +14 joystick 0 state, +16 joystick 1 state - low byte = the byte of the $FE / $FF joystick event packet
+//      +18 key write counter - keys written to the ring so far (wrapping)
+//      +20 key ring - CART_IKBD_KEYS words, low byte = the key byte (make or break code), entry = counter % CART_IKBD_KEYS
+// The Atari keeps its own key read counter; it starts again from the write counter when more than CART_IKBD_KEYS are
+// waiting (it was not reading).
+#define CART_IKBD_OFFSET        0x3C00      // ROM4 offset - the test pattern of cart_bus.h ends here
+#define CART_IKBD_MAGIC         0x4345494B  // 'CEIK'
+#define CART_IKBD_KEYS          128
+
+#define CART_IKBD_W_MAGIC       0           // word indexes
+#define CART_IKBD_W_EPOCH       2
+#define CART_IKBD_W_SEQ         3
+#define CART_IKBD_W_MOUSE_X     4
+#define CART_IKBD_W_MOUSE_Y     5
+#define CART_IKBD_W_BUTTONS     6
+#define CART_IKBD_W_JOY0        7
+#define CART_IKBD_W_JOY1        8
+#define CART_IKBD_W_KEY_COUNT   9
+#define CART_IKBD_W_KEYS        10
+#define CART_IKBD_BYTES         (2 * (CART_IKBD_W_KEYS + CART_IKBD_KEYS))
+
 // reply of PROTO_CMD_INFO - big endian longs on the Atari side
 #define PROTO_INFO_LONGS        9           // frames ok, bad checksum, too long, dropped (restart), ring nearly full,
                                             // ROM3 words, odd ROM3 words, late ring slots, firmware version (v[0] << 16 | v[1])

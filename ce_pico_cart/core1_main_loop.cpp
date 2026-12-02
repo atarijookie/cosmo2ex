@@ -8,6 +8,7 @@
 #include "led.h"
 #include "cart_bus.h"
 #include "cart_protocol.h"
+#include "ikbd_cart.h"
 
 // Core 1 - the cartridge bus. The bus cycles themselves are answered by PIO + DMA (cart_bus.cpp) without the CPU, so
 // core 1 sets them up and handles the commands the Atari sends through ROM3 (cart_protocol.cpp).
@@ -26,6 +27,7 @@ void core1_setup(void)
     debug("CORE 1 setup\n");
 
     cartBusFillTestImage();             // before the bus starts - the Atari may read it right away
+    ikbdCartInit();                     // the IKBD block - after the fill, which clears the window
 
     if(!cartBusInit()) {
         haltWithError(LED_ERR_PIO);

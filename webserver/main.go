@@ -232,6 +232,8 @@ func newServer() *Server {
 		protected.Get("/app/pair", s.handleGetAppPair)
 		protected.Get("/app/pair/qr.png", s.handleGetAppPairQR)
 		protected.Post("/app/pair/reset", s.handlePostAppPairReset)
+		protected.Get("/cart/{mac}/settings", s.handleGetCartSettings)		// IKBD emulation on / off, see cart.go
+		protected.Put("/cart/{mac}/settings", s.handlePutCartSettings)
 		protected.Get("/fdd/{mac}/settings", s.handleGetFDDSettings)
 		protected.Put("/fdd/{mac}/settings", s.handlePutFDDSettings)
 		protected.Get("/ikbd", s.handleGetIKBD)

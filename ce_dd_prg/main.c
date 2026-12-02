@@ -20,6 +20,7 @@
 #include "gemdos.h"
 #include "bios.h"
 #include "main.h"
+#include "ikbd_emu.h"
 
 /*
  * CosmosEx GEMDOS driver by Jookie, 2013-2024
@@ -234,6 +235,7 @@ int main( int argc, char* argv[] )
     // Screencast / screenshots VBL - always installed, it asks the host every 3 seconds whether it should send screens.
     // IF IT MAKES TROUBLE: comment out the next line - that's all that's needed to disable the VBL and the whole
     // screencast / screenshot functionality (screen.c, screencast.c and screenirq.s then just stay unused in the driver).
+    Supexec((long (*)(void)) ikbdEmuInit);  // IKBD emulation through the cartridge - before the VBL that runs it
     Supexec(init_screencapture);
     Supexec(installCEPIcookie);         // install the CEPI cookie
 
