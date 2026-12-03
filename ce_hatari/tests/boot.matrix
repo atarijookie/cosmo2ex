@@ -1,0 +1,18 @@
+# Boot test: TOS x machine x interface - the device boots CE_DD to the desktop.
+# ./runner.py tests/boot.matrix
+#
+# name           tos image (in $TOS_DIR)              machine  interface  vbls   [; item ...] - see runner.py:
+#                text: must be in conout.txt, !text: must not, -driver: don't expect CE_DD, @reset N: warm reset at VBL N
+st-102-acsi      tos102uk.img                         st       acsi       1500   ; Setting boot drive to O.
+st-104-acsi      tos104uk.img                         st       acsi       1500   ; Setting boot drive to O.
+megast-104-acsi  tos104uk.img                         megast   acsi       1500   ; Setting boot drive to O.
+tt-306-acsi      tos306.img                           tt       acsi       1500
+tt-305-scsi      tos305us.img                         tt       scsi       1500
+tt-306-scsi      tos306.img                           tt       scsi       1500
+falcon-404-scsi  tos404-multilingual-08-03-1993.img   falcon   scsi       4500
+st-102-cart      tos102uk.img                         st       cart       2000   ; Setting boot drive to O.
+st-104-cart      tos104uk.img                         st       cart       2000   ; Setting boot drive to O.
+tt-306-cart      tos306.img                           tt       cart       2000
+# TOS 4 cold start: the cart loader doesn't load CE_DD (the TOS memory test would overwrite it), a warm reset loads it
+falcon-404-cart-cold   tos404-multilingual-08-03-1993.img   falcon   cart   4500   ; -driver ; TOS 4 cold start ; !running CE_DD
+falcon-404-cart-warm   tos404-multilingual-08-03-1993.img   falcon   cart   7000   ; TOS 4 cold start ; @reset 2500

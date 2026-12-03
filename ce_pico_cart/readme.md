@@ -143,3 +143,23 @@ host). ESC or Space - or 60 s - gives up and the ST boots without CE_DD; Shift h
 
 CE_DD comes from the host (`configdrive/drivers/ce_dd.prg`, the same file the ACSI boot sector loads) - it must be a
 build with `IF_CART` (libacsiscsi of 2026-12-02 or newer).
+
+### TT / Falcon (TOS 3.x / 4.x)
+
+- **Falcon (TOS 4) cold start: CE_DD is not loaded - a warm reset is needed.** TOS 4 runs the cartridge init (where the
+  loader runs) *before* its memory test, and the test overwrites the RAM from $20000 up with test patterns. CE_DD loaded
+  there was wiped while its VBL was hooked - the Falcon crashed right after "CEPI cookie installed." (found and traced
+  in Hatari, `ce_hatari/`). So on a TOS 4 cold start the loader shows
+  `TOS 4 cold start - its memory test would overwrite CE_DD, so it is not loaded. Press RESET (warm start) to load CE_DD.`
+  and boots on without it; after a warm reset the test is skipped and CE_DD loads.
+- How the loader tells (`tos4MemTestPending` in `cart_image/cart_test.s`): TOS 4.04 runs the test while
+  `_hz_200` < boot delay x 200 (the boot delay: a TOS internal byte at `$A82`, in seconds, from the NVRAM, max 80).
+  `_hz_200` keeps counting over a warm reset, so the test is skipped then. The documented `memvalid` / `memval2` /
+  `memval3` are already valid at the cartridge init on a cold start too - they can't tell. `$A82` is internal to TOS
+  4.04: patched TOS 4 versions (CT60, memory extensions) may have it elsewhere or another rule - the loader takes an
+  implausible value as the maximum (80 s), so it rather asks for a reset than lets it crash. Not 100 %: a TOS 4 without
+  the test also asks for the reset on a cold start; a warm reset within the boot delay after power on would still run
+  the test.
+- In Hatari the cartridge boots CE_DD on TT (TOS 3.06) and Falcon (after the warm reset). On real 030 machines it is
+  untested - the bus timing differs from the ST. TT and Falcon have SCSI (the Falcon also IDE), so the cartridge isn't
+  their main way to attach CosmosEx anyway.

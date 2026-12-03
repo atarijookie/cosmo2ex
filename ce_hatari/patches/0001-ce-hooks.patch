@@ -1,0 +1,231 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 4764e21..74d6164 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -140,6 +140,13 @@ if(Capstone_FOUND)
+ 	include_directories(${CAPSTONE_INCLUDE_DIR})
+ endif(Capstone_FOUND)
+ 
++# CosmosEx device - cosmo2ex/ce_hatari
++if(CE_HATARI_DIR)
++	set(SOURCES ${SOURCES} ${CE_HATARI_DIR}/hatari/ce_hatari.c)
++	include_directories(${CE_HATARI_DIR}/hatari ${CE_HATARI_DIR}/include)
++	add_definitions(-DCE_HATARI=1)
++endif(CE_HATARI_DIR)
++
+ add_library(Core OBJECT ${SOURCES})
+ add_library(CoreHmsa OBJECT ${SOURCES_HMSA})
+ 
+@@ -310,6 +317,10 @@ endif(ENABLE_LIBRETRO)
+ 
+ target_link_libraries(${APP_NAME} ${SDL2_LIBRARIES})
+ 
++if(CE_HATARI_DIR)
++	target_link_libraries(${APP_NAME} ${CE_HATARI_DIR}/build/cedev_hdd.o ${CE_HATARI_DIR}/build/cedev_cart.o stdc++ pthread)
++endif(CE_HATARI_DIR)
++
+ if(Math_FOUND AND NOT APPLE)
+ 	target_link_libraries(${APP_NAME} ${MATH_LIBRARY})
+ endif()
+diff --git a/src/cpu/memory.c b/src/cpu/memory.c
+index 4c86ee5..63538e4 100644
+--- a/src/cpu/memory.c
++++ b/src/cpu/memory.c
+@@ -29,6 +29,9 @@ const char Memory_fileid[] = "Hatari memory.c";
+ #include "video.h"
+ 
+ #include "newcpu.h"
++#ifdef CE_HATARI
++#include "ce_hatari.h"
++#endif
+ 
+ 
+ /* Set illegal_mem to 1 for debug output: */
+@@ -1199,6 +1202,23 @@ static addrbank ROMmem_bank =
+     ROMmem_lget, ROMmem_wget, ABFLAG_ROM | ABFLAG_DIRECTACCESS
+ };
+ 
++#ifdef CE_HATARI
++/* The CosmosEx cartridge (cosmo2ex/ce_hatari) at $FA0000 - $FBFFFF: every read goes to the device - ROM3 reads are its
++ * command words. No direct access. Writes: bus error, as to the ROM. */
++static uae_u32 REGPARAM3 CeCart_lget(uaecptr addr) { return CeHatari_CartRead(addr, 4); }
++static uae_u32 REGPARAM3 CeCart_wget(uaecptr addr) { return CeHatari_CartRead(addr, 2); }
++static uae_u32 REGPARAM3 CeCart_bget(uaecptr addr) { return CeHatari_CartRead(addr, 1); }
++static int REGPARAM3 CeCart_check(uaecptr addr, uae_u32 size) { return 0; }
++
++static addrbank CeCart_bank =
++{
++    CeCart_lget, CeCart_wget, CeCart_bget,
++    ROMmem_lput, ROMmem_wput, ROMmem_bput,
++    ROMmem_xlate, CeCart_check, NULL, "ce_cart" , "CosmosEx cartridge",
++    CeCart_lget, CeCart_wget, ABFLAG_ROM
++};
++#endif
++
+ static addrbank IdeMem_bank =
+ {
+     Ide_Mem_lget, Ide_Mem_wget, Ide_Mem_bget,
+@@ -1794,6 +1814,10 @@ void memory_init(uae_u32 NewSTMemSize, uae_u32 NewTTMemSize, uae_u32 NewRomMemSt
+ 	ROMmem_bank.mask = ROMmem_mask;
+ 	ROMmem_bank.start = ROMmem_start;
+ 	init_bank ( &ROMmem_bank , ROMmem_size );
++#ifdef CE_HATARI
++	if (CeHatari_CartInit())
++		map_banks_ce(&CeCart_bank, 0xFA0000 >> 16, 0x2, 0, CE_MEMBANK_FAST16, CE_MEMBANK_NOT_CACHABLE);
++#endif
+ 
+ 	/* IO memory: */
+ 	map_banks_ce(&IOmem_bank, IOmem_start>>16, 0x1, 0, CE_MEMBANK_FAST16, CE_MEMBANK_NOT_CACHABLE);	/* [NP] tested on real STF, no bus wait for IO memory */
+diff --git a/src/hdc.c b/src/hdc.c
+index 9fd7db7..9101689 100644
+--- a/src/hdc.c
++++ b/src/hdc.c
+@@ -28,6 +28,9 @@ const char HDC_fileid[] = "Hatari hdc.c";
+ #include "stMemory.h"
+ #include "tos.h"
+ #include "statusbar.h"
++#ifdef CE_HATARI
++#include "ce_hatari.h"
++#endif
+ 
+ 
+ /*
+@@ -1028,6 +1031,10 @@ bool HDC_Init(void)
+ 		else
+ 			ConfigureParams.Acsi[i].bUseDevice = false;
+ 	}
++#ifdef CE_HATARI
++	if (CeHatari_AcsiInit())
++		bAcsiEmuOn = true;
++#endif
+ 	/* set total number of partitions */
+ 	nNumDrives += nAcsiPartitions;
+ 	return bAcsiEmuOn;
+@@ -1151,6 +1158,11 @@ static void Acsi_DmaTransfer(void)
+ 	uint32_t nDmaAddr = FDC_GetDMAAddress();
+ 	uint16_t nDmaMode = FDC_DMA_GetMode();
+ 
++#ifdef CE_HATARI
++	if (CeHatari_AcsiDmaTransfer())
++		return;
++#endif
++
+ 	/* Don't do anything if no DMA to ACSI bus or nothing to transfer */
+ 	if ((nDmaMode & 0xc0) != 0x00 || AcsiBus.data_len == 0)
+ 		return;
+@@ -1209,6 +1221,11 @@ static void Acsi_DmaTransfer(void)
+ 
+ static void Acsi_WriteCommandByte(int addr, uint8_t byte)
+ {
++#ifdef CE_HATARI
++	if (CeHatari_AcsiWriteCommandByte(addr, byte, &AcsiBus.status))
++		return;
++#endif
++
+ 	/* Clear IRQ initially (will be set again if byte has been accepted) */
+ 	FDC_ClearHdcIRQ();
+ 
+diff --git a/src/ncr5380.c b/src/ncr5380.c
+index d2c51a5..c9c79e0 100644
+--- a/src/ncr5380.c
++++ b/src/ncr5380.c
+@@ -30,6 +30,9 @@ const char NCR5380_fileid[] = "Hatari ncr5380.c";
+ #include "stMemory.h"
+ #include "newcpu.h"
+ #include "tos.h"
++#ifdef CE_HATARI
++#include "ce_hatari.h"
++#endif
+ 
+ #define WITH_NCR5380 1
+ 
+@@ -207,6 +210,20 @@ static void bus_free(struct raw_scsi *rs)
+ 	rs->io = 0;
+ }
+ 
++#ifdef CE_HATARI
++/* the CE device decides the next phase */
++static void ce_set_phase(struct raw_scsi *rs, int phase)
++{
++	if (phase == SCSI_SIGNAL_PHASE_FREE)
++		bus_free(rs);
++	else
++		rs->bus_phase = phase;
++}
++#define CE_TARGET(rs) CeHatari_ScsiIsMine((rs)->target_id)
++#else
++#define CE_TARGET(rs) false
++#endif
++
+ static int getbit(uae_u8 v)
+ {
+ 	int i;
+@@ -231,6 +248,9 @@ static int countbits(uae_u8 v)
+ 
+ static void raw_scsi_reset_bus(struct soft_scsi *scsi)
+ {
++#ifdef CE_HATARI
++	CeHatari_ScsiBusReset();
++#endif
+ 	//struct raw_scsi *r = &scsi->rscsi;
+ #if RAW_SCSI_DEBUG
+ 	write_log(_T("SCSI BUS reset\n"));
+@@ -537,6 +557,12 @@ static void raw_scsi_write_data(struct raw_scsi *rs, uae_u8 data)
+ 		case SCSI_SIGNAL_PHASE_FREE:
+ 		break;
+ 		case SCSI_SIGNAL_PHASE_COMMAND:
++#ifdef CE_HATARI
++		if (CE_TARGET(rs)) {
++			ce_set_phase(rs, CeHatari_ScsiCommandByte(&ScsiBus, sd, rs->target_id, data));
++			break;
++		}
++#endif
+ 		sd->cmd[ScsiBus.offset++] = data;
+ 		len = scsicmdsizes[sd->cmd[0] >> 5];
+ #if RAW_SCSI_DEBUG > 1
+@@ -573,6 +599,12 @@ static void raw_scsi_write_data(struct raw_scsi *rs, uae_u8 data)
+ 		}
+ 		break;
+ 		case SCSI_SIGNAL_PHASE_DATA_OUT:
++#ifdef CE_HATARI
++		if (CE_TARGET(rs)) {
++			ce_set_phase(rs, CeHatari_ScsiDataOutByte(&ScsiBus, data));
++			break;
++		}
++#endif
+ #if RAW_SCSI_DEBUG > 2
+ 		write_log(_T("raw_scsi: write data byte %02x (%d/%d)\n"), data, ScsiBus.offset, ScsiBus.data_len);
+ #endif
+@@ -747,7 +779,7 @@ static void dma_check(struct soft_scsi *ncr)
+ 			}
+ 		}
+ 	}
+-	else if (ncr_soft_scsi.dma_direction > 0 && ScsiBus.dmawrite_to_fh)
++	else if (ncr_soft_scsi.dma_direction > 0 && (ScsiBus.dmawrite_to_fh || CE_TARGET(&ncr->rscsi)))
+ 	{
+ 		/* write - if allowed */
+ 		if (STMemory_CheckAreaType(nDmaAddr, nDataLen, ABFLAG_RAM | ABFLAG_ROM))
+@@ -1062,6 +1094,10 @@ bool Ncr5380_Init(void)
+ 			ConfigureParams.Scsi[i].bUseDevice = false;
+ 	}
+ 	nNumDrives += nScsiPartitions;
++#ifdef CE_HATARI
++	if (CeHatari_ScsiInit())
++		bScsiEmuOn = true;
++#endif
+ #endif
+ 	return bScsiEmuOn;
+ }
+@@ -1100,6 +1136,12 @@ void Ncr5380_Reset(void)
+ 	bus_free(&ncr_soft_scsi.rscsi);
+ 
+ 	for (i = 0; i < MAX_TOTAL_SCSI_DEVICES; i++) {
++#ifdef CE_HATARI
++		if (CeHatari_ScsiIsMine(i)) {
++			ncr_soft_scsi.rscsi.device[i] = &ScsiBus.devs[i];
++		}
++		else
++#endif
+ 		if (ScsiBus.devs[i].enabled) {
+ 			ncr_soft_scsi.rscsi.device[i] = &ScsiBus.devs[i];
+ 			// fprintf(stderr, "SCSI #%i enabled\n", i);
