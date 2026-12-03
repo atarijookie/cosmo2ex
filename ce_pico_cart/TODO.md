@@ -160,6 +160,8 @@ Written 2026-12-02, **builds, not run yet**.
       own currentDrive + the host; TOS' AUTO process calls Pexec(0) in supervisor mode (Super(0)), where CE_DD's manual
       loader crashed TOS and the raw drive loader loaded STING.PRG fine but STinG then got a Malloc() inside its own
       data. Start STING.PRG from the desktop for now. TOS 1.02 ROM dump: /shared/atari_drive_c/TOS.IMG
+      2026-12-03: not a cartridge issue - the causes are in CE_DD / TOS 1.0x, so it should be the same over ACSI on old
+      STs (not checked there yet). Tracked as a CE_DD item, not part of ce_pico_cart.
 - [x] TOS 1.00 / 1.02 Pexec of a program on a CE drive from the desktop / programs: PE_GO from the caller's trap +
       return stub that frees the memory unless Ptermres (gemdos_asm.s callPexecGoOldTos / pgReturnStub) - PE_GO nested
       in CE_DD's handler crashed desktop -> STING.PRG -> TCP.STX. Tested: real STinG from the desktop
