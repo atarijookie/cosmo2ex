@@ -13,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"syscall"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -131,14 +130,7 @@ func main() {
 	fmt.Println("Starting server on", addr)
 	fmt.Println("Navigate to:", url)
 
-	// Start goroutine to print status every 10 seconds
-	go func() {
-		ticker := time.NewTicker(10 * time.Second)
-		defer ticker.Stop()
-		for range ticker.C {
-			fmt.Println("Server running on", addr, "-", url)
-		}
-	}()
+	fmt.Println("Server running on", addr, "-", url) // once - it used to repeat every 10 s, which filled the service log
 
 	if err := serveHTTPS(ln, s.router, certs); err != nil {
 		log.Fatalf("server error: %v", err)

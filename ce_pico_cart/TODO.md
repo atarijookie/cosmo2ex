@@ -155,13 +155,10 @@ Written 2026-12-02, **builds, not run yet**.
       Malloc, read sectors 1 - N (level 2 + CE_DD.PRG from the host's config drive), jump to level 2 (A1, A2 as ce_dd.bs)
 - [x] Shift held: skip; ESC / Space while waiting for the host or 60 s: boot on without CE_DD
 - [x] runs on the ST (2026-12-02) - the host must serve a CE_DD with IF_CART
-- [ ] AUTO folder from a CE drive on TOS 1.0x (parked 2026-12-02, experiments reverted): TOS 1.02 runs AUTO only when
-      the _bootdev bit is in _drvbits (ROM $FC0C62) - CE_DD never sets it; the boot prompt's Dsetdrv() bypasses CE_DD's
-      own currentDrive + the host; TOS' AUTO process calls Pexec(0) in supervisor mode (Super(0)), where CE_DD's manual
-      loader crashed TOS and the raw drive loader loaded STING.PRG fine but STinG then got a Malloc() inside its own
-      data. Start STING.PRG from the desktop for now. TOS 1.02 ROM dump: /shared/atari_drive_c/TOS.IMG
-      2026-12-03: not a cartridge issue - the causes are in CE_DD / TOS 1.0x, so it should be the same over ACSI on old
-      STs (not checked there yet). Tracked as a CE_DD item, not part of ce_pico_cart.
+- [x] AUTO folder from a CE drive (fixed in CE_DD 2026-12-03, Hatari: TOS 1.02 - 4.04, ACSI / SCSI / cart, STING.PRG
+      from C:\AUTO + XControl's STinG CPX): the boot drive choice now goes through CE_DD's own Dsetdrv (currentDrive +
+      host) and sets _bootdev + its _drvbits bit; the Pexec loader runs on CE_DD's stack - TOS 1.0x's AUTO runner calls
+      it in supervisor mode with ~128 B of stack inside its base page, which the loader overwrote (reset). Not on HW yet.
 - [x] TOS 1.00 / 1.02 Pexec of a program on a CE drive from the desktop / programs: PE_GO from the caller's trap +
       return stub that frees the memory unless Ptermres (gemdos_asm.s callPexecGoOldTos / pgReturnStub) - PE_GO nested
       in CE_DD's handler crashed desktop -> STING.PRG -> TCP.STX. Tested: real STinG from the desktop

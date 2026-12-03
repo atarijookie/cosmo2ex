@@ -55,6 +55,9 @@ int getIntFromStr(const char *str, int len);
 void set_longframe(void);
 void setBootDriveAutomatic(void);
 int  setBootDriveManual(const char *label, int seconds, int storeOnHost);
+void setBootDriveSuper(void);
+int32_t custom_dsetdrv(void *sp);
+static uint16_t bootDriveToSet;
 static void bootLineResult(const char *label, const char *text);
 
 #define LABEL_BOOT_WITHOUT  "Boot without CE_DD: "
@@ -316,6 +319,23 @@ void getConfig(void)
 
 }
 
+// sets the boot drive (bootDriveToSet) through CE_DD's own Dsetdrv handler, in supervisor mode: it sets TOS's current
+// drive AND CE_DD's currentDrive AND tells the host. Calling the old TOS Dsetdrv directly (as before) left currentDrive at
+// the drive TOS booted from (A:), so relative paths went to TOS - e.g. TOS 1.0x's AUTO runner Fsfirst("\AUTO\*.PRG")
+// found nothing on the CE boot drive and no AUTO program ran.
+// It also makes it the boot device, as HD drivers do: _bootdev ($446) = the drive and its bit in _drvbits ($4c2).
+// TOS 2.x / 3.x desktop + AES look for their files (NEWDESK.INF, accessories) on _bootdev - with it left at A:, a TT
+// with no floppy showed "Drive A: is not responding" after booting from C:. TOS 1.0x runs the AUTO folder only when the
+// _bootdev bit is in _drvbits. FreeMiNT takes its system drive from _bootdev.
+void setBootDriveSuper(void)
+{
+    uint16_t drive = bootDriveToSet;
+    custom_dsetdrv(&drive);
+
+    *((volatile uint16_t *) 0x446) = drive;                 // _bootdev
+    *((volatile uint32_t *) 0x4c2) |= (1UL << drive);       // _drvbits
+}
+
 // no key pressed after CE_DD was loaded: the boot drive the user chose last time (if that drive exists now), otherwise the
 // config drive when there are no other drives
 // prints just the result after the "Boot with CE_DD   : " label (the caller prints the label and ends the line):
@@ -329,7 +349,8 @@ void setBootDriveAutomatic(void)
             (void)Cconout(storedBootDrive + 'A');
 		    (void)Cconws( " (last choice)" );
 
-            CALL_OLD_GD_VOIDRET(Dsetdrv, storedBootDrive);
+            bootDriveToSet = storedBootDrive;
+            setBootDriveSuper();
             return;
         }
     }
@@ -342,7 +363,8 @@ void setBootDriveAutomatic(void)
         if( isOurDrive(configDrive, 0) ){
             (void)Cconout(configDrive + 'A');
 
-            CALL_OLD_GD_VOIDRET(Dsetdrv, configDrive);
+            bootDriveToSet = configDrive;
+            setBootDriveSuper();
             return;
         }
     }
@@ -545,7 +567,8 @@ int setBootDriveManual(const char *label, int seconds, int storeOnHost)
                 Cconout(bootDrive + 'A');
                 (void) Cconws("\33K\r\n" );
 
-                CALL_OLD_GD_VOIDRET(Dsetdrv, bootDrive);    // set the drive to the selected drive
+                bootDriveToSet = bootDrive;                 // set the drive to the selected drive
+                Supexec((long (*)(void)) setBootDriveSuper);
 
                 if(storeOnHost) {                           // remember it - used on the next start when no key is pressed
                     bootDriveToStore = bootDrive;

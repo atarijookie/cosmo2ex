@@ -37,3 +37,13 @@ falcon-404-cart-warm   tos404.img                           falcon   cart   7000
 # case needs the 1st one before it: no key, the stored C: is used.
 st-104-bootkey   tos104uk.img                         st       acsi       1500   ; Boot with CE_DD   : C ; !(last choice) ; @input input/bootkey_c.txt ; @env CE_MAC=02:ce:ee:00:00:11
 st-104-bootlast  tos104uk.img                         st       acsi       1500   ; Boot with CE_DD   : C (last choice) ; @env CE_MAC=02:ce:ee:00:00:11
+
+# AUTO folder on a CE drive: boot from C: (the stored choice of the device above), TOS' AUTO runner starts STING.PRG,
+# which loads its modules (STX) - needs C: = /shared/hatari_drive_c with AUTO\STING.PRG + STING.INF + the STING folder.
+# TOS 1.02 failed here: CE_DD kept A: as its current drive (AUTO not found), then its Pexec loader overflowed the
+# runner's tiny supervisor stack (reset). TT 3.01 showed "Drive A: not responding" without _bootdev set.
+st-102-auto      tos102uk.img                         st       acsi       1500   ; Boot with CE_DD   : C (last choice) ; STinG version 01.26 ; @env CE_MAC=02:ce:ee:00:00:11
+st-102-cart-auto tos102uk.img                         st       cart       2000   ; Boot with CE_DD   : C (last choice) ; STinG version 01.26 ; @env CE_MAC=02:ce:ee:00:00:11
+ste-206-auto     tos206uk.img                         ste      acsi       6500   ; Boot with CE_DD   : C (last choice) ; STinG version 01.26 ; @env CE_MAC=02:ce:ee:00:00:11
+tt-301-scsi-auto tos301de.img                         tt       scsi       2500   ; Boot with CE_DD   : C (last choice) ; STinG version 01.26 ; @env CE_MAC=02:ce:ee:00:00:11
+falcon-404-auto  tos404.img                           falcon   scsi       5000   ; Boot with CE_DD   : C (last choice) ; STinG version 01.26 ; @env CE_MAC=02:ce:ee:00:00:11

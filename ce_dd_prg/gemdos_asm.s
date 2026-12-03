@@ -136,12 +136,29 @@ handleThisPexec:
     
 	movea.l (a0),a0
 	move.l  d0,pexecParams                  | remember where the caller's params are (user or supervisor stack)
-	movem.l d1/d2/a1/a2,-(sp)				| save registers (required by TOS versions earlier than 2) - on the stack, the
+
+| The C part runs on our own stack, as the other handlers: TOS 1.0x's AUTO runner calls Pexec() in supervisor mode with
+| its stack at the end of its own 256 B base page (lea 256(a5),sp + Super(0)) - only ~128 B before the base page fields.
+| The C loader + its nested GEMDOS calls overwrote the runner's base page, GEMDOS then returned into garbage when the
+| AUTO program ended (TOS 1.02: illegal instruction, reset). The exception frame + the params stay on the caller's
+| stack (pexecParams, 2(sp) below), only the C code moves.
+	movem.l d1/d2/a1/a2,saveregs			| temp save - d1 is needed now
+	move.l	sp,d1							| d1 = stack of the caller
+	tst.w	_ce_stack_depth					| nested call? stay on the current stack
+	bne.b	px_stackReady
+	lea		_ce_stack_top,sp				| outermost call - switch to our stack
+px_stackReady:
+	addq.w	#1,_ce_stack_depth
+	move.l	d1,-(sp)						| stack of the caller, to return to it
+	movem.l saveregs,d1/d2/a1/a2			| original values back...
+	movem.l d1/d2/a1/a2,-(sp)				| ...and keep them on the stack (required by TOS versions earlier than 2) - the
 											| C part does nested GEMDOS calls, which use saveregs
 	move.l  d0,-(sp)                        | param #1: stack pointer with function params
 	jsr     (a0)                            | call the custom handler
     addq.l  #4,sp
 	movem.l (sp)+,d1/d2/a1/a2				| restore registers (required by TOS versions earlier than 2)
+	subq.w	#1,_ce_stack_depth
+	move.l	(sp),sp							| back to stack of the caller
 
 afterCustomPexecCall:
     

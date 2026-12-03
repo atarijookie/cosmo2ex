@@ -234,7 +234,8 @@ int32_t custom_pexec( void *sp )
 	// TOS 1.00 / 1.02 - no PE_GOTHENFREE: the asm handler does PE_GO from the caller's trap, and frees the memory when
 	// the child ends, unless it stayed resident with Ptermres() (gemdos_asm.s, callPexecGoOldTos / pgReturnStub).
 	// Not from here: Pexec(PE_GO) nested in this handler broke nested runs on TOS 1.02 (desktop -> STING.PRG -> its
-	// modules). Tested from the desktop; TOS' own AUTO folder run on a CE drive (supervisor mode caller) is not solved.
+	// modules). Works from the desktop and from TOS' own AUTO folder runner (a supervisor mode caller with a tiny stack -
+	// this C code runs on CE_DD's stack, see gemdos_asm.s), tested in Hatari on TOS 1.02 with STING.PRG.
 	pexec_postProc = 2;
 	return (uint32_t) pBasePage;
 }
