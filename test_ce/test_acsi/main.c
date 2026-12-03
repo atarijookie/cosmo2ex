@@ -1227,16 +1227,7 @@ void speedTest(uint8_t CEnotCS)
         commandLong[3] = 'S';                       // for CS
     }
 
-    // the write data as the host's TEST_WRITE checks it (word i = i ^ xor, xor 0) - made once, before the timing
-    uint32_t byteCount = ((uint32_t) MAXSECTORS) << 9;
-    uint32_t i;
-    for(i=0; i<byteCount; i += 2) {
-        uint16_t counter = i >> 1;
-        wBuffer[i]     = counter >> 8;
-        wBuffer[i + 1] = counter & 0xff;
-    }
-
-    VT52_Clear_home();
+    VT52_Clear_home();                          // screen first - the key press shows at once
     print_head(CEnotCS);
     (void) Cconws("\r\nSpeed test: 20 x 127 kB each way\r\n\r\n");
     (void) Cconws("Read speed : ");
@@ -1248,6 +1239,16 @@ void speedTest(uint8_t CEnotCS)
 
     if(CEnotCS) {                               // TEST_WRITE - CosmosEx only
         (void) Cconws("Write speed: ");
+
+        // the write data as the host's TEST_WRITE checks it (word i = i ^ xor, xor 0) - made here, not timed. Word
+        // stores (wBuffer is even, the 68k is big endian): the byte loop took ~1 s on an 8 MHz ST before the screen.
+        uint16_t *wWords = (uint16_t *) wBuffer;
+        uint16_t wordCount = (uint16_t) (((uint32_t) MAXSECTORS) << 8);     // sectors * 256 words
+        uint16_t i;
+        for(i=0; i<wordCount; i++) {
+            wWords[i] = i;
+        }
+
         kbps = speedRun(FALSE, wBuffer);
         if(kbps >= 0) {
             showInt(kbps, -1);
