@@ -54,7 +54,12 @@ int getIntFromStr(const char *str, int len);
 
 void set_longframe(void);
 void setBootDriveAutomatic(void);
-int  setBootDriveManual(int seconds);
+int  setBootDriveManual(const char *label, int seconds, int storeOnHost);
+static void bootLineResult(const char *label, const char *text);
+
+#define LABEL_BOOT_WITHOUT  "Boot without CE_DD: "
+#define LABEL_BOOT_WITH     "Boot with CE_DD   : "
+static void showGemDrives(void);
 void msleep(int ms);
 
 void installCEPIcookie(void);
@@ -82,6 +87,8 @@ uint16_t ceMediach;
 uint8_t currentDrive;
 uint16_t driveMap;
 uint8_t configDrive;
+int8_t  storedBootDrive = -1;               // boot drive the user chose last (after CE_DD was loaded), from the host config; -1: none
+static uint8_t bootDriveToStore;            // for storeBootDriveOnHost() run through Supexec()
 
 uint16_t tosVersion;
 
@@ -143,16 +150,18 @@ int main( int argc, char* argv[] )
     if(_runFromBootsector) {
         int didSet;
 
-        (void) Cconws("Set boot drive WITHOUT CE_DD: \33p" );
-        didSet = setBootDriveManual(2);
+        showGemDrives();
+        didSet = setBootDriveManual(LABEL_BOOT_WITHOUT, 2, 0);  // labels at boot: padded to 18 chars, ':' below each other
 
         if(didSet) {
             sleep(1);
             return 0;
         }
+
+        bootLineResult(LABEL_BOOT_WITHOUT, "no");           // the bar -> "Boot without CE_DD: no"
     }
     //--------------------------------
-    (void) Cconws("\33q\r\n" );
+    (void) Cconws("\33q" );                                  // no empty line - the next line follows right away
 
 	// search for CosmosEx on ACSI bus
 	deviceID = findDevice(FIND_DEV_CE);
@@ -199,9 +208,9 @@ int main( int argc, char* argv[] )
 
     // either remove the old one or do nothing, old memory isn't released
     if( unhook_xbra( VEC_GEMDOS, 'CEDD' ) == 0L && unhook_xbra( VEC_BIOS, 'CEDD' ) == 0L ) {
-        (void)Cconws( "\r\nDriver installed.\r\n" );
+        (void)Cconws( "Driver            : installed\r\n" );
     } else {
-        (void)Cconws( "\r\nDriver reinstalled, some memory was lost.\r\n" );
+        (void)Cconws( "Driver            : reinstalled (leak)\r\n" );   // the old copy's RAM stays used
     }
 
     // and now place the new gemdos handler
@@ -215,18 +224,20 @@ int main( int argc, char* argv[] )
     {
         int didSet;
 
-        (void) Cconws("Set boot drive WITH    CE_DD: \33p" );
-        didSet = setBootDriveManual(1);
+        showGemDrives();
+        didSet = setBootDriveManual(LABEL_BOOT_WITH, 1, 1);
 
         if(didSet) {                                        // if boot drive was set, wait a little
             msleep(500);
         } else {                                            // boot drive was not set, set to config drive if not pressing CTRL SHIFT
             kbshift = Kbshift(-1);
 
-            if( (kbshift & (K_CTRL | K_LSHIFT)) == 0){      // not holding CTRL + SHIFT? Set boot drive
+            if( (kbshift & (K_CTRL | K_LSHIFT)) == 0){      // not holding CTRL + SHIFT? Set boot drive - its result replaces the bar
+                (void) Cconws("\r" LABEL_BOOT_WITH);
                 Supexec(setBootDriveAutomatic);
+                (void) Cconws("\33K\r\n");
             } else {
-                (void) Cconws("\33q\r\nCTRL / SHIFT key pressed, not setting boot drive.\r\n" );
+                bootLineResult(LABEL_BOOT_WITH, "- (Ctrl/Shift)");
             }
         }
     }
@@ -300,23 +311,44 @@ void getConfig(void)
 
     transDiskProtocolVersion = GET_WORD(pDmaBuffer + 25);   // 25, 26: get the protocol version, so we can do a version matching / pairing
 
+    uint8_t bootDrive = pDmaBuffer[29];                     // 29: the boot drive the user chose last ('A' - 'P'), 0 = none (older host: padding 0)
+    storedBootDrive = (bootDrive >= 'A' && bootDrive <= 'P') ? (bootDrive - 'A') : -1;
+
 }
 
+// no key pressed after CE_DD was loaded: the boot drive the user chose last time (if that drive exists now), otherwise the
+// config drive when there are no other drives
+// prints just the result after the "Boot with CE_DD   : " label (the caller prints the label and ends the line):
+// "C (last choice)", "O" (config drive) or "C (unchanged)"
 void setBootDriveAutomatic(void)
 {
+    if(storedBootDrive >= 0 && storedBootDrive < 16) {
+        uint32_t drives = ((uint32_t) driveMap) | ceDrives;    // drives before CE_DD + the CE drives
+
+        if(drives & (1 << storedBootDrive)) {
+            (void)Cconout(storedBootDrive + 'A');
+		    (void)Cconws( " (last choice)" );
+
+            CALL_OLD_GD_VOIDRET(Dsetdrv, storedBootDrive);
+            return;
+        }
+    }
+
     // are there any other drives installed besides A+B? don't change boot drive if other drives are present
     // temporary disabled for TT as for some reason it gives out 4 bombs on driver's exit (on boot)
     if( (driveMap & 0xfffc)==0 && trap_extra_offset==0) {              // no other drives detected
 
         // do we have this configDrive?
         if( isOurDrive(configDrive, 0) ){
-		    (void)Cconws( "Setting boot drive to " );
             (void)Cconout(configDrive + 'A');
-		    (void)Cconws( ".\r\n" );
 
             CALL_OLD_GD_VOIDRET(Dsetdrv, configDrive);
+            return;
         }
     }
+
+    (void)Cconout(currentDrive + 'A');                      // not changed - the drive TOS booted from
+    (void)Cconws( " (unchanged)" );
 }
 
 uint8_t setDateTime(void)
@@ -362,7 +394,7 @@ uint8_t setDateTime(void)
 
 void showDateTime(void)
 {
-    (void) Cconws("Date: ");                // e.g.: Date: 2026-10-30, 14:39:02
+    (void) Cconws("Date              : ");  // e.g.: Date              : 2026-10-30, 14:39:02 - just fits 40 columns
     showInt(year, 4);
     (void) Cconout('-');
     showInt(month, 2);
@@ -434,10 +466,55 @@ void set_longframe(void)
     }
 }
 
-int setBootDriveManual(int seconds)
+// "GEM drives        : ABCO" - the drives a boot drive key can select now
+static void showGemDrives(void)
+{
+    uint32_t drives = Drvmap();
+    int i;
+
+    (void) Cconws("GEM drives        : ");
+    for(i=0; i<16; i++) {
+        if(drives & (1 << i)) {
+            Cconout('A' + i);
+        }
+    }
+    if((drives & 0xffff) == 0) {                            // e.g. at the cartridge init - TOS has no drives yet
+        (void) Cconws("(none)");
+    }
+    (void) Cconws("\r\n");
+}
+
+// tell the host the boot drive the user chose, it stores it for this device and returns it in getConfig on the next start
+static void storeBootDriveOnHost(void)
+{
+	commandShort[0] = (deviceID << 5);
+	commandShort[4] = GD_CUSTOM_setBootDrive;
+	commandShort[5] = bootDriveToStore;
+
+	(*hdIf.cmd)(ACSI_READ, commandShort, CMD_LENGTH_SHORT, pDmaBuffer, 1);     // result doesn't matter - an older host just doesn't remember it
+
+	commandShort[5] = 0;
+}
+
+// the line again: label + text, the rest (the black bar) cleared
+static void bootLineResult(const char *label, const char *text)
+{
+    (void) Cconws("\r");
+    (void) Cconws(label);
+    (void) Cconws(text);
+    (void) Cconws("\33K\r\n");
+}
+
+// "label: " + a black bar growing while it waits seconds for a drive letter key of an existing drive -> 1: the boot drive
+// was set (and stored on the host when storeOnHost) - the bar is replaced by the letter ("Boot with CE_DD   : C"),
+// 0: no (valid) key
+int setBootDriveManual(const char *label, int seconds, int storeOnHost)
 {
     int i, to;
     to = seconds * 5;
+
+    (void) Cconws(label);
+    (void) Cconws("\33p");                                   // inverse - the bar
 
     for(i=0; i<to; i++) {
         uint32_t gotChar;
@@ -458,12 +535,23 @@ int setBootDriveManual(int seconds)
                 bootDrive = key - 'a';
             }
 
+            if(bootDrive != -1 && (Drvmap() & (1 << bootDrive)) == 0) {     // a letter, but no such drive? keep waiting
+                bootDrive = -1;
+            }
+
             if(bootDrive != -1) {                           // got a valid drive letter?
-                (void) Cconws("\33q\r\nBoot drive: " );
+                (void) Cconws("\33q\r");                     // the same line again: label + letter, the bar cleared (ESC K)
+                (void) Cconws(label);
                 Cconout(bootDrive + 'A');
-                (void) Cconws("\r\n" );
+                (void) Cconws("\33K\r\n" );
 
                 CALL_OLD_GD_VOIDRET(Dsetdrv, bootDrive);    // set the drive to the selected drive
+
+                if(storeOnHost) {                           // remember it - used on the next start when no key is pressed
+                    bootDriveToStore = bootDrive;
+                    Supexec((long (*)(void)) storeBootDriveOnHost);
+                    storedBootDrive = bootDrive;
+                }
                 sleep(2);
                 return 1;
             }
@@ -472,7 +560,7 @@ int setBootDriveManual(int seconds)
         msleep(200);                                        // no key, wait a while
     }
 
-    (void) Cconws("\33q\r\n" );                             // when nothing (valid) was pressed, turn on inversion and go to new line
+    (void) Cconws("\33q" );                                  // nothing (valid) pressed: inverse off, the caller replaces the bar
     return 0;
 }
 
@@ -603,7 +691,7 @@ void installCEPIcookie(void)
         res = reallocateCookieJar();
         
         if(!res) {                                      // failed to reallocate? quit with error
-            (void) Cconws("Failed to reallocate cookie jar.\r\n");
+            (void) Cconws("CEPI cookie       : failed (jar full)\r\n");
             return;
         }
         
@@ -613,8 +701,8 @@ void installCEPIcookie(void)
     }
 
     if(!res) {
-        (void) Cconws("Failed to install CEPI cookie.\r\n");
+        (void) Cconws("CEPI cookie       : failed\r\n");
     } else {
-        (void) Cconws("CEPI cookie installed.\r\n");
+        (void) Cconws("CEPI cookie       : installed\r\n");
     }
 }

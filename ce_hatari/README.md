@@ -92,12 +92,12 @@ the SCSI DATA OUT pause above (`writeStart` callback, `ceDevResume()`).
 
 A matrix line: `name  tos-image  machine  interface  vbls  [; item ; item ...]` (TOS images in `$TOS_DIR`, default
 `/shared/tos_images`; a missing image = SKIP). Items: `text` - must be in the console output, `!text` - must not be,
-`-driver` - don't expect CE_DD (the default texts below), `@reset N` - warm reset (`reset soft`) at VBL N, the VBLs are
-then the whole run. A case that hangs (e.g. Hatari waiting in an error dialog - TOS 1.06 / 1.62 on anything but an STE)
+`-driver` - don't expect CE_DD (the default texts below), `@reset N` - warm reset (`reset soft`) at VBL N (the VBLs are
+then the whole run), `@input file` - keyboard / mouse script, `@env NAME=value` - environment of the run. A case that hangs (e.g. Hatari waiting in an error dialog - TOS 1.06 / 1.62 on anything but an STE)
 fails after `CASE_TIMEOUT` s (default 300); Hatari is killed with it. Each case is one `run.sh`, the cases run one after another (one device
 at a time can do the discovery). A case passes when:
 
-- the console text has `Driver installed.` and `CEPI cookie installed.` + the extra texts of its line,
+- the console text has `Driver            : installed` and `CEPI cookie       : installed` + the extra texts of its line,
 - Hatari's log has no CPU halt (double bus / address error),
 - TOS didn't crash: the long at `$380` isn't `$12345678` (TOS writes it with the registers when it shows bombs) - the
   registers it saved go to `crash.txt`,
@@ -106,6 +106,27 @@ at a time can do the discovery). A case passes when:
 Each case dir has `conout.txt`, `screen.png`, `hatari.txt` (log, command trace, registers + `$380-$3f0` at the end),
 `ce.txt` (device debug output), `crash.txt` on a TOS crash. Exit code 1 when a case failed. The whole boot matrix takes
 ~2.5 minutes (Falcon runs with `--dsp none`).
+
+## Keyboard and mouse input (CE_INPUT)
+
+`CE_INPUT=<file>` (in a matrix line: `@input <file>`, relative to the matrix) plays a script of key presses, mouse
+moves, clicks and screenshots - e.g. a key at CE_DD's boot drive prompt, or clicking through the GEM desktop. Lines are
+`<vbl> <action>`; an action waits for the one before it, so `0 <action>` lines run one after another. Full list in
+`hatari/ce_input.c`:
+
+```
+200  key c               # press + release (letter / digit, or ST scan code: 0x1c Return, 0x39 Space)
+0    type hello          # several keys
+1200 mouse 116 28        # pointer to x, y (Atari pixels) - goes round the menu bar, GEM opens menus on hover
+0    dclick              # also: click, rclick, down / up (drag), move dx dy
+0    wait 60
+0    shot c_window.png   # screenshot of a freshly drawn frame, into the case dir
+0    hatari-debug m $2882 4   # any Hatari remote control command
+```
+
+Positions: Hatari's screenshots are 2x with borders - in ST low res Atari x = (png x - 96) / 2, y = (png y - 58) / 2.
+Where GEM has the pointer: line-A GCURX / GCURY at line-A base - $25A / - $258 (TOS 1.04 low res: base $2ADC). Moves
+are 1:1, at most 120 pixels a VBL (one IKBD packet). Example: `tests/input/bootkey_c.txt` (case `st-104-bootkey`).
 
 ## Build and run
 

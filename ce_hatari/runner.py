@@ -6,9 +6,10 @@
 
 Matrix line: name, TOS image (in $TOS_DIR, default /shared/tos_images), machine, interface, VBLs, then optionally
 "; item ; item ..." - item: text the console output must have, "!text" - must not have, "-driver" - drop the default
-texts below (e.g. a case where CE_DD must not load), "@reset N" - warm reset at VBL N (VBLs = the whole run). Each case runs run.sh (one Hatari run, out_dir/<name>/:
+texts below (e.g. a case where CE_DD must not load), "@reset N" - warm reset at VBL N (VBLs = the whole run), "@input file" - keyboard / mouse script
+(hatari/ce_input.c; the path relative to the matrix file), "@env NAME=value" - environment for the run (e.g. CE_MAC). Each case runs run.sh (one Hatari run, out_dir/<name>/:
 conout.txt, screen.png, hatari.txt, ce.txt) and is checked:
-    - the console text (Hatari --conout 2) has "Driver installed." and "CEPI cookie installed." + the extra texts
+    - the console text (Hatari --conout 2) has "Driver            : installed" and "CEPI cookie       : installed" + the extra texts
     - no CPU halt (double bus / address error) in Hatari's log
     - no TOS crash: the long at $380 isn't $12345678 (TOS writes it there + the registers when it shows bombs) -
       then crash.txt has the registers TOS saved
@@ -29,7 +30,7 @@ CASE_TIMEOUT = int(os.environ.get("CASE_TIMEOUT", 300))                  # s - a
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOS_DIR = os.environ.get("TOS_DIR", "/shared/tos_images")
-ALWAYS = ["Driver installed.", "CEPI cookie installed."]
+ALWAYS = ["Driver            : installed", "CEPI cookie       : installed"]
 CRASH_MAGIC = 0x12345678
 
 
@@ -54,6 +55,11 @@ def read_matrix(path):
                     case["expect"] = [x for x in case["expect"] if x not in ALWAYS]
                 elif e.startswith("@reset"):
                     case["reset"] = int(e.split()[1])
+                elif e.startswith("@env"):
+                    name, value = e.split(None, 1)[1].strip().split("=", 1)
+                    case.setdefault("env", {})[name] = value
+                elif e.startswith("@input"):
+                    case["input"] = os.path.join(os.path.dirname(os.path.abspath(path)), e.split(None, 1)[1].strip())
                 elif e.startswith("!"):
                     case["reject"].append(e[1:].strip())
                 else:
@@ -103,6 +109,10 @@ def run_case(case, out):
         env = dict(os.environ)
         if case["reset"]:
             env["RESET_VBL"] = str(case["reset"])
+        env.pop("CE_INPUT", None)
+        if case.get("input"):
+            env["CE_INPUT"] = case["input"]
+        env.update(case.get("env", {}))
         # own process group: on a timeout Hatari (run.sh's child) must go too - it keeps the pipe open otherwise, e.g. when
         # it waits in an error dialog ("TOS versions 1.06 and 1.62 are for Atari STE only")
         proc = subprocess.Popen([os.path.join(HERE, "run.sh"), tos, case["machine"], cdir, case["iface"], str(case["vbls"])],

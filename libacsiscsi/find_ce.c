@@ -122,23 +122,19 @@ uint8_t findCE(uint8_t device, uint8_t hddIf)
             return DEVICE_NOT_FOUND;
     }
 
-	(void) Cconws("\n\rLooking for ");
-    
-    if(device == FIND_DEV_CE) {                     // looking for CosmosEx?
-        (void) Cconws("CosmosEx ");
-    } else {                                        // looking for CosmoSolo
-        (void) Cconws("CosmoSolo");
-    }
-    
-    (void) Cconws(" on ");
-    
+    // "CosmosEx on ACSI  : 01 <-- found!" - the label padded to 18 chars, as the other lines of CE_DD at boot (e.g.
+    // "Date              : ..."), so the ':' are below each other; with the IDs it fits 40 columns (ST low res)
+    (void) Cconws((device == FIND_DEV_CE) ? "CosmosEx on " : "CosmoSolo on ");     // no empty line before it
+
     if(hddIf == IF_ACSI) {                          // ACSI?
-        (void) Cconws("ACSI: ");
+        (void) Cconws("ACSI");
     } else if(hddIf == IF_CART) {                   // cartridge port?
-        (void) Cconws("CART: ");
+        (void) Cconws("CART");
     } else {                                        // SCSI?
-        (void) Cconws("SCSI: ");
+        (void) Cconws("SCSI");
     }
+
+    (void) Cconws((device == FIND_DEV_CE) ? "  : " : " : ");
 
     hdd_if_select(hddIf);                           // select HDD IF
 
@@ -172,7 +168,8 @@ uint8_t findCE(uint8_t device, uint8_t hddIf)
             return id;
         }
     }
-  
+
+    (void) Cconws("\n\r");                             // not on any ID - end the line, the next search goes below
     return DEVICE_NOT_FOUND;
 }
 //--------------------------------------------------

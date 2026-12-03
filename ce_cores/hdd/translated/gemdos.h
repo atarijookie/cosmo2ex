@@ -203,6 +203,7 @@
  * offset 25 uint16_t (unaligned) TRANSLATEDDISK_VERSION
  * offset 27 uint8_t screen shot vbl enabled
  * offset 28 uint8_t take screenshot ?
+ * offset 29 uint8_t boot drive the user chose last in CE_DD ('A' - 'P'), 0 = none - see GD_CUSTOM_setBootDrive
  * returns E_OK */
 #define GD_CUSTOM_ftell         0x62
 /* ACSI/SCSI command arguments :
@@ -227,6 +228,12 @@
  * returns a data buffer :
  * offset 0 uint32_t byte count to end of file
  * returns E_NOTHANDLED / EINTRN / E_OK */
+#define GD_CUSTOM_setBootDrive  0x66
+/* ACSI/SCSI command arguments :
+ * arg1 = boot drive the user chose in CE_DD after it was loaded (0 = A: .. 15 = P:), 0xff = forget it
+ * stored in the settings of this device (BOOT_DRIVE), returned by GD_CUSTOM_getConfig at offset 29 - CE_DD sets it as the
+ * boot drive on the next start when no key is pressed
+ * returns E_OK */
 
 // BIOS functions we need to support
 #define BIOS_Drvmap				0x70

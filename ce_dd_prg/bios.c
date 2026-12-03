@@ -96,12 +96,14 @@ it will quit then sooner without updating (hoping that nothing changed within 3 
 void updateCeDrives(void)
 {
     static uint32_t lastCeDrivesUpdate = 0;
+    static uint8_t  lastCeDrivesUpdateDone = 0;     // the 1st call always asks: from the cartridge CE_DD runs while _hz_200 < 600
     uint32_t now = *HZ_200;
 
-    if((now - lastCeDrivesUpdate) < 600) {                                  // if the last update was less than 3 seconds ago, don't update
+    if(lastCeDrivesUpdateDone && (now - lastCeDrivesUpdate) < 600) {                                  // if the last update was less than 3 seconds ago, don't update
         return;
     }
 
+    lastCeDrivesUpdateDone = 1;
     lastCeDrivesUpdate = now;                                               // mark that we've just updated the ceDrives
 
     // now do the real update
@@ -120,12 +122,14 @@ void updateCeDrives(void)
 void updateCeMediach(void)
 {
     static uint32_t lastMediachUpdate = 0;
+    static uint8_t  lastMediachUpdateDone = 0;     // the 1st call always asks: from the cartridge CE_DD runs while _hz_200 < 600
     uint32_t now = *HZ_200;
 
-    if((now - lastMediachUpdate) < 600) {                                   // if the last update was less than 3 seconds ago, don't update
+    if(lastMediachUpdateDone && (now - lastMediachUpdate) < 600) {                                   // if the last update was less than 3 seconds ago, don't update
         return;
     }
 
+    lastMediachUpdateDone = 1;
     lastMediachUpdate = now;                                                // mark that we've just updated
 
     // now do the real update

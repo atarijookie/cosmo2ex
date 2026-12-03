@@ -1,0 +1,64 @@
+# CE_DD boot drive prompt: 'c' every 10 VBLs through the boot - the 1st prompt (WITHOUT CE_DD) has no C: and ignores it,
+# the 2nd one (WITH CE_DD) sets C: as the boot drive. Then the C: window and the Desk menu, for the screenshots.
+50 key c
+60 key c
+70 key c
+80 key c
+90 key c
+100 key c
+110 key c
+120 key c
+130 key c
+140 key c
+150 key c
+160 key c
+170 key c
+180 key c
+190 key c
+200 key c
+210 key c
+220 key c
+230 key c
+240 key c
+250 key c
+260 key c
+270 key c
+280 key c
+290 key c
+300 key c
+310 key c
+320 key c
+330 key c
+340 key c
+350 key c
+360 key c
+370 key c
+380 key c
+390 key c
+400 key c
+410 key c
+420 key c
+430 key c
+440 key c
+450 key c
+460 key c
+470 key c
+480 key c
+490 key c
+500 key c
+510 key c
+520 key c
+530 key c
+540 key c
+550 key c
+560 key c
+570 key c
+580 key c
+590 key c
+600 key c
+1200 mouse 116 28    # the C: icon - booted from C: (no DESKTOP.INF there): TOS 1.04 default desktop, low res
+0 dclick
+0 wait 60
+0 shot c_window.png
+0 mouse 24 4         # Desk menu title
+0 shot desk_menu.png

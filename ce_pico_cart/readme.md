@@ -120,7 +120,7 @@ cartridge first. Until the cartridge boots CE_DD itself (step 5), run it from a 
 
 1. Put `ce_dd_prg/ce_dd.prg` into the AUTO folder of a floppy (or floppy image), boot the ST with the board plugged in
    and connected to the host (the boot test can be skipped with Shift).
-2. CE_DD should print `Looking for CosmosEx on CART: 01 <-- found!` and install the translated drives as over ACSI.
+2. CE_DD should print `CosmosEx on CART  : found!` and install the translated drives as over ACSI.
 3. Use the drives: directory listings, run programs, copy big files both ways (> 48 kB uses the MORE / NEED_DATA parts
    of the protocol) and compare them.
 
@@ -135,7 +135,7 @@ steps 1 - 3 (desktop only). At boot:
 CosmosEx cartridge - ESC: skip
 connected to the CE host
 CosmosEx: running CE_DD from the host
-... (CE Level 2 bootsector, CE_DD's own output: Looking for CosmosEx on CART: 01 <-- found! ...)
+... (CE Level 2 bootsector, CE_DD's own output: CosmosEx on CART  : found! ...)
 ```
 
 While the Pico isn't connected yet, the line shows its state (no cable, waiting for IP, looking for / connecting to the
@@ -149,7 +149,7 @@ build with `IF_CART` (libacsiscsi of 2026-12-02 or newer).
 - **Cold start on TOS 2.06 (ST / STE / Mega STE), 3.06 (TT) and 4.0x (Falcon): CE_DD is not loaded - a warm reset is
   needed.** These TOS versions run the cartridge init (where the loader runs) *before* their memory test, and the test
   overwrites the RAM from `_membot` up with test patterns. CE_DD loaded there was wiped while its VBL was hooked - the
-  machine crashed right after "CEPI cookie installed." (found and traced in Hatari, `ce_hatari/`). So on a cold start
+  machine crashed right after CE_DD installed its CEPI cookie (found and traced in Hatari, `ce_hatari/`). So on a cold start
   the loader shows
   `TOS cold start - its memory test would overwrite CE_DD, so it is not loaded. Press RESET (warm start) to load CE_DD.`
   and boots on without it; after a warm reset the test is skipped and CE_DD loads.

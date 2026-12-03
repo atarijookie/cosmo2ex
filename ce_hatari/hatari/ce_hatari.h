@@ -24,4 +24,7 @@ void CeHatari_ScsiBusReset(void);                                           /* R
 bool CeHatari_CartInit(void);                                               /* memory map - true: map the CE bank */
 uint32_t CeHatari_CartRead(uint32_t addr, int size);                        /* read of 1, 2 or 4 bytes */
 
+/* Scripted keyboard / mouse input (ce_input.c, CE_INPUT=<file>) - video.c, each VBL */
+void CeInput_Vbl(void);
+
 #endif

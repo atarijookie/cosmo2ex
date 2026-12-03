@@ -1,5 +1,5 @@
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 4764e21..74d6164 100644
+index 4764e21..490627f 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -140,6 +140,13 @@ if(Capstone_FOUND)
@@ -8,7 +8,7 @@ index 4764e21..74d6164 100644
  
 +# CosmosEx device - cosmo2ex/ce_hatari
 +if(CE_HATARI_DIR)
-+	set(SOURCES ${SOURCES} ${CE_HATARI_DIR}/hatari/ce_hatari.c)
++	set(SOURCES ${SOURCES} ${CE_HATARI_DIR}/hatari/ce_hatari.c ${CE_HATARI_DIR}/hatari/ce_input.c)
 +	include_directories(${CE_HATARI_DIR}/hatari ${CE_HATARI_DIR}/include)
 +	add_definitions(-DCE_HATARI=1)
 +endif(CE_HATARI_DIR)
@@ -229,3 +229,28 @@ index d2c51a5..c9c79e0 100644
  		if (ScsiBus.devs[i].enabled) {
  			ncr_soft_scsi.rscsi.device[i] = &ScsiBus.devs[i];
  			// fprintf(stderr, "SCSI #%i enabled\n", i);
+diff --git a/src/video.c b/src/video.c
+index 882dd03..d01f93f 100644
+--- a/src/video.c
++++ b/src/video.c
+@@ -456,6 +456,9 @@ const char Video_fileid[] = "Hatari video.c";
+ #include "stMemory.h"
+ #include "vdi.h"
+ #include "video.h"
++#ifdef CE_HATARI
++#include "ce_hatari.h"
++#endif
+ #include "ymFormat.h"
+ #include "falcon/videl.h"
+ #include "blitter.h"
+@@ -4985,6 +4988,10 @@ void Video_InterruptHandler_VBL ( void )
+ 	/* Clear any key presses which are due to be de-bounced (held for one ST frame) */
+ 	IKBD_DebounceAllKeys();
+ 
++#ifdef CE_HATARI
++	CeInput_Vbl();				/* cosmo2ex/ce_hatari: scripted keyboard / mouse input (CE_INPUT) */
++#endif
++
+ 	Video_DrawScreen();
+ 
+ 	/* Check printer status */

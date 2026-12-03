@@ -140,6 +140,7 @@ private:
     static int  deleteDirectoryPlain(const char *path);
 
     void onGetConfig(uint8_t *cmd);
+    void onSetBootDrive(uint8_t *cmd);  // CE_DD: remember the boot drive chosen by the user
     void getIpAdds(uint8_t *bfr);
 
     // path functions

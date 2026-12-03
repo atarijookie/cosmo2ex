@@ -541,6 +541,16 @@ void Utils::createTimezoneStringFromOffset(float utcOffset, char *str)
 
 void Utils::setTimezoneVariable_inThisContext(void)
 {
+    // no TIME_UTC_OFFSET setting (nothing sets it since the web UI has no such field): keep the time zone of the host
+    // machine (TZ / /etc/localtime, with daylight saving) - the ST gets the host's local time (GD_CUSTOM_getConfig).
+    // Before, the missing setting meant offset 0 = TZ "UTC", so the ST was an hour or two off.
+    Settings s;
+    if(s.getString("TIME_UTC_OFFSET", "").empty()) {
+        tzset();
+        logHdd(LOG_DEBUG, "Utils::setTimezoneVariable_inThisContext() -- no TIME_UTC_OFFSET, using the host's time zone (%s)\n", tzname[0]);
+        return;
+    }
+
     char utcOfsset[64];
     createTimezoneString(utcOfsset);
 

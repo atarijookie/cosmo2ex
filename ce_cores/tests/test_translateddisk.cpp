@@ -40,6 +40,8 @@ public:
         lastStatus = stat;
         AcsiDataTrans::setStatus(stat);
     }
+
+    uint8_t sentByte(uint32_t i) { return i < count ? buffer[i] : 0xff; }      // the data the handler sends to the ST
 };
 
 // translated drive D: on a temp dir
@@ -510,4 +512,39 @@ TEST_CASE("translated disk: current drive & path survive ce_cores restart, ST re
     CONFIG_DRIVE_INF_DIR    = oldInfDir;
     std::string cmd = "rm -rf '" + dataDir + "'";             // settings of this MAC are in h.settingsDir - removed by h
     system(cmd.c_str());
+}
+
+TEST_CASE("translated disk: boot drive chosen in CE_DD is stored per device, getConfig returns it at byte 29")
+{
+    TranslatedDiskHarness h;
+    uint8_t mac[6] = {0xCA, 0x4E, 0x3E, 0x01, 0x02, 0x04};
+    h.td->setMac(mac);
+
+    CHECK(h.call(GD_CUSTOM_getConfig, {}, "") == E_OK);
+    CHECK(h.dt.sentByte(29) == 0);                              // nothing chosen yet
+
+    CHECK(h.call(GD_CUSTOM_setBootDrive, {}, "", 2) == E_OK);   // C:
+    CHECK(h.call(GD_CUSTOM_getConfig, {}, "") == E_OK);
+    CHECK(h.dt.sentByte(29) == 'C');
+    CHECK(h.dt.sentByte(4) == 14);                              // the rest stays: config drive O:
+    CHECK(((h.dt.sentByte(25) << 8) | h.dt.sentByte(26)) == TRANSLATEDDISK_VERSION);
+
+    // ce_cores restarted - still there (settings of this MAC)
+    delete h.td;
+    h.td = new TranslatedDisk(&h.dt, &h.hwConfig);
+    h.td->setMac(mac);
+    CHECK(h.call(GD_CUSTOM_getConfig, {}, "") == E_OK);
+    CHECK(h.dt.sentByte(29) == 'C');
+
+    // another device doesn't get it
+    uint8_t mac2[6] = {0xCA, 0x4E, 0x3E, 0x01, 0x02, 0x05};
+    h.td->setMac(mac2);
+    CHECK(h.call(GD_CUSTOM_getConfig, {}, "") == E_OK);
+    CHECK(h.dt.sentByte(29) == 0);
+
+    // 0xff forgets it
+    h.td->setMac(mac);
+    CHECK(h.call(GD_CUSTOM_setBootDrive, {}, "", 0xff) == E_OK);
+    CHECK(h.call(GD_CUSTOM_getConfig, {}, "") == E_OK);
+    CHECK(h.dt.sentByte(29) == 0);
 }

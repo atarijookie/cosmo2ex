@@ -220,6 +220,7 @@ void TranslatedDisk::processCommand(uint8_t *cmd)
         case GD_CUSTOM_getRWdataCnt:    onRWDataCount(cmd);             break;
         case GD_CUSTOM_Fsnext_last:     onFsnext_last(cmd);             break;
         case GD_CUSTOM_getBytesToEOF:   getByteCountToEndOfFile(cmd);   break;
+        case GD_CUSTOM_setBootDrive:    onSetBootDrive(cmd);            break;
 
         // BIOS functions we need to support
         case BIOS_Drvmap:               onDrvMap(cmd);                  break;
@@ -600,11 +601,25 @@ void TranslatedDisk::onGetConfig(uint8_t *cmd)
     dataTrans->addDataByte(events.screenShotVblEnabled);        // byte 27: enable screenshot VBL?
     dataTrans->addDataByte(events.doScreenShot);                // byte 28: take screenshot? - only for older CE_DD, which read it on start;
                                                                 // not cleared here, getScreenShotConfig() hands it to CE_DD VBL
+    int bootDrive = s.getInt("BOOT_DRIVE", -1);                 // the last boot drive the user chose in CE_DD
+    dataTrans->addDataByte((bootDrive >= 0 && bootDrive < 16) ? ('A' + bootDrive) : 0);    // byte 29: 'A' - 'P', 0: none
     //-----------------
     logHdd(LOG_DEBUG, "onGetConfig - frameSkip: %d, TRANSLATEDDISK_VERSION: 0x%04X, screenShotVblEnabled: %d, doScreenShot: %d",
         frameSkip, TRANSLATEDDISK_VERSION, (int) events.screenShotVblEnabled, (int) events.doScreenShot);
 
     dataTrans->padDataToMul16();                                // pad to multiple of 16
+    dataTrans->setStatus(E_OK);
+}
+
+// CE_DD: the user pressed a drive letter after CE_DD was loaded - remember it for this device (getConfig byte 29)
+void TranslatedDisk::onSetBootDrive(uint8_t *cmd)
+{
+    int drive = cmd[5];                                         // 0 = A: .. 15 = P:, anything else: forget it
+
+    Settings s(mac);
+    s.setInt("BOOT_DRIVE", (drive < 16) ? drive : -1);
+
+    logHdd(LOG_DEBUG, "onSetBootDrive - %c:", (drive < 16) ? ('A' + drive) : '-');
     dataTrans->setStatus(E_OK);
 }
 
@@ -1130,6 +1145,7 @@ const char *TranslatedDisk::functionCodeToName(int code)
         case GD_CUSTOM_getRWdataCnt:    return "GD_CUSTOM_getRWdataCnt";
         case GD_CUSTOM_Fsnext_last:     return "GD_CUSTOM_Fsnext_last";
         case GD_CUSTOM_getBytesToEOF:   return "GD_CUSTOM_getBytesToEOF";
+        case GD_CUSTOM_setBootDrive:    return "GD_CUSTOM_setBootDrive";
         case BIOS_Drvmap:               return "BIOS_Drvmap";
         case BIOS_Mediach:              return "BIOS_Mediach";
         case BIOS_Getbpb:               return "BIOS_Getbpb";

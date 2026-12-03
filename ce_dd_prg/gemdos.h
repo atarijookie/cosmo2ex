@@ -49,6 +49,7 @@
 #define GD_CUSTOM_getRWdataCnt  0x63
 #define GD_CUSTOM_Fsnext_last   0x64
 #define GD_CUSTOM_getBytesToEOF 0x65
+#define GD_CUSTOM_setBootDrive  0x66
 
 // BIOS functions we need to support
 #define BIOS_Drvmap				0x70
