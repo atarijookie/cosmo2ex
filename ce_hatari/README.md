@@ -13,10 +13,10 @@ hooks into Hatari, and `build.sh` applies them to a clean copy and links `build/
 | step | what | state |
 |------|------|-------|
 | 1 | firmware built for the host + test without the emulator | done, `ce_dev_test` passes on ACSI and SCSI against the CE host |
-| 2 | Hatari ACSI hook, TOS 1.04 ST boots CE_DD | done: TOS 1.02 / 1.04 ST and 3.06 TT boot CE_DD over ACSI to the desktop |
+| 2 | Hatari ACSI hook, TOS 1.04 ST boots CE_DD | done: TOS 1.02 - 2.06 (ST, Mega ST, STE, Mega STE) and 3.06 TT boot CE_DD over ACSI to the desktop; 2.0x cold boot waits 90 s for the hard disk first (6500 VBLs) |
 | 3 | TT / Falcon SCSI (NCR 5380) | done: TOS 3.05 / 3.06 TT and 4.04 Falcon boot CE_DD over SCSI to the desktop, writes work |
-| 4 | cartridge port (ce_pico_cart) | done: the cart boots CE_DD from the host on TOS 1.02 / 1.04 ST and 3.06 TT to the desktop; Falcon TOS 4.04: after a warm reset - the cold start memory test of TOS 4 would wipe CE_DD, the loader skips it then (ce_pico_cart/readme.md) |
-| 5 | test runner: TOS x machine x interface, console text (`--conout 2`), screenshots + crash checks | done: `runner.py` + `tests/boot.matrix` - 12 cases |
+| 4 | cartridge port (ce_pico_cart) | done: the cart boots CE_DD from the host on TOS 1.02 - 2.05 and 3.06 TT to the desktop; TOS 2.06 / 4.04: after a warm reset - their cold start memory test would wipe CE_DD, the loader skips it then (ce_pico_cart/readme.md) |
+| 5 | test runner: TOS x machine x interface, console text (`--conout 2`), screenshots + crash checks | done: `runner.py` + `tests/boot.matrix` - TOS 1.02 - 4.04 on ACSI, SCSI and cart |
 
 Console text: Hatari already has `--conout 2`. It catches the xconout vector of the console (BIOS device 2, `$57E + 2*4`)
 and prints the text to stdout through a minimal VT52 emulation. Everything printed with Cconws / Bconout (CE_DD, STinG,
@@ -93,7 +93,8 @@ the SCSI DATA OUT pause above (`writeStart` callback, `ceDevResume()`).
 A matrix line: `name  tos-image  machine  interface  vbls  [; item ; item ...]` (TOS images in `$TOS_DIR`, default
 `/shared/tos_images`; a missing image = SKIP). Items: `text` - must be in the console output, `!text` - must not be,
 `-driver` - don't expect CE_DD (the default texts below), `@reset N` - warm reset (`reset soft`) at VBL N, the VBLs are
-then the whole run. Each case is one `run.sh`, the cases run one after another (one device
+then the whole run. A case that hangs (e.g. Hatari waiting in an error dialog - TOS 1.06 / 1.62 on anything but an STE)
+fails after `CASE_TIMEOUT` s (default 300); Hatari is killed with it. Each case is one `run.sh`, the cases run one after another (one device
 at a time can do the discovery). A case passes when:
 
 - the console text has `Driver installed.` and `CEPI cookie installed.` + the extra texts of its line,

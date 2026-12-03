@@ -12,10 +12,10 @@
 |      runs it, CE_DD returns here with rts, the boot goes on
 | CE_DD then finds the device on the cartridge itself (libacsiscsi IF_CART).
 |
-| TOS 4 (Falcon) cold start: TOS runs this init BEFORE its memory test, which overwrites the RAM from $20000 up with test
-| patterns - CE_DD loaded here would be wiped while its VBL is hooked, the machine crashes (found in Hatari, see
-| ce_hatari/). So when the test is still to come, the loader shows a message and doesn't load CE_DD - a warm reset then
-| loads it (see tos4MemTestPending). TT / Falcon have SCSI (and the Falcon IDE) anyway - the cartridge isn't their
+| TOS 2.06 / 3.06 / 4.0x cold start: TOS runs this init BEFORE its memory test, which overwrites the RAM from _membot
+| up with test patterns - CE_DD loaded here would be wiped while its VBL is hooked, the machine crashes (found in Hatari,
+| see ce_hatari/). So when the test is still to come, the loader shows a message and doesn't load CE_DD - a warm reset
+| then loads it (see tosMemTestPending). TT / Falcon have SCSI (and the Falcon IDE) anyway - the cartridge isn't their
 | main way; it is also untested on real 030 machines (bus timing).
 |
 | The tests (CARTTEST.TOS on the desktop - the cartridge drive):
@@ -60,8 +60,8 @@
     .equ    SALT_ROM3,      0x5aa5
     .equ    HZ200,          0x4ba
     .equ    SYSBASE,        0x4f2                   | -> OS header, +2: TOS version
-    .equ    TOS4_BOOTDELAY, 0xa82                   | TOS 4.04 internal (byte): boot delay in s - see tos4MemTestPending
-    .equ    BOOTDELAY_MAX,  80                      | TOS 4.04 caps the boot delay to this
+    .equ    TOS4_BOOTDELAY, 0xa82                   | TOS 4.04 internal (byte): boot delay in s - see tosMemTestPending
+    .equ    BOOTDELAY_MAX,  80                      | TOS 2.06 / 3.06: the fixed memory test window, TOS 4.04: the max
     .equ    MEMTEST_PAUSE,  5 * 200                 | how long the message stays (or a key)
     .equ    PASSES_BOOT,    2
     .equ    PASSES_APP,     16
@@ -147,7 +147,7 @@ bootInit:
     bsr     print
     bra     bootDone
 bootMemTest:
-    bsr     tos4MemTestPending                      | TOS 4 cold start? CE_DD would be wiped - don't load it
+    bsr     tosMemTestPending                       | TOS 2.06+ cold start? CE_DD would be wiped - don't load it
     beq.s   bootStart
     lea     msgBootMemTest(pc),a0
     bsr     print
@@ -281,19 +281,28 @@ bootDone:
     movem.l (sp)+,d0-d7/a0-a6
     rts
 
-| TOS 4 (Falcon): is the cold start memory test still to come? -> Z clear (bne): yes, don't load CE_DD now.
-| TOS 4.04 calls it after this init, and runs it while _hz_200 < boot delay * 200 (the boot delay: byte at $A82, in s,
-| from the NVRAM, at most 80). It overwrites the RAM from $20000 up. _hz_200 keeps counting over a warm reset, so after
-| a warm reset (later than the boot delay after power on) the test is skipped and CE_DD can load.
+| TOS 2.06 / 3.06 / 4.0x: is the cold start memory test still to come? -> Z clear (bne): yes, don't load CE_DD now.
+| TOS calls the test right after this init (2.06 $E00898, 3.06 $E008C0, 4.04 $E00790) and runs it while
+|   2.06, 3.06: _hz_200 < 80 * 200 (fixed)
+|   4.04:       _hz_200 < boot delay * 200 (the boot delay: byte at $A82, in s, from the NVRAM, at most 80)
+| It overwrites the RAM from _membot up. _hz_200 keeps counting over a warm reset, so after a warm reset (later than
+| the window after power on) the test is skipped and CE_DD can load. TOS 1.0x, 1.62, 2.05, 3.01, 3.05 have no such test (2.05 /
+| 3.01 / 3.05 only wait for the hard disk; 1.62 neither). 2.02 not checked - taken as without the test.
+| In Hatari the TT (3.06) only passed by luck: its slow emulated boot reached the test after 85 s.
 | $A82 is internal to TOS 4.04 - other / patched TOS 4 versions (CT60, memory extensions) may differ: a value that
 | doesn't look like a boot delay means the maximum (80 s), so the check rather says 'reset needed' than lets it crash.
-| Not 100 %: a TOS 4 without the test (or with another rule) also gets the message on a cold start - a warm reset helps.
-tos4MemTestPending:
+| Not 100 %: a patched TOS without the test also gets the message on a cold start - a warm reset helps.
+tosMemTestPending:
     movem.l d0/a0,-(sp)
     movea.l SYSBASE.w,a0
-    cmp.w   #0x0400,2(a0)                           | TOS version < 4.00: no such test after the cartridge init
-    bcs.s   tmtNo
-    moveq   #0,d0
+    move.w  2(a0),d0                                | TOS version
+    cmp.w   #0x0206,d0
+    beq.s   tmtMax                                  | 2.06: fixed 80 s
+    cmp.w   #0x0306,d0
+    bcs.s   tmtNo                                   | < 3.06 (but 2.06): no test after the cartridge init
+    cmp.w   #0x0400,d0
+    bcs.s   tmtMax                                  | 3.06+: fixed 80 s
+    moveq   #0,d0                                   | 4.x: the boot delay
     move.b  TOS4_BOOTDELAY.w,d0
     beq.s   tmtMax
     cmp.w   #BOOTDELAY_MAX,d0
@@ -575,7 +584,7 @@ bst7:   .asciz  "connecting to the CE host "
 bst8:   .asciz  "connected"
 msgBoot:            .asciz  "\r\nCosmosEx cartridge - ESC: skip\r\n"
 msgBootSkip:        .asciz  "\r\nCosmosEx cartridge - skipped (Shift)\r\n"
-msgBootMemTest:     .asciz  "\r\nCosmosEx cartridge: TOS 4 cold start - its memory\r\ntest would overwrite CE_DD, so it is not loaded.\r\nPress RESET (warm start) to load CE_DD.\r\n"
+msgBootMemTest:     .asciz  "\r\nCosmosEx cartridge: TOS cold start - its memory\r\ntest would overwrite CE_DD, so it is not loaded.\r\nPress RESET (warm start) to load CE_DD.\r\n"
 msgBootConnected:   .asciz  "connected to the CE host\033K\r\n"
 msgBootGaveUp:      .asciz  "\r\nCosmosEx: not loaded\r\n"
 msgBootRun:         .asciz  "CosmosEx: running CE_DD from the host\r\n"

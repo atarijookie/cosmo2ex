@@ -20,9 +20,12 @@ import argparse
 import datetime
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
+
+CASE_TIMEOUT = int(os.environ.get("CASE_TIMEOUT", 300))                  # s - a case takes < 1 min (Falcon warm reset ~45 s)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOS_DIR = os.environ.get("TOS_DIR", "/shared/tos_images")
@@ -100,11 +103,16 @@ def run_case(case, out):
         env = dict(os.environ)
         if case["reset"]:
             env["RESET_VBL"] = str(case["reset"])
-        res = subprocess.run([os.path.join(HERE, "run.sh"), tos, case["machine"], cdir, case["iface"], str(case["vbls"])],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600, env=env)
-        runner_out = res.stdout.decode("latin-1")
+        # own process group: on a timeout Hatari (run.sh's child) must go too - it keeps the pipe open otherwise, e.g. when
+        # it waits in an error dialog ("TOS versions 1.06 and 1.62 are for Atari STE only")
+        proc = subprocess.Popen([os.path.join(HERE, "run.sh"), tos, case["machine"], cdir, case["iface"], str(case["vbls"])],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+        runner_out = proc.communicate(timeout=CASE_TIMEOUT)[0].decode("latin-1")
     except subprocess.TimeoutExpired:
-        return "FAIL", ["timeout (600 s)"], time.time() - start
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        errors = [l.strip() for l in read(os.path.join(cdir, "hatari.txt")).splitlines() if l.startswith("ERROR")]
+        return "FAIL", [f"timeout ({CASE_TIMEOUT} s)"] + errors[-1:], time.time() - start
     secs = time.time() - start
 
     conout = read(os.path.join(cdir, "conout.txt")).replace("\r", "")
