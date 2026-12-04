@@ -1,0 +1,14 @@
+# Filesystem test: test_ce/test_filesystem (ce_tests.tos in AUTO\ of the CE drive C:, autorun by CE_TESTS.INF) runs on
+# the CE drive C: and then on the native TOS floppy A: (fresh blank image each case) and writes FS<tos>_<drive>.LOG to C:.
+# ./runner.py tests/fs.matrix, then ./fs_report.py out/<dir> - compares C: against A: per case and the TOS versions.
+#
+# Own device 02:ce:ee:00:00:21: C: = /shared/hatari_fstest_c (AUTO\CE_TESTS.PRG + CE_TESTS.INF: 'fs C A', 'fs A A'),
+# boot drive C:. Copy a new build there: cp ../test_ce/ce_tests.tos /shared/hatari_fstest_c/AUTO/CE_TESTS.PRG
+st-102-fs      tos102uk.img  st      acsi   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG
+st-104-fs      tos104uk.img  st      acsi   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG
+ste-162-fs     tos162us.img  ste     acsi   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG
+ste-206-fs     tos206uk.img  ste     acsi   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG
+tt-306-fs      tos306.img    tt      scsi   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG ; @opts --ttram 16 --addr24 off
+falcon-404-fs  tos404.img    falcon  scsi   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG
+# the same through the cartridge port (ce_pico_cart transport instead of ACSI)
+st-104-cart-fs tos104uk.img  st      cart   600000 ; @env CE_MAC=02:ce:ee:00:00:21 ; @floppy floppy/blank720.st ; @until CE_TESTS AUTORUN DONE ; @collect /shared/hatari_fstest_c/FS*.LOG

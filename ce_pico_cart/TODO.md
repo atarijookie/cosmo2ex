@@ -158,13 +158,16 @@ Written 2026-12-02, **builds, not run yet**.
 - [x] AUTO folder from a CE drive (fixed in CE_DD 2026-12-03, Hatari: TOS 1.02 - 4.04, ACSI / SCSI / cart, STING.PRG
       from C:\AUTO + XControl's STinG CPX): the boot drive choice now goes through CE_DD's own Dsetdrv (currentDrive +
       host) and sets _bootdev + its _drvbits bit; the Pexec loader runs on CE_DD's stack - TOS 1.0x's AUTO runner calls
-      it in supervisor mode with ~128 B of stack inside its base page, which the loader overwrote (reset). Not on HW yet.
+      it in supervisor mode with ~128 B of stack inside its base page, which the loader overwrote (reset). On a real TT
+      (2026-12-03): STinG from C:\AUTO boots and works.
 - [x] TOS 1.00 / 1.02 Pexec of a program on a CE drive from the desktop / programs: PE_GO from the caller's trap +
       return stub that frees the memory unless Ptermres (gemdos_asm.s callPexecGoOldTos / pgReturnStub) - PE_GO nested
       in CE_DD's handler crashed desktop -> STING.PRG -> TCP.STX. Tested: real STinG from the desktop
 - [x] board: made, soldered, fits the cartridge port and works electrically (all the tests above)
 - [x] first bring-up: power, the bus test from step 1 (2026-12-02)
-- [ ] test on ST, STE, Mega STE (16 MHz + its cache - check whether the cartridge window gets cached), later TT
+- [x] real TT (2026-12-03): boots CE_DD from the cart, 100 MB transferred OK, read 1745 kB/s, write 855 kB/s; cold
+      boot detected (memory test) - not booting then, with a message
+- [ ] test on STE, Mega STE (16 MHz + its cache - check whether the cartridge window gets cached), Falcon
 
 ## Open questions
 

@@ -12,8 +12,11 @@
 
 #include "findstorage.h"
 
+uint32_t TFindStorage::useCounter = 0;
+
 TFindStorage::TFindStorage()
 {
+    lastUse = 0;
     buffer = new uint8_t[getSize()];
     clear();
 }

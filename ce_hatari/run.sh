@@ -13,6 +13,7 @@
 #   ce.txt       - debug output of the device firmware
 # Extra Hatari options: HATARI_OPTS environment variable. RESET_VBL=N: warm reset at VBL N (vbls = the whole run).
 # CE_INPUT=<file>: keyboard / mouse input script (hatari/ce_input.c), its screenshots go to the out dir.
+# CE_FIFO=1: Hatari reads remote commands from <out dir>/.fifo (runner.py '@until': ends the run early, see there).
 set -e
 
 HERE=$(cd "$(dirname "$0")"; pwd)
@@ -42,11 +43,17 @@ if [ -n "$RESET_VBL" ]; then
     echo "b VBL = $RESET_VBL :once :quiet :file $OUT/.reset.ini" > "$OUT/.start.ini"
 fi
 
+FIFO_OPTS=""
+if [ -n "$CE_FIFO" ]; then
+    rm -f "$OUT/.fifo"
+    FIFO_OPTS="--cmd-fifo $OUT/.fifo"
+fi
+
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy CE_SHOT_DIR="$OUT" CE_DEVICE=$IFACE CE_TRACE=1 CE_LOG="$OUT/ce.txt" \
     "$HERE/build/hatari/src/hatari" --configfile /dev/null --tos "$TOS" --machine "$MACHINE" --memsize $MEM \
     --conout 2 --sound off --fast-forward on --confirm-quit off --statusbar off --drive-led off \
-    --screenshot-format png --parse "$OUT/.start.ini" --run-vbls "$VBLS" $MACHINE_OPTS $HATARI_OPTS \
+    --screenshot-format png --parse "$OUT/.start.ini" --run-vbls "$VBLS" $MACHINE_OPTS $FIFO_OPTS $HATARI_OPTS \
     > "$OUT/conout.txt" 2> "$OUT/hatari.txt" < /dev/null || echo "hatari exit code $?"
 
-rm -f "$OUT/.shot.ini" "$OUT/.start.ini" "$OUT/.reset.ini"
+rm -f "$OUT/.shot.ini" "$OUT/.start.ini" "$OUT/.reset.ini" "$OUT/.fifo"
 ls "$OUT"

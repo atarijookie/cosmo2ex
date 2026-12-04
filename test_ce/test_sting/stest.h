@@ -6,7 +6,7 @@
 #include <mint/osbind.h>
 #include "../common/helpers.h"
 #include "transprt.h"
-#include "rec.h"
+#include "../common/rec.h"
 
 extern TPL     *tpl;
 extern DRV_LIST *stingDrivers;

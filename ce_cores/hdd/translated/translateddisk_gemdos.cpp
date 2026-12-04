@@ -376,6 +376,7 @@ void TranslatedDisk::onFsfirst(uint8_t *cmd)
 
     findStorages[index]->copyDataFromOther(&tempFindStorage);
     findStorages[index]->dta = dta;
+    findStorages[index]->touch();
     //----------
 
     dataTrans->setStatus(E_OK);                                     // OK!
@@ -396,6 +397,7 @@ void TranslatedDisk::onFsnext(uint8_t *cmd)
     }
 
     TFindStorage *fs = findStorages[index];                     // this is the findStorage with which we will work
+    fs->touch();
 
     int byteCount   = 512 - 2;                                  // how many bytes we have on the transfered sectors? -2 because 1st uint16_t is count of DTAs transfered
     int dtaSpace    = byteCount / 23;                           // how many DTAs we can fit in there?

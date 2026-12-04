@@ -1036,7 +1036,24 @@ int TranslatedDisk::getEmptyFindStorageIndex(void)
         return i;                                               // return index
     }
 
-    return -1;                                                  // not found, return -1
+    // All taken. A slot is freed only when its search runs to the end (Fsnext -> ENMFIL), but apps often stop
+    // early - e.g. Fsfirst() with an exact name just to see if a file exists - and each DTA address they used kept its
+    // slot forever: after 32 of them every Fsfirst() failed with EFILNF. TOS keeps the search state in the DTA, it has
+    // no such limit. So reuse the least recently used slot - an app that really continues 32+ searches in parallel
+    // is very unlikely.
+    int oldest = -1;
+    for(int i=0; i<MAX_FIND_STORAGES; i++) {
+        if(findStorages[i] != NULL && (oldest == -1 || findStorages[i]->lastUse < findStorages[oldest]->lastUse)) {
+            oldest = i;
+        }
+    }
+
+    if(oldest != -1) {
+        logHdd(LOG_DEBUG, "TranslatedDisk::getEmptyFindStorageIndex - all taken, reusing the oldest one #%d (DTA %08x)", oldest, findStorages[oldest]->dta);
+        findStorages[oldest]->clear();
+    }
+
+    return oldest;
 }
 
 int TranslatedDisk::getFindStorageIndexByDta(uint32_t dta)         // find the findStorage with the specified DTA

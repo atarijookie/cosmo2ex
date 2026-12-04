@@ -15,6 +15,7 @@
 
 #include "misc/global.h"
 #include "misc/settings.h"
+#include "misc/utils.h"
 #include "hdd/acsidatatrans.h"
 #include "hdd/translated/translateddisk.h"
 #include "hdd/translated/gemdos.h"
@@ -247,6 +248,43 @@ static uint8_t frename(TranslatedDiskHarness& h, const std::string& from, const 
 {
     std::string both = from + std::string(1, '\0') + to;       // the ST sends both names, each ending with 0
     return h.call(GEMDOS_Frename, {}, both);
+}
+
+TEST_CASE("translated disk: abandoned searches don't use up the search slots")
+{
+    // Fsfirst() with an exact name, no Fsnext() to the end - e.g. 'does this file exist?'. Each DTA address kept its
+    // slot, after 32 of them every Fsfirst() returned EFILNF (found by test_ce/test_filesystem in ce_hatari).
+    TranslatedDiskHarness h;
+    h.touch("FILE.TXT");
+
+    for(int i=0; i<100; i++) {
+        uint8_t dtaHi = 0x10 + (i >> 8), dtaLo = i & 0xff;     // DTA 0x00 0x10+ ii 0x00 - all different
+        INFO("Fsfirst #" << i);
+        REQUIRE(h.call(GEMDOS_Fsfirst, {0, dtaHi, dtaLo, 0, 0x07}, "D:\\FILE.TXT") == E_OK);
+    }
+}
+
+TEST_CASE("translated disk: Atari date / time to host time keeps the hour in summer (DST)")
+{
+    const char *oldTz = getenv("TZ");
+    std::string savedTz = oldTz ? oldTz : "";
+    setenv("TZ", "Europe/Bratislava", 1);
+    tzset();
+
+    uint16_t atariTime = (12 << 11) | (34 << 5) | (56 / 2);    // 12:34:56
+    uint16_t atariDate = ((2001 - 1980) << 9) | (5 << 5) | 17;   // 2001-05-17 - summer time
+    struct tm t;
+    Utils::fileDateTimeToHostTime(atariDate, atariTime, &t);
+    time_t tt = mktime(&t);
+    struct tm back;
+    localtime_r(&tt, &back);
+    CHECK(back.tm_hour == 12);
+    CHECK(back.tm_min == 34);
+    CHECK(Utils::fileTimeToAtariTime(&back) == atariTime);
+    CHECK(Utils::fileTimeToAtariDate(&back) == atariDate);
+
+    if(oldTz) setenv("TZ", savedTz.c_str(), 1); else unsetenv("TZ");
+    tzset();
 }
 
 TEST_CASE("translated disk: Frename doesn't replace an existing file or dir")

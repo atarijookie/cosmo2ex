@@ -3,12 +3,7 @@
 #include <mint/ostruct.h>
 #include <support.h>
 
-#include <stdio.h>
-#include "../common/helpers.h"
-#include "out.h"
-
-extern int  drive;
-extern WORD tosVersion;
+#include "fsutil.h"
 
 static void test050x(void);
 static void test051x(WORD testCaseOffset, BYTE *rdBfr);    // tests 051x, 052x, 053x
@@ -43,8 +38,7 @@ void test05(WORD whichTests)
 {
     out_s("Fcreate, Fopen, Fclose, Fread, Fwrite, Fseek");
     
-    Dsetdrv(drive);
-    Dsetpath("\\");
+    fs_base();
 
     buf1 = (BYTE *) Malloc(BUFFERSIZE);
     buf2 = (BYTE *) Malloc(BUFFERSIZE);
@@ -66,6 +60,8 @@ void test05(WORD whichTests)
     int res = createFile(TEST051XFILESIZE, 0xABCD);
     if(!res) {
         out_tr_b(0x0510, "Failed to create file!", 0);
+        Mfree(buf1);
+        Mfree(buf2);
         return;
     }
 
@@ -173,7 +169,7 @@ void test05bx(void)
         return;
     }
 
-    memcpy(buf1, bufTT, BUFFERSIZE);    // copy the generated data from ST RAM to TT RAM
+    memcpy(bufTT, buf1, BUFFERSIZE);    // copy the generated data from ST RAM to TT RAM
     testFileWrite(0x0010, bufTT);
     Mfree(bufTT);    
 }
@@ -453,7 +449,7 @@ void test05ex(void)
 
 	f = Fcreate("TESTB00F", 0);
 	ok = (f > 0) ? 1 : 0;
-    out_tr_bw(0x05e1, "Fcreate - non-existing file", ok, f);
+    out_tr_b(0x05e1, "Fcreate - non-existing file", ok);
 	for(i = 0; i < 1024; i++) {
 		written = Fwrite(f, 32, line);
 		if(written != 32) {
@@ -580,7 +576,7 @@ void test057x(void)
     res1 = -1;
     res2 = -1;
     f = openFile(0xABCD);
-    if(f) {
+    if(f > 0) {
         res1 = Fread(f, TEST051XFILESIZE, buf2);
         res2 = Fread(f, TEST051XFILESIZE, buf2);
         Fclose(f);
@@ -595,7 +591,7 @@ void test057x(void)
     res1 = -1;
     res2 = -1;
     f = openFile(0xABCD);
-    if(f) {
+    if(f > 0) {
         res1 = Fread(f, 0, buf2);
         res2 = Fread(f, TEST051XFILESIZE + 1000, buf2);
         Fclose(f);
@@ -723,7 +719,7 @@ void test050x(void)
     res2 = Fcreate("TESTFILE", 0);
     res3 = filenameExists("TESTFILE");
     (res1 == 0 && res2 > 0 && res3 == 1) ? (ok = 1) : (ok = 0);
-    out_tr_bw(0x0501, "Fcreate - non-existing file", ok, res2);
+    out_tr_b(0x0501, "Fcreate - non-existing file", ok);
     
     res1 = Fclose(res2);
     (res1 == 0) ? (ok = 1) : (ok = 0);
@@ -731,7 +727,7 @@ void test050x(void)
     
     res1 = Fopen("TESTFILE", 0);
     (res1 > 0) ? (ok = 1) : (ok = 0);
-    out_tr_bw(0x0503, "Fopen   - existing file", ok, res1);
+    out_tr_b(0x0503, "Fopen   - existing file", ok);
     if(res1 > 0) {
         Fclose(res1);
     }
@@ -740,7 +736,7 @@ void test050x(void)
     res2 = Fcreate("TESTFILE", 0);
     res3 = filenameExists("TESTFILE");
     (res1 == 1 && res2 > 0 && res3 == 1) ? (ok = 1) : (ok = 0);
-    out_tr_bw(0x0504, "Fcreate - existing file", ok, res2);
+    out_tr_b(0x0504, "Fcreate - existing file", ok);
     (void) Fclose(res2);
     
     res1 = Fclose(res2);
@@ -757,10 +753,12 @@ void test050x(void)
         Fdelete("TESTFILE");
     }
     
+    // only up to 20 here - more would exhaust the OS pool of TOS 1.0x on native drives (SYSTEM HALTED), the real
+    // limit is measured in test0b (0b30)
     int h[256], i;
     char filename[16];
-    int maxHandles = 256;
-    for(i=0; i<256; i++) {
+    int maxHandles = 20;
+    for(i=0; i<20; i++) {
         strcpy(filename, "FILE");
         byteToHex((BYTE) i, filename + 4);
         h[i] = Fcreate(filename, 0);
@@ -770,13 +768,14 @@ void test050x(void)
         }
     }
     
-    (maxHandles > 20) ? (ok = 1) : (ok = 0);                        // steem drive allows 40 handles, native drive under TOS 2.06 allows 75 handles
-    out_tr_bw(0x0507, "Fcreate - maximum handles", ok, maxHandles);
+    (maxHandles == 20) ? (ok = 1) : (ok = 0);
+    out_tr_b(0x0507, "Fcreate - 20 files open at once", ok);
+    rec_x("count", maxHandles);
 
-    for(i=0; i<=maxHandles; i++) {
+    for(i=0; i<=maxHandles && i<20; i++) {
         strcpy(filename, "FILE");
         byteToHex((BYTE) i, filename + 4);
-        Fclose(h[i]);
+        if(i < maxHandles) Fclose(h[i]);
         Fdelete(filename);
     }
 }

@@ -6,13 +6,13 @@
 // verify every returned value and every byte against a model (shadow copy of the file in RAM).
 //
 //  0601 - 0608 : scripted cases (Signum font loading pattern, known suspicious driver paths)
-//  0611 - 061A : edge cases where TOS versions might differ - expected values come from edgeCases[] table,
-//                run the test on a native TOS drive (floppy / GEMDOS partition) to see what that TOS returns
+//  0611 - 061A : edge cases where TOS versions might differ - the returned values are recorded, compare the log
+//                with the one of a native TOS drive (fs_diff.py)
 //  0620 - 0623 : random read + seek sequences (fixed seeds, so they repeat exactly)
 //  0630 - 0631 : random read + write + seek sequences
 //
 // Error code on failed line: RRoooooo - RR = reason (see FAIL_* below), oooooo = index of the failing operation.
-// Details and the last operations are shown below the failed line, written to the FSYS_xxx.TXT log file
+// Details and the last operations are shown below the failed line, written to the log file (## lines)
 // and (with CE_DD supporting CELG) sent to the host log - core_hdd.log, lines 'ST log: T06 ...'.
 //--------------------------------------------------
 #include <mint/sysbind.h>
@@ -20,12 +20,7 @@
 #include <mint/ostruct.h>
 #include <support.h>
 
-#include <stdio.h>
-#include "../common/helpers.h"
-#include "out.h"
-
-extern int  drive;
-extern WORD tosVersion;
+#include "fsutil.h"
 
 #define FAIL_NONE        0
 #define FAIL_OPEN        1      // Fopen / Fcreate failed
@@ -39,7 +34,7 @@ extern WORD tosVersion;
 
 static const char *failNames[] = {"-", "open", "Fread ret", "data", "guard", "Fseek ret", "Fwrite ret", "verify", "edge"};
 
-#define T06_FILE        "\\T06_FIO.BIN"
+#define T06_FILE        "T06_FIO.BIN"     // in FT_BASE
 #define RND_FILESIZE    23456               // odd size, many 512 byte buffers long
 #define SHADOW_SIZE     (RND_FILESIZE + 16384)
 #define IO_MAX          8192
@@ -647,8 +642,8 @@ static void test0608(void)
 }
 
 //--------------------------------------------------
-// edge cases - return values might differ between TOS versions. Values here are what TOS should return;
-// if a native TOS drive shows something else, fix the table (expTos1 for TOS 1.x, expTos2plus for TOS 2.x and newer).
+// edge cases - return values might differ between TOS versions. The returned value is recorded; the reference is the
+// log of a native TOS drive (fs_diff.py). The expected values in the table are only notes of what TOS was seen to return.
 #define E_ERANGE   -64
 #define E_EIHNDL   -37
 
@@ -733,19 +728,17 @@ static void test061x(void)
 
     for(i=0; edgeCases[i].testNo != 0; i++) {
         const TEdgeCase *ec = &edgeCases[i];
-        int32_t exp = ((tosVersion >> 8) < 2) ? ec->expTos1 : ec->expTos2plus;
-
         caseStart();
         opIndex = 1;
         int32_t res = runEdgeCase(ec->which);
 
-        ce_snprintf(tmp, sizeof(tmp), "returned %ld, expected %ld (TOS %x)", res, exp, tosVersion);
+        // what the native TOS drive returns is the reference - the value is recorded, fs_diff.py compares it
+        rec_test(ec->testNo, ec->name);
+        rec_x("ret", res);
 
-        if(res != exp) {
-            fail(FAIL_EDGE, tmp);
-        }
+        ce_snprintf(tmp, sizeof(tmp), "T06 [%04x] %s : %ld", ec->testNo, ec->name, res);
+        hostLog(tmp);
 
-        caseEnd(ec->testNo, ec->name);
     }
 }
 
@@ -864,8 +857,7 @@ void test06(void)
     out_s("err code: RRoooooo - RR: 1 open, 2 Fread ret, 3 data, 4 guard,");
     out_s("  5 Fseek ret, 6 Fwrite ret, 7 verify, 8 edge; oooooo: op index");
 
-    Dsetdrv(drive);
-    Dsetpath("\\");
+    fs_base();
 
     if(hostLogAvailable()) {
         out_s("Results are also sent to host log (core_hdd.log).");

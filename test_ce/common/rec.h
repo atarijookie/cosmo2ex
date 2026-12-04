@@ -1,7 +1,7 @@
 #ifndef _STING_REC_H_
 #define _STING_REC_H_
 
-// Recorder for the STinG compatibility tests.
+// Recorder for the compatibility tests (test_sting, test_filesystem).
 //
 // The tests don't decide what is right - they record what the STinG under test returned, one value per line:
 //
@@ -17,6 +17,7 @@
 // The log file is created by rec_init() and appended after every test header, so after a crash it holds everything
 // up to the header of the test that crashed.
 uint8_t rec_init(const char *fileName);         // create <current drive>:\fileName (asks for drive on fail), 0 = no log
+uint8_t rec_open(const char *path);             // create the log at this full path, no questions (log fails = screen only)
 void    rec_done(void);                         // write the rest, free the buffer
 
 void rec_comment(const char *str);              // "## ..." line

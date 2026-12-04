@@ -133,6 +133,8 @@ void Utils::fileDateTimeToHostTime(uint16_t atariDate, uint16_t atariTime, struc
     ptm->tm_min     = minutes;  // The number of minutes after the hour, in the range 0 to 59
     ptm->tm_sec     = seconds;  // The number of seconds after the minute, normally in the range 0 to 59,
                                 //  but can be up to 60 to allow for leap seconds.
+    ptm->tm_isdst   = -1;       // the ST's time is local time - let mktime() find out if DST was on then; with 0
+                                // (from the memset) mktime() moved summer dates 1 hour forward (Fdatime 12:34 -> 13:34)
 }
 
 std::string Utils::mergeHostPaths3(const std::string& head, const char* tail)

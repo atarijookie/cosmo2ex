@@ -56,6 +56,7 @@ void set_longframe(void);
 void setBootDriveAutomatic(void);
 int  setBootDriveManual(const char *label, int seconds, int storeOnHost);
 void setBootDriveSuper(void);
+void markCeDrivesInDrvbits(void);
 int32_t custom_dsetdrv(void *sp);
 static uint16_t bootDriveToSet;
 static void bootLineResult(const char *label, const char *text);
@@ -227,6 +228,7 @@ int main( int argc, char* argv[] )
     {
         int didSet;
 
+        Supexec((long (*)(void)) markCeDrivesInDrvbits);
         showGemDrives();
         didSet = setBootDriveManual(LABEL_BOOT_WITH, 1, 1);
 
@@ -323,6 +325,15 @@ void getConfig(void)
 // drive AND CE_DD's currentDrive AND tells the host. Calling the old TOS Dsetdrv directly (as before) left currentDrive at
 // the drive TOS booted from (A:), so relative paths went to TOS - e.g. TOS 1.0x's AUTO runner Fsfirst("\AUTO\*.PRG")
 // found nothing on the CE boot drive and no AUTO program ran.
+// the CE drives into _drvbits ($4c2), as HD drivers do with their partitions - CE_DD's Drvmap() hook reports them anyway,
+// but some TOS code reads _drvbits directly: TOS 3.01 / 3.05 with only A, B + O there (booted to the config drive) went
+// to A: for its desktop files -> "Drive A: is not responding" on a TT without a floppy. Bits are only added, never
+// removed (a drive that goes away later stays in _drvbits, as with HD drivers and removable media).
+void markCeDrivesInDrvbits(void)
+{
+    *((volatile uint32_t *) 0x4c2) |= (uint32_t) ceDrives;
+}
+
 // It also makes it the boot device, as HD drivers do: _bootdev ($446) = the drive and its bit in _drvbits ($4c2).
 // TOS 2.x / 3.x desktop + AES look for their files (NEWDESK.INF, accessories) on _bootdev - with it left at A:, a TT
 // with no floppy showed "Drive A: is not responding" after booting from C:. TOS 1.0x runs the AUTO folder only when the
@@ -356,8 +367,7 @@ void setBootDriveAutomatic(void)
     }
 
     // are there any other drives installed besides A+B? don't change boot drive if other drives are present
-    // temporary disabled for TT as for some reason it gives out 4 bombs on driver's exit (on boot)
-    if( (driveMap & 0xfffc)==0 && trap_extra_offset==0) {              // no other drives detected
+    if( (driveMap & 0xfffc)==0 ) {                          // no other drives detected
 
         // do we have this configDrive?
         if( isOurDrive(configDrive, 0) ){

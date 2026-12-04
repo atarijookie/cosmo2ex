@@ -7,7 +7,11 @@
 Matrix line: name, TOS image (in $TOS_DIR, default /shared/tos_images), machine, interface, VBLs, then optionally
 "; item ; item ..." - item: text the console output must have, "!text" - must not have, "-driver" - drop the default
 texts below (e.g. a case where CE_DD must not load), "@reset N" - warm reset at VBL N (VBLs = the whole run), "@input file" - keyboard / mouse script
-(hatari/ce_input.c; the path relative to the matrix file), "@env NAME=value" - environment for the run (e.g. CE_MAC). Each case runs run.sh (one Hatari run, out_dir/<name>/:
+(hatari/ce_input.c; the path relative to the matrix file), "@env NAME=value" - environment for the run (e.g. CE_MAC),
+"@opts ..." - more Hatari options, "@floppy file" - a fresh copy of this floppy image (relative to the matrix) in drive A:,
+"@until text" - end the run as soon as the console text has this text (screenshot + registers first, through Hatari's
+command fifo) - the VBLs are then only the upper limit, "@collect glob" - files the Atari writes on the host (e.g. the
+CE drive's logs): deleted before the run, copied into the case dir after it. Each case runs run.sh (one Hatari run, out_dir/<name>/:
 conout.txt, screen.png, hatari.txt, ce.txt) and is checked:
     - the console text (Hatari --conout 2) has "Driver            : installed" and "CEPI cookie       : installed" + the extra texts
     - no CPU halt (double bus / address error) in Hatari's log
@@ -19,9 +23,12 @@ Exit code: 0 all passed, 1 some failed.
 """
 import argparse
 import datetime
+import glob
 import os
 import re
+import shutil
 import signal
+import threading
 import subprocess
 import sys
 import time
@@ -58,6 +65,15 @@ def read_matrix(path):
                 elif e.startswith("@env"):
                     name, value = e.split(None, 1)[1].strip().split("=", 1)
                     case.setdefault("env", {})[name] = value
+                elif e.startswith("@opts"):
+                    case["opts"] = (case.get("opts", "") + " " + e.split(None, 1)[1].strip()).strip()
+                elif e.startswith("@floppy"):
+                    case["floppy"] = os.path.join(os.path.dirname(os.path.abspath(path)), e.split(None, 1)[1].strip())
+                elif e.startswith("@until"):
+                    case["until"] = e.split(None, 1)[1].strip()
+                    case["expect"].append(case["until"])
+                elif e.startswith("@collect"):
+                    case.setdefault("collect", []).append(e.split(None, 1)[1].strip())
                 elif e.startswith("@input"):
                     case["input"] = os.path.join(os.path.dirname(os.path.abspath(path)), e.split(None, 1)[1].strip())
                 elif e.startswith("!"):
@@ -98,6 +114,36 @@ def crash_text(mem):
             f"\n  {d}\n  {a}\n  USP={mem.get(0x3C8, 0):08X}\n  stack: {stack}\n")
 
 
+def wait_until(proc, cdir, text, start):
+    """'@until': when the console text has 'text', tell Hatari through its command fifo to take the end screenshot +
+    registers (the same .shot.ini as at the last VBL) and quit. run.sh's output is read meanwhile (no pipe stall)."""
+    out = []
+    reader = threading.Thread(target=lambda: out.append(proc.stdout.read()), daemon=True)
+    reader.start()
+    conout = os.path.join(cdir, "conout.txt")
+    fifo = os.path.join(cdir, ".fifo")
+    while proc.poll() is None and time.time() - start < CASE_TIMEOUT:
+        if text in read(conout).replace("\r", ""):
+            time.sleep(1)
+            try:
+                fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+                os.write(fd, f"hatari-debug parse {os.path.join(cdir, '.shot.ini')}\n".encode())
+                time.sleep(2)
+                os.write(fd, b"hatari-debug quit 0\n")
+                os.close(fd)
+            except OSError as e:
+                print(f"[fifo: {e}]", end=" ", flush=True)
+            break
+        time.sleep(1)
+    try:
+        proc.wait(timeout=max(1, CASE_TIMEOUT - (time.time() - start)))
+    except subprocess.TimeoutExpired:
+        raise subprocess.TimeoutExpired(proc.args, CASE_TIMEOUT)
+    reader.join(5)
+    # communicate() after this returns what's left - give it the text read here
+    proc.communicate = lambda timeout=None, _o=b"".join(out): (_o, None)
+
+
 def run_case(case, out):
     cdir = os.path.join(out, case["name"])
     tos = os.path.join(TOS_DIR, case["tos"])
@@ -105,8 +151,23 @@ def run_case(case, out):
         return "SKIP", [f"no TOS image {tos}"], 0.0
 
     start = time.time()
+    os.makedirs(cdir, exist_ok=True)
+    for pattern in case.get("collect", []):
+        for old in glob.glob(pattern):
+            os.remove(old)
+
+    opts = [os.environ.get("HATARI_OPTS", ""), case.get("opts", "")]
+    if case.get("floppy"):
+        fd = os.path.join(cdir, "floppy_a" + os.path.splitext(case["floppy"])[1])
+        shutil.copyfile(case["floppy"], fd)
+        opts.append(f"--disk-a {fd} --protect-floppy off --fastfdc on")
+
     try:
         env = dict(os.environ)
+        env["HATARI_OPTS"] = " ".join(o for o in opts if o)
+        env.pop("CE_FIFO", None)
+        if case.get("until"):
+            env["CE_FIFO"] = "1"
         if case["reset"]:
             env["RESET_VBL"] = str(case["reset"])
         env.pop("CE_INPUT", None)
@@ -117,13 +178,22 @@ def run_case(case, out):
         # it waits in an error dialog ("TOS versions 1.06 and 1.62 are for Atari STE only")
         proc = subprocess.Popen([os.path.join(HERE, "run.sh"), tos, case["machine"], cdir, case["iface"], str(case["vbls"])],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, start_new_session=True)
-        runner_out = proc.communicate(timeout=CASE_TIMEOUT)[0].decode("latin-1")
+        if case.get("until"):
+            wait_until(proc, cdir, case["until"], start)
+        runner_out = proc.communicate(timeout=max(1, CASE_TIMEOUT - (time.time() - start)))[0].decode("latin-1")
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
         proc.communicate()
+        for pattern in case.get("collect", []):
+            for f in glob.glob(pattern):
+                shutil.copy(f, cdir)
         errors = [l.strip() for l in read(os.path.join(cdir, "hatari.txt")).splitlines() if l.startswith("ERROR")]
         return "FAIL", [f"timeout ({CASE_TIMEOUT} s)"] + errors[-1:], time.time() - start
     secs = time.time() - start
+
+    for pattern in case.get("collect", []):
+        for f in glob.glob(pattern):
+            shutil.copy(f, cdir)
 
     conout = read(os.path.join(cdir, "conout.txt")).replace("\r", "")
     log = read(os.path.join(cdir, "hatari.txt"))

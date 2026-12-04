@@ -1,6 +1,6 @@
 #include <mint/osbind.h>
 
-#include "../common/helpers.h"
+#include "helpers.h"
 #include "rec.h"
 
 #define REC_BUFFER_SIZE     (16 * 1024)        // lines not written to the file yet - flushed on every test header
@@ -14,10 +14,8 @@ static int32_t  recLastErr;
 
 static void rec_line(const char *line);
 
-uint8_t rec_init(const char *fileName)
+static uint8_t rec_alloc(void)
 {
-    int drive = Dgetdrv();
-
     recLen    = 0;
     recTestNo = 0;
     recPath[0] = 0;
@@ -27,6 +25,37 @@ uint8_t rec_init(const char *fileName)
 
     if(!recBuf) {
         ce_printf("Failed to allocate the log buffer!\n");
+        return 0;
+    }
+    return 1;
+}
+
+uint8_t rec_open(const char *path)
+{
+    if(!rec_alloc()) {
+        return 0;
+    }
+
+    strncpy(recPath, path, sizeof(recPath) - 1);
+    recPath[sizeof(recPath) - 1] = 0;
+
+    int32_t f = Fcreate(recPath, 0);
+    if(f < 0) {
+        ce_printf("Failed to create %s (%d), results only on screen.\n", recPath, (int) f);
+        recPath[0] = 0;
+        return 1;
+    }
+
+    Fclose((int16_t) f);
+    ce_printf("Log file: %s\n", recPath);
+    return 1;
+}
+
+uint8_t rec_init(const char *fileName)
+{
+    int drive = Dgetdrv();
+
+    if(!rec_alloc()) {
         return 0;
     }
 

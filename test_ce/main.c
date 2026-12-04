@@ -79,9 +79,61 @@ static void runSubTest(const TSubTest *test)
     removeAllWaitingKeys();
 }
 
+// Autorun - for automated tests (e.g. ce_hatari, the app in AUTO\): CE_TESTS.INF in the root of the start drive runs
+// the sub-tests listed there without any key presses, then the app quits. Lines:
+//   fs <drive> <groups>     test_filesystem on that drive, groups as the menu keys (A = all), e.g. 'fs C A', 'fs A 1234'
+//   # ...                   comment
+// At the end 'CE_TESTS AUTORUN DONE' is printed (the emulator runner waits for it).
+const char *autoRunArgs = 0;
+
+static int autoRun(void)
+{
+    static char inf[1024];
+    int32_t f = Fopen("\\CE_TESTS.INF", 0);
+    if(f < 0) {
+        return 0;
+    }
+
+    int32_t len = Fread((int16_t) f, sizeof(inf) - 1, inf);
+    Fclose((int16_t) f);
+    if(len <= 0) {
+        return 0;
+    }
+    inf[len] = 0;
+
+    (void) Cconws("\33pCE_TESTS autorun from CE_TESTS.INF\33q\r\n");
+
+    char *line = inf;
+    while(*line) {
+        char *end = line;
+        while(*end && *end != '\r' && *end != '\n') end++;
+        char next = *end;
+        *end = 0;
+
+        if(strncmp(line, "fs ", 3) == 0) {
+            int startDrive = Dgetdrv();
+            memset(&hdIf, 0, sizeof(hdIf));
+            autoRunArgs = line + 3;
+            test_filesystem_main();
+            autoRunArgs = 0;
+            Dsetdrv(startDrive);
+            Dsetpath("\\");
+        }
+
+        line = next ? end + 1 : end;
+    }
+
+    (void) Cconws("CE_TESTS AUTORUN DONE\r\n");
+    return 1;
+}
+
 int main(void)
 {
     removeAllWaitingKeys();             // read all the possibly waiting keys, so we can ignore them...
+
+    if(autoRun()) {
+        return 0;
+    }
 
     while(1) {
         showMainMenu();
