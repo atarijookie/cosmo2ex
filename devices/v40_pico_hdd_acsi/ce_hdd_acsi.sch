@@ -9894,7 +9894,7 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <part name="GND36" library="supply1" deviceset="GND" device=""/>
 <part name="J2" library="USB4125-GF-A" deviceset="USB4125-GF-A" device=""/>
 <part name="GND19" library="supply1" deviceset="GND" device=""/>
-<part name="C7" library="293D106X9016B2TE3" deviceset="293D106X9016B2TE3" device="" value="10 uF"/>
+<part name="C4" library="rcl" deviceset="C-EU" device="C0805" value="10 uF"/>
 <part name="IC1" library="RpiPico" deviceset="RASPBERRY_PICO" device="SMD-TH"/>
 <part name="GND13" library="supply1" deviceset="GND" device=""/>
 <part name="D1" library="diode" deviceset="DIODE-" device="DO214AC" value="SK110-DIO"/>
@@ -9903,25 +9903,15 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <part name="GND2" library="supply1" deviceset="GND" device=""/>
 <part name="R1" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
 <part name="R2" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
-<part name="RN1" library="resistor-net" deviceset="CTS742C083" device="" value="DR1206-47R-4/8">
-<attribute name="MF" value=""/>
-<attribute name="MPN" value=""/>
-<attribute name="OC_FARNELL" value="unknown"/>
-<attribute name="OC_NEWARK" value="unknown"/>
-</part>
+<part name="R22" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R23" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R24" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
 <part name="GND8" library="supply1" deviceset="GND" device=""/>
 <part name="P+3" library="supply1" deviceset="VCC" device=""/>
 <part name="P+7" library="supply1" deviceset="VCC" device=""/>
 <part name="J1" library="con-lstb" deviceset="MA04-1" device=""/>
 <part name="C1" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
-<part name="C4" library="293D106X9016B2TE3" deviceset="293D106X9016B2TE3" device="" value="10 uF">
-<attribute name="DESCRIPTION" value="Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade"/>
-<attribute name="HEIGHT" value="2.1mm"/>
-<attribute name="MANUFACTURER_NAME" value="Vishay"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="293D106X9016B2TE3"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value=""/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value=""/>
-</part>
+<part name="C2" library="rcl" deviceset="C-EU" device="C0805" value="10 uF"/>
 <part name="C5" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
 <part name="C6" library="rcl" deviceset="C-EU" device="C0603" value="1 uF"/>
 <part name="GND16" library="supply1" deviceset="GND" device=""/>
@@ -9939,13 +9929,13 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <variant name="SCSI" populate="no"/>
 </part>
 <part name="GND26" library="supply1" deviceset="GND" device=""/>
-<part name="R104" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<part name="R104" library="rcl" deviceset="R-EU_" device="R0402" value="10k">
 <variant name="SCSI" populate="no"/>
 </part>
-<part name="R103" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<part name="R103" library="rcl" deviceset="R-EU_" device="R0402" value="10k">
 <variant name="SCSI" populate="no"/>
 </part>
-<part name="R102" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<part name="R102" library="rcl" deviceset="R-EU_" device="R0402" value="10k">
 <variant name="SCSI" populate="no"/>
 </part>
 <part name="GND30" library="supply1" deviceset="GND" device=""/>
@@ -9955,34 +9945,20 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <part name="GND31" library="supply1" deviceset="GND" device=""/>
 <part name="P+5" library="supply1" deviceset="VCC" device=""/>
 <part name="P+6" library="supply1" deviceset="VCC" device=""/>
-<part name="RN101" library="resistor-net" deviceset="CTS742C083" device="" value="DR1206-47R-4/8">
-<attribute name="MF" value=""/>
-<attribute name="MPN" value=""/>
-<attribute name="OC_FARNELL" value="unknown"/>
-<attribute name="OC_NEWARK" value="unknown"/>
-<variant name="SCSI" populate="no"/>
-</part>
-<part name="RN102" library="resistor-net" deviceset="CTS742C083" device="" value="DR1206-47R-4/8">
-<attribute name="MF" value=""/>
-<attribute name="MPN" value=""/>
-<attribute name="OC_FARNELL" value="unknown"/>
-<attribute name="OC_NEWARK" value="unknown"/>
-<variant name="SCSI" populate="no"/>
-</part>
-<part name="RN103" library="resistor-net" deviceset="CTS742C083" device="" value="DR1206-47R-4/8">
-<attribute name="MF" value=""/>
-<attribute name="MPN" value=""/>
-<attribute name="OC_FARNELL" value="unknown"/>
-<attribute name="OC_NEWARK" value="unknown"/>
-<variant name="SCSI" populate="no"/>
-</part>
-<part name="RN104" library="resistor-net" deviceset="CTS742C083" device="" value="DR1206-47R-4/8">
-<attribute name="MF" value=""/>
-<attribute name="MPN" value=""/>
-<attribute name="OC_FARNELL" value="unknown"/>
-<attribute name="OC_NEWARK" value="unknown"/>
-<variant name="SCSI" populate="no"/>
-</part>
+<part name="R5" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R9" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R10" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R11" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R12" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R13" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R14" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R15" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R16" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R17" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R18" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R19" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R20" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
+<part name="R21" library="rcl" deviceset="R-EU_" device="R0402" value="47R"/>
 <part name="LED2" library="WS2812C-2020" deviceset="WS2812C-2020" device=""/>
 <part name="GND6" library="supply1" deviceset="GND" device=""/>
 <part name="C9" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
@@ -10080,12 +10056,15 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <wire x1="-6.35" y1="25.4" x2="-6.35" y2="35.814" width="0.1524" layer="94" style="shortdash"/>
 <wire x1="-6.35" y1="35.814" x2="-20.32" y2="35.814" width="0.1524" layer="94" style="shortdash"/>
 <text x="-24.638" y="21.844" size="1.778" layer="94">debug-via-ikbd dongle</text>
+<text x="36.576" y="37.846" size="1.778" layer="91">3x 47R</text>
 </plain>
 <instances>
 <instance part="GND2" gate="1" x="30.48" y="12.7"/>
 <instance part="R1" gate="G$1" x="63.5" y="43.18" rot="R90"/>
 <instance part="R2" gate="G$1" x="73.66" y="43.18" rot="R90"/>
-<instance part="RN1" gate="G$1" x="41.91" y="30.48" rot="R180"/>
+<instance part="R22" gate="G$1" x="40.64" y="35.56" smashed="yes" rot="R180"/>
+<instance part="R23" gate="G$1" x="40.64" y="33.02" smashed="yes" rot="R180"/>
+<instance part="R24" gate="G$1" x="40.64" y="27.94" smashed="yes" rot="R180"/>
 <instance part="GND8" gate="1" x="152.4" y="35.56" smashed="yes" rot="R90">
 <attribute name="VALUE" x="154.94" y="33.02" size="1.778" layer="96" rot="R90"/>
 </instance>
@@ -10151,7 +10130,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="ZKEYB_TX_ORIG" class="0">
 <segment>
-<pinref part="RN1" gate="G$1" pin="5"/>
+<pinref part="R22" gate="G$1" pin="2"/>
+<wire x1="34.29" y1="35.56" x2="35.56" y2="35.56" width="0.1524" layer="91"/>
 <wire x1="34.29" y1="35.56" x2="22.86" y2="35.56" width="0.1524" layer="91"/>
 <pinref part="J1" gate="1" pin="1"/>
 </segment>
@@ -10161,7 +10141,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <wire x1="33.02" y1="30.48" x2="22.86" y2="30.48" width="0.1524" layer="91"/>
 <wire x1="34.29" y1="27.94" x2="33.02" y2="27.94" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="27.94" x2="33.02" y2="30.48" width="0.1524" layer="91"/>
-<pinref part="RN1" gate="G$1" pin="8"/>
+<pinref part="R24" gate="G$1" pin="2"/>
+<wire x1="34.29" y1="27.94" x2="35.56" y2="27.94" width="0.1524" layer="91"/>
 <pinref part="J1" gate="1" pin="3"/>
 </segment>
 </net>
@@ -10174,7 +10155,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <wire x1="46.99" y1="27.94" x2="73.66" y2="27.94" width="0.1524" layer="91"/>
 <wire x1="73.66" y1="38.1" x2="73.66" y2="27.94" width="0.1524" layer="91"/>
 <junction x="73.66" y="27.94"/>
-<pinref part="RN1" gate="G$1" pin="1"/>
+<pinref part="R24" gate="G$1" pin="1"/>
+<wire x1="46.99" y1="27.94" x2="45.72" y2="27.94" width="0.1524" layer="91"/>
 <wire x1="88.9" y1="27.94" x2="88.9" y2="33.02" width="0.1524" layer="91"/>
 <wire x1="88.9" y1="33.02" x2="106.68" y2="33.02" width="0.1524" layer="91"/>
 <pinref part="IC5" gate="G$1" pin="A2"/>
@@ -10183,7 +10165,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <net name="N$21" class="0">
 <segment>
 <wire x1="22.86" y1="33.02" x2="34.29" y2="33.02" width="0.1524" layer="91"/>
-<pinref part="RN1" gate="G$1" pin="6"/>
+<pinref part="R23" gate="G$1" pin="2"/>
+<wire x1="34.29" y1="33.02" x2="35.56" y2="33.02" width="0.1524" layer="91"/>
 <pinref part="J1" gate="1" pin="2"/>
 </segment>
 </net>
@@ -10196,7 +10179,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="R1" gate="G$1" pin="1"/>
 <junction x="63.5" y="35.56"/>
 <wire x1="106.68" y1="35.56" x2="63.5" y2="35.56" width="0.1524" layer="91"/>
-<pinref part="RN1" gate="G$1" pin="4"/>
+<pinref part="R22" gate="G$1" pin="1"/>
+<wire x1="46.99" y1="35.56" x2="45.72" y2="35.56" width="0.1524" layer="91"/>
 <pinref part="IC5" gate="G$1" pin="A1"/>
 </segment>
 </net>
@@ -10216,7 +10200,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <segment>
 <label x="46.99" y="33.528" size="1.016" layer="95" font="vector"/>
 <label x="76.2" y="33.528" size="0.8128" layer="95" font="vector"/>
-<pinref part="RN1" gate="G$1" pin="3"/>
+<pinref part="R23" gate="G$1" pin="1"/>
+<wire x1="46.99" y1="33.02" x2="45.72" y2="33.02" width="0.1524" layer="91"/>
 <wire x1="83.82" y1="33.02" x2="46.99" y2="33.02" width="0.1524" layer="91"/>
 <wire x1="83.82" y1="2.54" x2="83.82" y2="33.02" width="0.1524" layer="91"/>
 <pinref part="IC5" gate="G$1" pin="B3"/>
@@ -10276,6 +10261,7 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <wire x1="161.544" y1="188.722" x2="161.544" y2="189.738" width="0.1524" layer="94"/>
 <wire x1="161.544" y1="189.738" x2="163.83" y2="189.23" width="0.1524" layer="94"/>
 <text x="151.638" y="130.048" size="1.016" layer="91" font="vector">D0-D3 in/out drivers</text>
+<text x="22.352" y="236.982" size="1.778" layer="91">11x 47R</text>
 </plain>
 <instances>
 <instance part="C101" gate="G$1" x="187.96" y="223.52" smashed="yes">
@@ -10304,10 +10290,20 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </instance>
 <instance part="P+5" gate="VCC" x="177.8" y="193.04"/>
 <instance part="P+6" gate="VCC" x="144.78" y="193.04"/>
-<instance part="RN101" gate="G$1" x="27.94" y="228.6" rot="R180"/>
-<instance part="RN102" gate="G$1" x="27.94" y="210.82" rot="R180"/>
-<instance part="RN103" gate="G$1" x="27.94" y="193.04" rot="R180"/>
-<instance part="RN104" gate="G$1" x="27.94" y="175.26" rot="R180"/>
+<instance part="R5" gate="G$1" x="26.67" y="233.68" smashed="yes"/>
+<instance part="R9" gate="G$1" x="26.67" y="231.14" smashed="yes"/>
+<instance part="R10" gate="G$1" x="26.67" y="228.6" smashed="yes"/>
+<instance part="R11" gate="G$1" x="26.67" y="226.06" smashed="yes"/>
+<instance part="R12" gate="G$1" x="26.67" y="215.9" smashed="yes"/>
+<instance part="R13" gate="G$1" x="26.67" y="213.36" smashed="yes"/>
+<instance part="R14" gate="G$1" x="26.67" y="210.82" smashed="yes"/>
+<instance part="R15" gate="G$1" x="26.67" y="208.28" smashed="yes"/>
+<instance part="R16" gate="G$1" x="26.67" y="198.12" smashed="yes"/>
+<instance part="R17" gate="G$1" x="26.67" y="195.58" smashed="yes"/>
+<instance part="R18" gate="G$1" x="26.67" y="193.04" smashed="yes"/>
+<instance part="R19" gate="G$1" x="26.67" y="180.34"/>
+<instance part="R20" gate="G$1" x="26.67" y="177.8"/>
+<instance part="R21" gate="G$1" x="26.67" y="175.26"/>
 <instance part="D101" gate="G$1" x="185.42" y="167.64"/>
 <instance part="D102" gate="G$1" x="185.42" y="157.48"/>
 <instance part="GND3" gate="1" x="144.78" y="99.06" smashed="yes">
@@ -10453,7 +10449,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D1" class="0">
 <segment>
-<pinref part="RN101" gate="G$1" pin="6"/>
+<pinref part="R9" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="231.14" x2="21.59" y2="231.14" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="231.14" x2="12.7" y2="231.14" width="0.1524" layer="91"/>
 <label x="12.7" y="231.394" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10465,7 +10462,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D0" class="0">
 <segment>
-<pinref part="RN101" gate="G$1" pin="5"/>
+<pinref part="R5" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="233.68" x2="21.59" y2="233.68" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="233.68" x2="12.7" y2="233.68" width="0.1524" layer="91"/>
 <label x="12.7" y="233.934" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10477,7 +10475,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D2" class="0">
 <segment>
-<pinref part="RN101" gate="G$1" pin="8"/>
+<pinref part="R11" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="226.06" x2="21.59" y2="226.06" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="226.06" x2="12.7" y2="226.06" width="0.1524" layer="91"/>
 <label x="12.7" y="226.314" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10489,7 +10488,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D3" class="0">
 <segment>
-<pinref part="RN102" gate="G$1" pin="5"/>
+<pinref part="R12" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="215.9" x2="21.59" y2="215.9" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="215.9" x2="12.7" y2="215.9" width="0.1524" layer="91"/>
 <label x="12.7" y="216.154" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10501,7 +10501,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D4" class="0">
 <segment>
-<pinref part="RN102" gate="G$1" pin="7"/>
+<pinref part="R14" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="210.82" x2="21.59" y2="210.82" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="210.82" x2="12.7" y2="210.82" width="0.1524" layer="91"/>
 <label x="12.7" y="211.074" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10513,7 +10514,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D5" class="0">
 <segment>
-<pinref part="RN102" gate="G$1" pin="8"/>
+<pinref part="R15" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="208.28" x2="21.59" y2="208.28" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="208.28" x2="12.7" y2="208.28" width="0.1524" layer="91"/>
 <label x="12.7" y="208.534" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10525,7 +10527,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D6" class="0">
 <segment>
-<pinref part="RN103" gate="G$1" pin="6"/>
+<pinref part="R17" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="195.58" x2="21.59" y2="195.58" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="195.58" x2="12.7" y2="195.58" width="0.1524" layer="91"/>
 <label x="12.7" y="195.834" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10537,7 +10540,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </net>
 <net name="D7" class="0">
 <segment>
-<pinref part="RN103" gate="G$1" pin="7"/>
+<pinref part="R18" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="193.04" x2="21.59" y2="193.04" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="193.04" x2="12.7" y2="193.04" width="0.1524" layer="91"/>
 <label x="12.7" y="193.294" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10559,7 +10563,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="IC101" gate="G$1" pin="A3"/>
 </segment>
 <segment>
-<pinref part="RN102" gate="G$1" pin="6"/>
+<pinref part="R13" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="213.36" x2="21.59" y2="213.36" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="213.36" x2="12.7" y2="213.36" width="0.1524" layer="91"/>
 <label x="12.7" y="213.614" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10576,7 +10581,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="IC101" gate="G$1" pin="A4"/>
 </segment>
 <segment>
-<pinref part="RN101" gate="G$1" pin="7"/>
+<pinref part="R10" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="228.6" x2="21.59" y2="228.6" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="228.6" x2="12.7" y2="228.6" width="0.1524" layer="91"/>
 <label x="12.7" y="228.854" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10588,7 +10594,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="IC101" gate="G$1" pin="A2"/>
 </segment>
 <segment>
-<pinref part="RN103" gate="G$1" pin="5"/>
+<pinref part="R16" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="198.12" x2="21.59" y2="198.12" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="198.12" x2="12.7" y2="198.12" width="0.1524" layer="91"/>
 <label x="12.7" y="198.374" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10605,7 +10612,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="IC101" gate="G$1" pin="A1"/>
 </segment>
 <segment>
-<pinref part="RN104" gate="G$1" pin="5"/>
+<pinref part="R19" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="180.34" x2="21.59" y2="180.34" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="180.34" x2="12.7" y2="180.34" width="0.1524" layer="91"/>
 <label x="12.7" y="180.594" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10615,11 +10623,6 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="J101" gate="G$1" pin="18"/>
 <wire x1="93.98" y1="162.56" x2="101.6" y2="162.56" width="0.1524" layer="91"/>
 <label x="95.758" y="162.814" size="0.8128" layer="95"/>
-</segment>
-<segment>
-<pinref part="RN103" gate="G$1" pin="1"/>
-<wire x1="33.02" y1="190.5" x2="43.18" y2="190.5" width="0.1524" layer="91"/>
-<label x="37.084" y="190.754" size="0.8128" layer="95" font="vector"/>
 </segment>
 <segment>
 <wire x1="93.98" y1="119.38" x2="101.6" y2="119.38" width="0.1524" layer="91"/>
@@ -10634,7 +10637,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="160.274" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN104" gate="G$1" pin="4"/>
+<pinref part="R19" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="180.34" x2="31.75" y2="180.34" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="180.34" x2="43.18" y2="180.34" width="0.1524" layer="91"/>
 <label x="37.084" y="180.594" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10651,7 +10655,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="162.814" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN103" gate="G$1" pin="2"/>
+<pinref part="R18" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="193.04" x2="31.75" y2="193.04" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="193.04" x2="43.18" y2="193.04" width="0.1524" layer="91"/>
 <label x="37.084" y="193.294" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10668,7 +10673,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="165.354" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN103" gate="G$1" pin="3"/>
+<pinref part="R17" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="195.58" x2="31.75" y2="195.58" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="195.58" x2="43.18" y2="195.58" width="0.1524" layer="91"/>
 <label x="37.084" y="195.834" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10685,7 +10691,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="167.894" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN102" gate="G$1" pin="1"/>
+<pinref part="R15" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="208.28" x2="31.75" y2="208.28" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="208.28" x2="43.18" y2="208.28" width="0.1524" layer="91"/>
 <label x="37.084" y="208.534" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10702,7 +10709,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="170.434" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN102" gate="G$1" pin="2"/>
+<pinref part="R14" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="210.82" x2="31.75" y2="210.82" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="210.82" x2="43.18" y2="210.82" width="0.1524" layer="91"/>
 <label x="37.084" y="211.074" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10719,7 +10727,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="172.974" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN102" gate="G$1" pin="4"/>
+<pinref part="R12" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="215.9" x2="31.75" y2="215.9" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="215.9" x2="43.18" y2="215.9" width="0.1524" layer="91"/>
 <label x="37.084" y="216.154" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10736,7 +10745,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="175.514" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN101" gate="G$1" pin="1"/>
+<pinref part="R11" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="226.06" x2="31.75" y2="226.06" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="226.06" x2="43.18" y2="226.06" width="0.1524" layer="91"/>
 <label x="37.084" y="226.314" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10753,7 +10763,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="178.054" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN101" gate="G$1" pin="3"/>
+<pinref part="R9" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="231.14" x2="31.75" y2="231.14" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="231.14" x2="43.18" y2="231.14" width="0.1524" layer="91"/>
 <label x="37.084" y="231.394" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10770,7 +10781,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="180.594" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN101" gate="G$1" pin="4"/>
+<pinref part="R5" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="233.68" x2="31.75" y2="233.68" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="233.68" x2="43.18" y2="233.68" width="0.1524" layer="91"/>
 <label x="37.084" y="233.934" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10787,7 +10799,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="95.758" y="167.894" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN103" gate="G$1" pin="4"/>
+<pinref part="R16" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="198.12" x2="31.75" y2="198.12" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="198.12" x2="43.18" y2="198.12" width="0.1524" layer="91"/>
 <label x="37.084" y="198.374" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10804,7 +10817,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="95.758" y="178.054" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN101" gate="G$1" pin="2"/>
+<pinref part="R10" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="228.6" x2="31.75" y2="228.6" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="228.6" x2="43.18" y2="228.6" width="0.1524" layer="91"/>
 <label x="37.084" y="228.854" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10821,7 +10835,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="95.758" y="172.974" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN102" gate="G$1" pin="3"/>
+<pinref part="R13" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="213.36" x2="31.75" y2="213.36" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="213.36" x2="43.18" y2="213.36" width="0.1524" layer="91"/>
 <label x="37.084" y="213.614" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10838,7 +10853,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="71.12" y="157.734" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN104" gate="G$1" pin="2"/>
+<pinref part="R21" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="175.26" x2="31.75" y2="175.26" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="175.26" x2="43.18" y2="175.26" width="0.1524" layer="91"/>
 <label x="37.084" y="175.514" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10855,7 +10871,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="95.758" y="160.274" size="0.8128" layer="95"/>
 </segment>
 <segment>
-<pinref part="RN104" gate="G$1" pin="3"/>
+<pinref part="R20" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="177.8" x2="31.75" y2="177.8" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="177.8" x2="43.18" y2="177.8" width="0.1524" layer="91"/>
 <label x="37.084" y="178.054" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10872,7 +10889,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="D101" gate="G$1" pin="A"/>
 </segment>
 <segment>
-<pinref part="RN104" gate="G$1" pin="7"/>
+<pinref part="R21" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="175.26" x2="21.59" y2="175.26" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="175.26" x2="12.7" y2="175.26" width="0.1524" layer="91"/>
 <label x="12.7" y="175.514" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -10884,7 +10902,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <pinref part="D102" gate="G$1" pin="A"/>
 </segment>
 <segment>
-<pinref part="RN104" gate="G$1" pin="6"/>
+<pinref part="R20" gate="G$1" pin="1"/>
+<wire x1="20.32" y1="177.8" x2="21.59" y2="177.8" width="0.1524" layer="91"/>
 <wire x1="20.32" y1="177.8" x2="12.7" y2="177.8" width="0.1524" layer="91"/>
 <label x="12.7" y="178.054" size="0.8128" layer="95" font="vector"/>
 </segment>
@@ -11057,7 +11076,7 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <instance part="GND36" gate="1" x="116.84" y="109.22" rot="MR0"/>
 <instance part="J2" gate="G$1" x="144.78" y="127"/>
 <instance part="GND19" gate="1" x="180.34" y="109.22"/>
-<instance part="C7" gate="G$1" x="233.68" y="132.08" rot="R270"/>
+<instance part="C4" gate="G$1" x="233.68" y="129.54"/>
 <instance part="IC1" gate="U$1" x="10.16" y="147.32"/>
 <instance part="GND13" gate="1" x="30.48" y="99.06"/>
 <instance part="D1" gate="G$1" x="43.18" y="180.34" smashed="yes" rot="R180">
@@ -11067,7 +11086,7 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <attribute name="NAME" x="190.119" y="36.068" size="1.778" layer="95" rot="R90"/>
 </instance>
 <instance part="GND9" gate="1" x="187.96" y="7.62"/>
-<instance part="C4" gate="G$1" x="226.06" y="193.04" rot="R270"/>
+<instance part="C2" gate="G$1" x="226.06" y="190.5"/>
 <instance part="C5" gate="G$1" x="238.76" y="187.96"/>
 <instance part="C6" gate="G$1" x="248.92" y="187.96"/>
 <instance part="GND16" gate="1" x="226.06" y="175.26"/>
@@ -11104,7 +11123,7 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <nets>
 <net name="VCC" class="0">
 <segment>
-<pinref part="C4" gate="G$1" pin="+"/>
+<pinref part="C2" gate="G$1" pin="1"/>
 <wire x1="226.06" y1="195.58" x2="226.06" y2="193.04" width="0.1524" layer="91"/>
 <pinref part="C5" gate="G$1" pin="1"/>
 <wire x1="226.06" y1="195.58" x2="238.76" y2="195.58" width="0.1524" layer="91"/>
@@ -11143,7 +11162,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <net name="GND" class="0">
 <segment>
 <pinref part="GND29" gate="1" pin="GND"/>
-<pinref part="C7" gate="G$1" pin="-"/>
+<pinref part="C4" gate="G$1" pin="2"/>
+<wire x1="233.68" y1="124.46" x2="233.68" y2="119.38" width="0.1524" layer="91"/>
 <wire x1="233.68" y1="119.38" x2="233.68" y2="106.68" width="0.1524" layer="91"/>
 </segment>
 <segment>
@@ -11205,7 +11225,8 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 </segment>
 <segment>
 <pinref part="GND16" gate="1" pin="GND"/>
-<pinref part="C4" gate="G$1" pin="-"/>
+<pinref part="C2" gate="G$1" pin="2"/>
+<wire x1="226.06" y1="185.42" x2="226.06" y2="180.34" width="0.1524" layer="91"/>
 <wire x1="226.06" y1="177.8" x2="226.06" y2="180.34" width="0.1524" layer="91"/>
 </segment>
 <segment>
@@ -11242,7 +11263,7 @@ Source: &lt;a href="http://www.ti.com/lit/gpn/tlv733p"&gt; Datasheet &lt;/a&gt;<
 <label x="50.8" y="180.594" size="1.016" layer="95" font="vector"/>
 </segment>
 <segment>
-<pinref part="C7" gate="G$1" pin="+"/>
+<pinref part="C4" gate="G$1" pin="1"/>
 <wire x1="233.68" y1="132.08" x2="233.68" y2="137.16" width="0.1524" layer="91"/>
 <wire x1="205.74" y1="137.16" x2="208.28" y2="137.16" width="0.1524" layer="91"/>
 <junction x="233.68" y="137.16"/>
