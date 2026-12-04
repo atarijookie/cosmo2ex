@@ -32,9 +32,9 @@
 <layer number="22" name="bPlace" color="7" fill="1" visible="no" active="yes"/>
 <layer number="23" name="tOrigins" color="15" fill="1" visible="yes" active="yes"/>
 <layer number="24" name="bOrigins" color="15" fill="1" visible="no" active="yes"/>
-<layer number="25" name="tNames" color="7" fill="1" visible="yes" active="yes"/>
+<layer number="25" name="tNames" color="7" fill="1" visible="no" active="yes"/>
 <layer number="26" name="bNames" color="7" fill="1" visible="no" active="yes"/>
-<layer number="27" name="tValues" color="7" fill="1" visible="yes" active="yes"/>
+<layer number="27" name="tValues" color="7" fill="1" visible="no" active="yes"/>
 <layer number="28" name="bValues" color="7" fill="1" visible="no" active="yes"/>
 <layer number="29" name="tStop" color="7" fill="3" visible="no" active="yes"/>
 <layer number="30" name="bStop" color="7" fill="6" visible="no" active="yes"/>
@@ -1840,36 +1840,6 @@ W = angled&lt;p&gt;
 </package>
 </packages>
 </library>
-<library name="WS2812C-2020">
-<description>&lt;Intelligent control LED integrated light source&lt;/b&gt;&lt;p&gt;
-&lt;author&gt;Created by SamacSys&lt;/author&gt;</description>
-<packages>
-<package name="WS2812C2020">
-<description>&lt;b&gt;WS2812C-2020-2&lt;/b&gt;&lt;br&gt;
-</description>
-<smd name="1" x="0.915" y="-0.55" dx="0.7" dy="0.7" layer="1"/>
-<smd name="2" x="0.915" y="0.55" dx="0.7" dy="0.7" layer="1"/>
-<smd name="3" x="-0.915" y="0.55" dx="0.7" dy="0.7" layer="1"/>
-<smd name="4" x="-0.915" y="-0.55" dx="0.7" dy="0.7" layer="1"/>
-<text x="0" y="0" size="1.27" layer="25" align="center">&gt;NAME</text>
-<text x="0" y="0" size="1.27" layer="27" align="center">&gt;VALUE</text>
-<wire x1="-1.1" y1="1" x2="1.1" y2="1" width="0.2" layer="51"/>
-<wire x1="1.1" y1="1" x2="1.1" y2="-1" width="0.2" layer="51"/>
-<wire x1="1.1" y1="-1" x2="-1.1" y2="-1" width="0.2" layer="51"/>
-<wire x1="-1.1" y1="-1" x2="-1.1" y2="1" width="0.2" layer="51"/>
-<wire x1="-2.265" y1="2" x2="2.265" y2="2" width="0.1" layer="51"/>
-<wire x1="2.265" y1="2" x2="2.265" y2="-2" width="0.1" layer="51"/>
-<wire x1="2.265" y1="-2" x2="-2.265" y2="-2" width="0.1" layer="51"/>
-<wire x1="-2.265" y1="-2" x2="-2.265" y2="2" width="0.1" layer="51"/>
-<wire x1="-0.4" y1="1" x2="0.4" y2="1" width="0.1" layer="21"/>
-<wire x1="-0.4" y1="-1" x2="0.4" y2="-1" width="0.1" layer="21"/>
-<wire x1="0.8" y1="-1.5" x2="0.8" y2="-1.5" width="0.2" layer="21"/>
-<wire x1="0.8" y1="-1.5" x2="1" y2="-1.5" width="0.2" layer="21" curve="180"/>
-<wire x1="1" y1="-1.5" x2="1" y2="-1.5" width="0.2" layer="21"/>
-<wire x1="1" y1="-1.5" x2="0.8" y2="-1.5" width="0.2" layer="21" curve="180"/>
-</package>
-</packages>
-</library>
 <library name="ce_fdd_v40">
 <packages>
 <package name="SMRS-1">
@@ -1948,34 +1918,32 @@ W = angled&lt;p&gt;
 </package>
 </packages>
 </library>
-<library name="TLV73333PDBVR">
-<description>&lt;Capacitor-free 300-mA low-dropout (LDO) regulator with foldback current limit for portable devices&lt;/b&gt;&lt;p&gt;
-&lt;author&gt;Created by SamacSys&lt;/author&gt;</description>
+<library name="ce_jlc_parts">
+<description>&lt;b&gt;JLCPCB basic / economic-assembly parts for Cosmo2ex&lt;/b&gt;&lt;p&gt;
+XC6206P332MR-G (LCSC C5446, basic) - 3.3V 200mA LDO, SOT-23-3. Pinout per Torex ETR0305: 1=VSS, 2=VOUT, 3=VIN.&lt;br&gt;
+SK6812MINI-HS (LCSC C2922787, economic PCBA OK) - 3.7x3.5mm addressable RGB LED. Pinout and land pattern per OPSCO SK6812MINI-HS-012 rev B/0: 1=GND, 2=DIN, 3=VDD, 4=DOUT; pads 1.5x1.0mm.</description>
 <packages>
-<package name="SOT95P280X145-5N">
-<description>&lt;b&gt;DBV0005A&lt;/b&gt;&lt;br&gt;
-</description>
-<smd name="1" x="-1.25" y="0.95" dx="1.2" dy="0.6" layer="1"/>
-<smd name="2" x="-1.25" y="0" dx="1.2" dy="0.6" layer="1"/>
-<smd name="3" x="-1.25" y="-0.95" dx="1.2" dy="0.6" layer="1"/>
-<smd name="4" x="1.25" y="-0.95" dx="1.2" dy="0.6" layer="1"/>
-<smd name="5" x="1.25" y="0.95" dx="1.2" dy="0.6" layer="1"/>
-<text x="0" y="0" size="1.27" layer="25" align="center">&gt;NAME</text>
-<text x="0" y="0" size="1.27" layer="27" align="center">&gt;VALUE</text>
-<wire x1="-2.1" y1="1.775" x2="2.1" y2="1.775" width="0.05" layer="51"/>
-<wire x1="2.1" y1="1.775" x2="2.1" y2="-1.775" width="0.05" layer="51"/>
-<wire x1="2.1" y1="-1.775" x2="-2.1" y2="-1.775" width="0.05" layer="51"/>
-<wire x1="-2.1" y1="-1.775" x2="-2.1" y2="1.775" width="0.05" layer="51"/>
-<wire x1="-0.8" y1="1.45" x2="0.8" y2="1.45" width="0.1" layer="51"/>
-<wire x1="0.8" y1="1.45" x2="0.8" y2="-1.45" width="0.1" layer="51"/>
-<wire x1="0.8" y1="-1.45" x2="-0.8" y2="-1.45" width="0.1" layer="51"/>
-<wire x1="-0.8" y1="-1.45" x2="-0.8" y2="1.45" width="0.1" layer="51"/>
-<wire x1="-0.8" y1="0.5" x2="0.15" y2="1.45" width="0.1" layer="51"/>
-<wire x1="-0.3" y1="1.45" x2="0.3" y2="1.45" width="0.2" layer="21"/>
-<wire x1="0.3" y1="1.45" x2="0.3" y2="-1.45" width="0.2" layer="21"/>
-<wire x1="0.3" y1="-1.45" x2="-0.3" y2="-1.45" width="0.2" layer="21"/>
-<wire x1="-0.3" y1="-1.45" x2="-0.3" y2="1.45" width="0.2" layer="21"/>
-<wire x1="-1.85" y1="1.5" x2="-0.65" y2="1.5" width="0.2" layer="21"/>
+<package name="SK6812MINI-HS">
+<description>&lt;b&gt;SK6812MINI-HS&lt;/b&gt; 3.7 x 3.5 x 1.95 mm, top view. Corner bevel = pin 1 (GND), bottom right.&lt;br&gt;
+Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommended pad size).</description>
+<smd name="1" x="1.65" y="-0.9" dx="1.5" dy="1" layer="1"/>
+<smd name="2" x="1.65" y="0.9" dx="1.5" dy="1" layer="1"/>
+<smd name="3" x="-1.65" y="0.9" dx="1.5" dy="1" layer="1"/>
+<smd name="4" x="-1.65" y="-0.9" dx="1.5" dy="1" layer="1"/>
+<wire x1="-1.85" y1="1.75" x2="1.85" y2="1.75" width="0.1" layer="51"/>
+<wire x1="1.85" y1="1.75" x2="1.85" y2="-1.25" width="0.1" layer="51"/>
+<wire x1="1.85" y1="-1.25" x2="1.35" y2="-1.75" width="0.1" layer="51"/>
+<wire x1="1.35" y1="-1.75" x2="-1.85" y2="-1.75" width="0.1" layer="51"/>
+<wire x1="-1.85" y1="-1.75" x2="-1.85" y2="1.75" width="0.1" layer="51"/>
+<circle x="0" y="0" radius="1.4" width="0.1" layer="51"/>
+<wire x1="-1.85" y1="1.85" x2="1.85" y2="1.85" width="0.15" layer="21"/>
+<wire x1="-1.85" y1="-1.85" x2="1.25" y2="-1.85" width="0.15" layer="21"/>
+<wire x1="1.25" y1="-1.85" x2="1.85" y2="-1.6" width="0.15" layer="21"/>
+<wire x1="-1.85" y1="0.2" x2="-1.85" y2="-0.2" width="0.15" layer="21"/>
+<wire x1="1.85" y1="0.2" x2="1.85" y2="-0.2" width="0.15" layer="21"/>
+<rectangle x1="-2.6" y1="-2.1" x2="2.6" y2="2.1" layer="39"/>
+<text x="-1.905" y="2.159" size="1.016" layer="25" font="vector" ratio="15">&gt;NAME</text>
+<text x="-1.905" y="-3.175" size="1.016" layer="27" font="vector" ratio="15">&gt;VALUE</text>
 </package>
 </packages>
 </library>
@@ -2167,8 +2135,12 @@ design rules under a new name.</description>
 </pass>
 </autorouter>
 <elements>
-<element name="R4" library="rcl" package="R0603" value="5k1 (1%)" x="-30.42" y="64.098125" smashed="yes" rot="R180"/>
-<element name="R3" library="rcl" package="R0603" value="5k1 (1%)" x="-30.42" y="65.601875" smashed="yes" rot="R180"/>
+<element name="R4" library="rcl" package="R0603" value="5k1 (1%)" x="-30.42" y="64.098125" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C23186" x="-30.42" y="64.098125" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
+<element name="R3" library="rcl" package="R0603" value="5k1 (1%)" x="-30.42" y="65.601875" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C23186" x="-30.42" y="65.601875" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
 <element name="J2" library="USB4125-GF-A" package="USB4125GFA" value="USB4125-GF-A" x="-28.811" y="73.0885" smashed="yes" rot="R270">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="-28.811" y="73.0885" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="DESCRIPTION" value="USB-C (USB TYPE-C) Receptacle Connector 24 (6+18 Dummy) Position Surface Mount, Right Angle; Through Hole" x="-28.811" y="73.0885" size="1.778" layer="27" rot="R270" display="off"/>
@@ -2176,12 +2148,21 @@ design rules under a new name.</description>
 <attribute name="MANUFACTURER_NAME" value="GCT (GLOBAL CONNECTOR TECHNOLOGY)" x="-28.811" y="73.0885" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="-28.811" y="73.0885" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="USB4125-GF-A" x="-28.811" y="73.0885" size="1.778" layer="27" rot="R270" display="off"/>
+<attribute name="LCSC" value="C3151650" x="-28.811" y="73.0885" size="1.778" layer="27" rot="R270" display="off"/>
 </element>
 <element name="IC1" library="RpiPico" package="PICO-PKG" value="RASPBERRY_PICOSMD-TH" x="18.1371875" y="52.466875" smashed="yes" rot="R270"/>
-<element name="D1" library="diode" package="DO214AC" value="SK110-DIO" x="37.417375" y="66.722625" smashed="yes" rot="R180"/>
-<element name="C10" library="rcl" package="C0603" value="100 nF" x="10.051875" y="76.938125" smashed="yes" rot="R90"/>
-<element name="R1" library="rcl" package="R0603" value="10k" x="27.305" y="67.945" smashed="yes" rot="R270"/>
-<element name="R2" library="rcl" package="R0603" value="10k" x="27.305" y="74.056875" smashed="yes" rot="R90"/>
+<element name="D1" library="diode" package="DO214AC" value="SS210" x="37.417375" y="66.722625" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C14996" x="37.417375" y="66.722625" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
+<element name="C10" library="rcl" package="C0603" value="100 nF" x="10.051875" y="76.938125" smashed="yes" rot="R90">
+<attribute name="LCSC" value="C14663" x="10.051875" y="76.938125" size="1.778" layer="27" rot="R90" display="off"/>
+</element>
+<element name="R1" library="rcl" package="R0603" value="10k" x="27.305" y="67.945" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25804" x="27.305" y="67.945" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R2" library="rcl" package="R0603" value="10k" x="27.305" y="74.056875" smashed="yes" rot="R90">
+<attribute name="LCSC" value="C25804" x="27.305" y="74.056875" size="1.778" layer="27" rot="R90" display="off"/>
+</element>
 <element name="J1" library="con-lstb" package="MA04-1" value="" x="32.0675" y="72.0725" smashed="yes" rot="R90">
 <attribute name="OC_NEWARK" value="unknown" x="41.5925" y="67.945" size="1.778" layer="27" rot="R90" display="off"/>
 <attribute name="MPN" value="" x="41.5925" y="67.945" size="1.778" layer="27" rot="R90" display="off"/>
@@ -2189,24 +2170,36 @@ design rules under a new name.</description>
 <attribute name="OC_FARNELL" value="unknown" x="41.5925" y="67.945" size="1.778" layer="27" rot="R90" display="off"/>
 <attribute name="VALUE" x="30.4165" y="72.7075" size="1.27" layer="27" ratio="10" rot="R90"/>
 </element>
-<element name="C1" library="rcl" package="C0603" value="100 nF" x="20.0025" y="67.6275" smashed="yes" rot="R180"/>
-<element name="C5" library="rcl" package="C0603" value="100 nF" x="13.103125" y="29.669375" smashed="yes" rot="R270"/>
-<element name="C6" library="rcl" package="C0603" value="1 uF" x="-6.321875" y="68.554375" smashed="yes"/>
-<element name="C8" library="rcl" package="C0603" value="1 uF" x="-6.425625" y="78.17375" smashed="yes"/>
+<element name="C1" library="rcl" package="C0603" value="100 nF" x="20.0025" y="67.6275" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C14663" x="20.0025" y="67.6275" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
+<element name="C5" library="rcl" package="C0603" value="100 nF" x="13.103125" y="29.669375" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C14663" x="13.103125" y="29.669375" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="C6" library="rcl" package="C0603" value="1 uF" x="-6.321875" y="68.554375" smashed="yes">
+<attribute name="LCSC" value="C15849" x="-6.321875" y="68.554375" size="1.778" layer="27" display="off"/>
+</element>
+<element name="C8" library="rcl" package="C0603" value="1 uF" x="-6.425625" y="78.17375" smashed="yes">
+<attribute name="LCSC" value="C15849" x="-6.425625" y="78.17375" size="1.778" layer="27" display="off"/>
+</element>
 <element name="C101" library="rcl" package="C0603" value="1 uF" x="-6.31" y="69.96875" smashed="yes">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C15849" x="-6.31" y="69.96875" size="1.778" layer="27" display="off"/>
 </element>
 <element name="J101" library="con_subd19" package="M19" value="M19" x="21.4175" y="19.23375" smashed="yes" rot="MR0">
 <variant name="SCSI" populate="no"/>
 </element>
 <element name="R104" library="rcl" package="R0402" value="10k" x="27.305" y="24.28875" smashed="yes" rot="R90">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C25744" x="27.305" y="24.28875" size="1.778" layer="27" rot="R90" display="off"/>
 </element>
 <element name="R103" library="rcl" package="R0402" value="10k" x="20.16125" y="24.28875" smashed="yes" rot="R90">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C25744" x="20.16125" y="24.28875" size="1.778" layer="27" rot="R90" display="off"/>
 </element>
 <element name="R102" library="rcl" package="R0402" value="10k" x="13.49375" y="24.28875" smashed="yes" rot="R90">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C25744" x="13.49375" y="24.28875" size="1.778" layer="27" rot="R90" display="off"/>
 </element>
 <element name="IC101" library="74LVC245AT20-13" package="SOP65P640X120-20N" value="74LVC245AT20-13" x="18.135" y="33.44" smashed="yes" rot="R90">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="66.0775" y="4.865" size="1.778" layer="27" rot="R90" display="off"/>
@@ -2216,16 +2209,11 @@ design rules under a new name.</description>
 <attribute name="MANUFACTURER_PART_NUMBER" value="74LVC245AT20-13" x="66.0775" y="4.865" size="1.778" layer="27" rot="R90" display="off"/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="66.0775" y="4.865" size="1.778" layer="27" rot="R90" display="off"/>
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C7494910" x="18.135" y="33.44" size="1.778" layer="27" rot="R90" display="off"/>
 </element>
-<element name="LED2" library="WS2812C-2020" package="WS2812C2020" value="WS2812C-2020" x="6.396875" y="76.938125" smashed="yes">
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="6.396875" y="76.938125" size="1.778" layer="27" display="off"/>
-<attribute name="DESCRIPTION" value="Intelligent control LED integrated light source" x="6.396875" y="76.938125" size="1.778" layer="27" display="off"/>
-<attribute name="HEIGHT" value="0.84mm" x="6.396875" y="76.938125" size="1.778" layer="27" display="off"/>
-<attribute name="MANUFACTURER_NAME" value="Worldsemi" x="6.396875" y="76.938125" size="1.778" layer="27" display="off"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="6.396875" y="76.938125" size="1.778" layer="27" display="off"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="WS2812C-2020" x="6.396875" y="76.938125" size="1.778" layer="27" display="off"/>
+<element name="C9" library="rcl" package="C0603" value="100 nF" x="3.068125" y="70.2225" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C14663" x="3.068125" y="70.2225" size="1.778" layer="27" rot="R180" display="off"/>
 </element>
-<element name="C9" library="rcl" package="C0603" value="100 nF" x="3.068125" y="70.2225" smashed="yes" rot="R180"/>
 <element name="IC5" library="74LVC245AT20-13" package="SOP65P640X120-20N" value="74LVC245AT20-13" x="20.0025" y="72.0725" smashed="yes" rot="R180">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="24.13" y="72.0725" size="1.778" layer="27" rot="R180" display="off"/>
 <attribute name="DESCRIPTION" value="Bus Transceivers Octal Buffer Trans 3-State Outputs" x="24.13" y="72.0725" size="1.778" layer="27" rot="R180" display="off"/>
@@ -2233,17 +2221,26 @@ design rules under a new name.</description>
 <attribute name="MANUFACTURER_NAME" value="Diodes Incorporated" x="24.13" y="72.0725" size="1.778" layer="27" rot="R180" display="off"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="74LVC245AT20-13" x="24.13" y="72.0725" size="1.778" layer="27" rot="R180" display="off"/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="24.13" y="72.0725" size="1.778" layer="27" rot="R180" display="off"/>
+<attribute name="LCSC" value="C7494910" x="20.0025" y="72.0725" size="1.778" layer="27" rot="R180" display="off"/>
 </element>
 <element name="R125" library="rcl" package="R0603" value="100k" x="20.3425" y="38.705625" smashed="yes" rot="R180">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C25803" x="20.3425" y="38.705625" size="1.778" layer="27" rot="R180" display="off"/>
 </element>
 <element name="R150" library="rcl" package="R0603" value="220R" x="10.50875" y="69.773125" smashed="yes" rot="R270">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C22962" x="10.50875" y="69.773125" size="1.778" layer="27" rot="R270" display="off"/>
 </element>
 <element name="SW1" library="ce_fdd_v40" package="SMRS-1" value="SMSR-1" x="-14.05625" y="63.908125" smashed="yes" rot="R90"/>
-<element name="R6" library="rcl" package="R0603" value="10k" x="6.6675" y="66.119375" smashed="yes" rot="R270"/>
-<element name="R7" library="rcl" package="R0603" value="10k" x="4.1275" y="66.119375" smashed="yes" rot="R270"/>
-<element name="R8" library="rcl" package="R0603" value="10k" x="1.5875" y="66.119375" smashed="yes" rot="R270"/>
+<element name="R6" library="rcl" package="R0603" value="10k" x="6.6675" y="66.119375" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25804" x="6.6675" y="66.119375" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R7" library="rcl" package="R0603" value="10k" x="4.1275" y="66.119375" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25804" x="4.1275" y="66.119375" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R8" library="rcl" package="R0603" value="10k" x="1.5875" y="66.119375" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25804" x="1.5875" y="66.119375" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
 <element name="IC6" library="74AHCT1G08GW_125" package="SOT65P212X110-5N" value="74AHCT1G08GW,125" x="6.2975" y="73.14" smashed="yes" rot="R180">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="6.2975" y="73.14" size="1.778" layer="27" rot="R180" display="off"/>
 <attribute name="DESCRIPTION" value="74AHC(T)1G08 - 2-input AND gate@en-us" x="6.2975" y="73.14" size="1.778" layer="27" rot="R180" display="off"/>
@@ -2251,6 +2248,7 @@ design rules under a new name.</description>
 <attribute name="MANUFACTURER_NAME" value="Nexperia" x="6.2975" y="73.14" size="1.778" layer="27" rot="R180" display="off"/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="6.2975" y="73.14" size="1.778" layer="27" rot="R180" display="off"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="74AHCT1G08GW,125" x="6.2975" y="73.14" size="1.778" layer="27" rot="R180" display="off"/>
+<attribute name="LCSC" value="C53114383" x="6.2975" y="73.14" size="1.778" layer="27" rot="R180" display="off"/>
 </element>
 <element name="D101" library="BAT54WSTR" package="SOD2613X100N" value="BAT54WSTR" x="8.41375" y="28.380625" smashed="yes" rot="R270">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="8.41375" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
@@ -2260,6 +2258,7 @@ design rules under a new name.</description>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="8.41375" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="BAT54WSTR" x="8.41375" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C7502694" x="8.41375" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
 </element>
 <element name="D102" library="BAT54WSTR" package="SOD2613X100N" value="BAT54WSTR" x="10.795" y="28.380625" smashed="yes" rot="R270">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="10.795" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
@@ -2269,9 +2268,11 @@ design rules under a new name.</description>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="10.795" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="BAT54WSTR" x="10.795" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C7502694" x="10.795" y="28.380625" size="1.778" layer="27" rot="R270" display="off"/>
 </element>
 <element name="R151" library="rcl" package="R0603" value="10k" x="8.766875" y="69.773125" smashed="yes" rot="R270">
 <variant name="SCSI" populate="no"/>
+<attribute name="LCSC" value="C25804" x="8.766875" y="69.773125" size="1.778" layer="27" rot="R270" display="off"/>
 </element>
 <element name="IC3" library="74LVC245AT20-13" package="SOP65P640X120-20N" value="74LVC245AT20-13" x="32.5" y="33.5" smashed="yes" rot="R270">
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="32.5" y="37.75" size="1.778" layer="27" rot="R270" display="off"/>
@@ -2280,36 +2281,77 @@ design rules under a new name.</description>
 <attribute name="MANUFACTURER_NAME" value="Diodes Incorporated" x="32.5" y="37.75" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="74LVC245AT20-13" x="32.5" y="37.75" size="1.778" layer="27" rot="R270" display="off"/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="32.5" y="37.75" size="1.778" layer="27" rot="R270" display="off"/>
+<attribute name="LCSC" value="C7494910" x="32.5" y="33.5" size="1.778" layer="27" rot="R270" display="off"/>
 </element>
-<element name="C3" library="rcl" package="C0603" value="100 nF" x="37.75" y="33.5" smashed="yes" rot="R90"/>
-<element name="IC2" library="TLV73333PDBVR" package="SOT95P280X145-5N" value="TLV73333PDBVR" x="-10.5" y="73.75" smashed="yes" rot="R180">
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" x="-10.5" y="73.75" size="1.778" layer="27" rot="R180" display="off"/>
-<attribute name="DESCRIPTION" value="Capacitor-free 300-mA low-dropout (LDO) regulator with foldback current limit for portable devices" x="-10.5" y="73.75" size="1.778" layer="27" rot="R180" display="off"/>
-<attribute name="HEIGHT" value="1.45mm" x="-10.5" y="73.75" size="1.778" layer="27" rot="R180" display="off"/>
-<attribute name="MANUFACTURER_NAME" value="Texas Instruments" x="-10.5" y="73.75" size="1.778" layer="27" rot="R180" display="off"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" x="-10.5" y="73.75" size="1.778" layer="27" rot="R180" display="off"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="TLV73333PDBVR" x="-10.5" y="73.75" size="1.778" layer="27" rot="R180" display="off"/>
+<element name="C3" library="rcl" package="C0603" value="100 nF" x="37.75" y="33.5" smashed="yes" rot="R90">
+<attribute name="LCSC" value="C14663" x="37.75" y="33.5" size="1.778" layer="27" rot="R90" display="off"/>
 </element>
 <element name="U$1" library="con_subd19" package="M19_EDGE" value="M19EDGE" x="21.75" y="13.2625" rot="MR0"/>
-<element name="R5" library="rcl" package="R0402" value="47R" x="34.13125" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R9" library="rcl" package="R0402" value="47R" x="31.4325" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R10" library="rcl" package="R0402" value="47R" x="30.00375" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R11" library="rcl" package="R0402" value="47R" x="28.73375" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R12" library="rcl" package="R0402" value="47R" x="25.87625" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R13" library="rcl" package="R0402" value="47R" x="24.4475" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R14" library="rcl" package="R0402" value="47R" x="23.01875" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R15" library="rcl" package="R0402" value="47R" x="21.43125" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R16" library="rcl" package="R0402" value="47R" x="18.7325" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R17" library="rcl" package="R0402" value="47R" x="17.30375" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R18" library="rcl" package="R0402" value="47R" x="14.9225" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R19" library="rcl" package="R0402" value="47R" x="12.065" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R20" library="rcl" package="R0402" value="47R" x="10.63625" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R21" library="rcl" package="R0402" value="47R" x="9.2075" y="24.28875" smashed="yes" rot="R270"/>
-<element name="R22" library="rcl" package="R0402" value="47R" x="29.21" y="68.818125" smashed="yes"/>
-<element name="R23" library="rcl" package="R0402" value="47R" x="29.21" y="70.723125" smashed="yes"/>
-<element name="R24" library="rcl" package="R0402" value="47R" x="29.130625" y="73.263125" smashed="yes"/>
-<element name="C2" library="rcl" package="C0805" value="10 uF" x="-9.8425" y="70.00875" smashed="yes" rot="R180"/>
-<element name="C4" library="rcl" package="C0805" value="10 uF" x="-10.16" y="77.47" smashed="yes" rot="R180"/>
+<element name="R5" library="rcl" package="R0402" value="47R" x="34.13125" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="34.13125" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R9" library="rcl" package="R0402" value="47R" x="31.4325" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="31.4325" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R10" library="rcl" package="R0402" value="47R" x="30.00375" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="30.00375" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R11" library="rcl" package="R0402" value="47R" x="28.73375" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="28.73375" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R12" library="rcl" package="R0402" value="47R" x="25.87625" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="25.87625" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R13" library="rcl" package="R0402" value="47R" x="24.4475" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="24.4475" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R14" library="rcl" package="R0402" value="47R" x="23.01875" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="23.01875" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R15" library="rcl" package="R0402" value="47R" x="21.43125" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="21.43125" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R16" library="rcl" package="R0402" value="47R" x="18.7325" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="18.7325" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R17" library="rcl" package="R0402" value="47R" x="17.30375" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="17.30375" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R18" library="rcl" package="R0402" value="47R" x="14.9225" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="14.9225" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R19" library="rcl" package="R0402" value="47R" x="12.065" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="12.065" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R20" library="rcl" package="R0402" value="47R" x="10.63625" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="10.63625" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R21" library="rcl" package="R0402" value="47R" x="9.2075" y="24.28875" smashed="yes" rot="R270">
+<attribute name="LCSC" value="C25118" x="9.2075" y="24.28875" size="1.778" layer="27" rot="R270" display="off"/>
+</element>
+<element name="R22" library="rcl" package="R0402" value="47R" x="29.21" y="68.818125" smashed="yes">
+<attribute name="LCSC" value="C25118" x="29.21" y="68.818125" size="1.778" layer="27" display="off"/>
+</element>
+<element name="R23" library="rcl" package="R0402" value="47R" x="29.21" y="70.723125" smashed="yes">
+<attribute name="LCSC" value="C25118" x="29.21" y="70.723125" size="1.778" layer="27" display="off"/>
+</element>
+<element name="R24" library="rcl" package="R0402" value="47R" x="29.130625" y="73.263125" smashed="yes">
+<attribute name="LCSC" value="C25118" x="29.130625" y="73.263125" size="1.778" layer="27" display="off"/>
+</element>
+<element name="C2" library="rcl" package="C0805" value="10 uF" x="-9.8425" y="70.00875" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C15850" x="-9.8425" y="70.00875" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
+<element name="C4" library="rcl" package="C0805" value="10 uF" x="-10.16" y="77.47" smashed="yes" rot="R180">
+<attribute name="LCSC" value="C15850" x="-10.16" y="77.47" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
+<element name="C7" library="rcl" package="C0805" value="10 uF" x="39.52875" y="34.6075" rot="R90">
+<attribute name="LCSC" value="C15850" x="39.52875" y="34.6075" size="1.778" layer="27" rot="R90" display="off"/>
+</element>
+<element name="LED1" library="ce_jlc_parts" package="SK6812MINI-HS" value="SK6812MINI-HS" x="6.35" y="76.99375" rot="R180">
+<attribute name="LCSC" value="C2922787" x="6.35" y="76.99375" size="1.778" layer="27" rot="R180" display="off"/>
+<attribute name="MANUFACTURER_NAME" value="OPSCO" x="6.35" y="76.99375" size="1.778" layer="27" rot="R180" display="off"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="SK6812MINI-HS" x="6.35" y="76.99375" size="1.778" layer="27" rot="R180" display="off"/>
+</element>
 </elements>
 <signals>
 <signal name="VCC">
@@ -2332,19 +2374,15 @@ design rules under a new name.</description>
 <contactref element="R6" pad="1"/>
 <contactref element="R8" pad="1"/>
 <contactref element="R7" pad="1"/>
-<wire x1="6.6675" y1="66.969375" x2="4.1275" y2="66.969375" width="0.3048" layer="1"/>
-<wire x1="4.1275" y1="66.969375" x2="1.5875" y2="66.969375" width="0.3048" layer="1"/>
-<wire x1="1.5875" y1="66.969375" x2="-6.940625" y2="66.969375" width="0.3048" layer="1"/>
+<wire x1="6.6675" y1="66.969375" x2="4.1275" y2="66.969375" width="0.6096" layer="1"/>
+<wire x1="4.1275" y1="66.969375" x2="1.5875" y2="66.969375" width="0.6096" layer="1"/>
+<wire x1="1.5875" y1="66.969375" x2="-6.940625" y2="66.969375" width="0.6096" layer="1"/>
 <contactref element="IC3" pad="20"/>
 <contactref element="C3" pad="1"/>
-<contactref element="IC2" pad="5"/>
-<wire x1="-11.75" y1="72.8" x2="-11.55" y2="72.8" width="0.4064" layer="1"/>
-<wire x1="-11.55" y1="72.8" x2="-10.5" y2="71.75" width="0.4064" layer="1"/>
-<wire x1="-10.5" y1="71.75" x2="-9.5" y2="71.75" width="0.4064" layer="1"/>
-<wire x1="-7.16" y1="69.96875" x2="-7.16" y2="68.56625" width="0.4064" layer="1"/>
+<wire x1="-7.16" y1="69.96875" x2="-7.16" y2="68.56625" width="0.6096" layer="1"/>
 <wire x1="-7.16" y1="68.56625" x2="-7.171875" y2="68.554375" width="0.4064" layer="1"/>
-<wire x1="-6.940625" y1="66.969375" x2="-7.171875" y2="67.200625" width="0.3048" layer="1"/>
-<wire x1="-7.171875" y1="67.200625" x2="-7.171875" y2="68.554375" width="0.3048" layer="1"/>
+<wire x1="-6.940625" y1="66.969375" x2="-7.171875" y2="67.200625" width="0.6096" layer="1"/>
+<wire x1="-7.171875" y1="67.200625" x2="-7.171875" y2="68.554375" width="0.6096" layer="1"/>
 <via x="13.414375" y="22.621875" extent="1-16" drill="0.5"/>
 <wire x1="13.414375" y1="22.621875" x2="13.0247625" y2="23.0260125" width="0.254" layer="16"/>
 <wire x1="13.0247625" y1="23.0260125" x2="13.096875" y2="23.415625" width="0.254" layer="16"/>
@@ -2357,16 +2395,16 @@ design rules under a new name.</description>
 <wire x1="7.694375" y1="31.75" x2="7.5" y2="31.626875" width="0.254" layer="1"/>
 <wire x1="7.5" y1="31.626875" x2="7.5" y2="31.5" width="0.254" layer="1"/>
 <via x="7.5" y="31.5" extent="1-16" drill="0.5"/>
-<wire x1="10.75" y1="34.75" x2="13.5" y2="34.75" width="0.254" layer="16"/>
+<wire x1="10.75" y1="34.75" x2="13.5" y2="34.75" width="0.6096" layer="16"/>
 <via x="14" y="35.25" extent="1-16" drill="0.5"/>
 <wire x1="14" y1="35.25" x2="14.75" y2="35.25" width="0.254" layer="1"/>
 <wire x1="14.75" y1="35.25" x2="15.25" y2="35.75" width="0.254" layer="1"/>
 <wire x1="15.25" y1="35.75" x2="15.25" y2="36.338" width="0.254" layer="1"/>
 <wire x1="15.25" y1="36.338" x2="15.21" y2="36.378" width="0.254" layer="1"/>
-<wire x1="10.75" y1="34.75" x2="7.5" y2="31.5" width="0.254" layer="16"/>
+<wire x1="10.75" y1="34.75" x2="7.5" y2="31.5" width="0.6096" layer="16"/>
 <wire x1="13.103125" y1="31.75" x2="14.5" y2="31.75" width="0.254" layer="1"/>
-<wire x1="37.75" y1="32.65" x2="36.65" y2="32.65" width="0.254" layer="1"/>
-<wire x1="36.65" y1="32.65" x2="35.5" y2="31.5" width="0.254" layer="1"/>
+<wire x1="37.75" y1="32.65" x2="36.65" y2="32.65" width="0.6096" layer="1"/>
+<wire x1="36.65" y1="32.65" x2="35.5" y2="31.5" width="0.6096" layer="1"/>
 <wire x1="35.5" y1="31.5" x2="35.5" y2="30.637" width="0.254" layer="1"/>
 <wire x1="35.5" y1="30.637" x2="35.425" y2="30.562" width="0.254" layer="1"/>
 <wire x1="13.0247625" y1="23.0260125" x2="13.0247625" y2="28.2252375" width="0.254" layer="16"/>
@@ -2374,11 +2412,12 @@ design rules under a new name.</description>
 <wire x1="12" y1="29.25" x2="8.5" y2="29.25" width="0.254" layer="16"/>
 <wire x1="8.5" y1="29.25" x2="7.5" y2="30.25" width="0.254" layer="16"/>
 <wire x1="7.5" y1="30.25" x2="7.5" y2="31.5" width="0.254" layer="16"/>
-<wire x1="13.5" y1="34.75" x2="14" y2="35.25" width="0.254" layer="16"/>
-<wire x1="14" y1="35.25" x2="23" y2="35.25" width="0.254" layer="16"/>
-<wire x1="23" y1="35.25" x2="35.920625" y2="35.25" width="0.254" layer="16"/>
-<wire x1="35.920625" y1="35.25" x2="36.670625" y2="34.5" width="0.254" layer="16"/>
-<wire x1="36.670625" y1="34.5" x2="36.670625" y2="32.694375" width="0.254" layer="16"/>
+<wire x1="13.5" y1="34.75" x2="14" y2="35.25" width="0.6096" layer="16"/>
+<wire x1="14" y1="35.25" x2="23" y2="35.25" width="0.6096" layer="16"/>
+<wire x1="23" y1="35.25" x2="32.118953125" y2="35.25" width="0.6096" layer="16"/>
+<wire x1="32.118953125" y1="35.25" x2="35.920625" y2="35.25" width="0.6096" layer="16"/>
+<wire x1="35.920625" y1="35.25" x2="36.670625" y2="34.5" width="0.6096" layer="16"/>
+<wire x1="36.670625" y1="34.5" x2="36.670625" y2="32.694375" width="0.6096" layer="16"/>
 <via x="36.670625" y="32.694375" extent="1-16" drill="0.5"/>
 <wire x1="36.670625" y1="32.694375" x2="36.75" y2="32.670625" width="0.254" layer="1"/>
 <wire x1="36.75" y1="32.670625" x2="36.65" y2="32.65" width="0.254" layer="1"/>
@@ -2386,13 +2425,13 @@ design rules under a new name.</description>
 <wire x1="22.544375" y1="38.705625" x2="23" y2="38.25" width="0.254" layer="1"/>
 <wire x1="23" y1="38.25" x2="23" y2="35.25" width="0.254" layer="1"/>
 <via x="23" y="35.25" extent="1-16" drill="0.5"/>
-<wire x1="-7.171875" y1="67.200625" x2="-10.5" y2="63.8725" width="0.3048" layer="1"/>
-<wire x1="-10.5" y1="63.8725" x2="-10.5" y2="48.25" width="0.3048" layer="1"/>
-<wire x1="-10.5" y1="48.25" x2="-10.25" y2="48" width="0.3048" layer="1"/>
-<wire x1="-10.25" y1="48" x2="-2.25" y2="48" width="0.3048" layer="1"/>
+<wire x1="-7.171875" y1="67.200625" x2="-10.5" y2="63.8725" width="0.6096" layer="1"/>
+<wire x1="-10.5" y1="63.8725" x2="-10.5" y2="48.25" width="0.6096" layer="1"/>
+<wire x1="-10.5" y1="48.25" x2="-10.25" y2="48" width="0.6096" layer="1"/>
+<wire x1="-10.25" y1="48" x2="-2.25" y2="48" width="0.6096" layer="1"/>
 <via x="-2.25" y="48" extent="1-16" drill="0.5"/>
-<wire x1="-2.25" y1="48" x2="10.25" y2="48" width="0.3048" layer="16"/>
-<wire x1="10.25" y1="48" x2="10.556875" y2="47.693125" width="0.3048" layer="16"/>
+<wire x1="-2.25" y1="48" x2="10.25" y2="48" width="0.6096" layer="16"/>
+<wire x1="10.25" y1="48" x2="10.556875" y2="47.693125" width="0.6096" layer="16"/>
 <wire x1="10.556875" y1="47.693125" x2="10.556875" y2="34.943125" width="0.3048" layer="16"/>
 <wire x1="10.556875" y1="34.943125" x2="10.75" y2="34.75" width="0.3048" layer="16"/>
 <wire x1="2.63125" y1="78.25" x2="24.75" y2="78.25" width="0.4064" layer="16"/>
@@ -2405,11 +2444,11 @@ design rules under a new name.</description>
 <wire x1="25" y1="68" x2="23.8525" y2="69.1475" width="0.4064" layer="1"/>
 <wire x1="23.8525" y1="69.1475" x2="22.9405" y2="69.1475" width="0.4064" layer="1"/>
 <wire x1="-7.16" y1="69.96875" x2="-7.166875" y2="69.975625" width="0.4064" layer="1"/>
-<wire x1="-7.166875" y1="69.975625" x2="-7.166875" y2="71.083125" width="0.4064" layer="1"/>
-<wire x1="-7.166875" y1="71.083125" x2="-6.75" y2="71.5" width="0.4064" layer="1"/>
-<wire x1="-6.75" y1="71.5" x2="2.25" y2="71.5" width="0.4064" layer="1"/>
-<wire x1="2.25" y1="71.5" x2="2.5" y2="71.75" width="0.4064" layer="1"/>
-<wire x1="2.5" y1="71.75" x2="2.5" y2="77.25" width="0.4064" layer="1"/>
+<wire x1="-7.166875" y1="69.975625" x2="-7.166875" y2="71.083125" width="0.6096" layer="1"/>
+<wire x1="-7.166875" y1="71.083125" x2="-6.75" y2="71.5" width="0.6096" layer="1"/>
+<wire x1="-6.75" y1="71.5" x2="2.25" y2="71.5" width="0.6096" layer="1"/>
+<wire x1="2.25" y1="71.5" x2="2.5" y2="71.75" width="0.6096" layer="1"/>
+<wire x1="2.5" y1="71.75" x2="2.5" y2="77.25" width="0.6096" layer="1"/>
 <wire x1="2.5" y1="77.25" x2="2.40875" y2="77.420625" width="0.4064" layer="1"/>
 <wire x1="2.40875" y1="77.420625" x2="2.40875" y2="77.28375" width="0.4064" layer="1"/>
 <wire x1="2.40875" y1="77.28375" x2="2.38125" y2="77.62875" width="0.4064" layer="1"/>
@@ -2423,9 +2462,15 @@ design rules under a new name.</description>
 <wire x1="20.16125" y1="22.70125" x2="20.16125" y2="23.63875" width="0.254" layer="1"/>
 <contactref element="C2" pad="1"/>
 <wire x1="-7.166875" y1="69.975625" x2="-7.2" y2="70.00875" width="0.3048" layer="1"/>
-<wire x1="-7.2" y1="70.00875" x2="-8.8925" y2="70.00875" width="0.3048" layer="1"/>
-<wire x1="-9.5" y1="71.75" x2="-8.8925" y2="71.1425" width="0.4064" layer="1"/>
-<wire x1="-8.8925" y1="71.1425" x2="-8.8925" y2="70.00875" width="0.4064" layer="1"/>
+<wire x1="-7.2" y1="70.00875" x2="-8.8925" y2="70.00875" width="0.6096" layer="1"/>
+<contactref element="IC1" pad="36"/>
+<contactref element="IC1" pad="P$36"/>
+<contactref element="C7" pad="1"/>
+<wire x1="37.75" y1="32.65" x2="38.52125" y2="32.65" width="0.6096" layer="1"/>
+<wire x1="38.52125" y1="32.65" x2="39.52875" y2="33.6575" width="0.6096" layer="1"/>
+<wire x1="32.1071875" y1="43.576875" x2="32.1071875" y2="42.466875" width="0.254" layer="1"/>
+<wire x1="32.118953125" y1="35.25" x2="32.118953125" y2="43.565109375" width="0.6096" layer="16"/>
+<wire x1="32.118953125" y1="43.565109375" x2="32.1071875" y2="43.576875" width="0.254" layer="16"/>
 </signal>
 <signal name="GND">
 <contactref element="R4" pad="2"/>
@@ -2488,7 +2533,6 @@ design rules under a new name.</description>
 <contactref element="IC101" pad="9"/>
 <contactref element="IC101" pad="8"/>
 <contactref element="IC101" pad="19"/>
-<contactref element="LED2" pad="2"/>
 <contactref element="C9" pad="2"/>
 <contactref element="IC5" pad="19"/>
 <contactref element="IC5" pad="5"/>
@@ -2526,7 +2570,6 @@ design rules under a new name.</description>
 <contactref element="IC3" pad="10"/>
 <contactref element="IC3" pad="19"/>
 <contactref element="C3" pad="2"/>
-<contactref element="IC2" pad="2"/>
 <polygon width="0.4064" layer="1" isolate="0.4064">
 <vertex x="-32.5" y="79.5"/>
 <vertex x="44.25" y="79.5"/>
@@ -2618,6 +2661,13 @@ design rules under a new name.</description>
 <via x="16.12375" y="25.785" extent="1-16" drill="0.5" diameter="1.016"/>
 <contactref element="C2" pad="2"/>
 <contactref element="C4" pad="2"/>
+<contactref element="C7" pad="2"/>
+<via x="35.00375" y="33.425625" extent="1-16" drill="0.5" diameter="1.016"/>
+<wire x1="9.94625" y1="77.89375" x2="10.051875" y2="77.788125" width="0.3048" layer="1"/>
+<contactref element="LED1" pad="1"/>
+<contactref element="LED1" pad="1"/>
+<wire x1="4.7" y1="77.89375" x2="6.45625" y2="77.89375" width="0.3048" layer="1"/>
+<wire x1="6.45625" y1="77.89375" x2="6.50875" y2="77.94625" width="0.3048" layer="1"/>
 </signal>
 <signal name="5V">
 <contactref element="D1" pad="A"/>
@@ -2633,7 +2683,6 @@ design rules under a new name.</description>
 <wire x1="27.317359375" y1="75.258615625" x2="27.305" y2="74.906875" width="0.3048" layer="1"/>
 <contactref element="C8" pad="1"/>
 <contactref element="C10" pad="1"/>
-<contactref element="LED2" pad="4"/>
 <contactref element="C9" pad="1"/>
 <contactref element="SW1" pad="P$2"/>
 <wire x1="6.35" y1="66.754375" x2="8.9775" y2="66.754375" width="0.6096" layer="16"/>
@@ -2650,8 +2699,6 @@ design rules under a new name.</description>
 <wire x1="28.8925" y1="67.15125" x2="28.8925" y2="65.0875" width="0.3048" layer="1"/>
 <wire x1="4.095625" y1="64.5" x2="6.35" y2="66.754375" width="0.6096" layer="16"/>
 <contactref element="R151" pad="2"/>
-<contactref element="IC2" pad="1"/>
-<contactref element="IC2" pad="3"/>
 <wire x1="-18.75625" y1="70.908125" x2="-16" y2="70.908125" width="0.4064" layer="16"/>
 <wire x1="-16" y1="70.908125" x2="-16" y2="72" width="0.4064" layer="16"/>
 <wire x1="-16" y1="72" x2="-15" y2="72" width="0.6096" layer="16"/>
@@ -2659,17 +2706,9 @@ design rules under a new name.</description>
 <wire x1="-9.04875" y1="72" x2="-8.25" y2="72" width="0.6096" layer="16"/>
 <wire x1="-8.25" y1="72" x2="-7.5" y2="72.75" width="0.6096" layer="16"/>
 <via x="-7.5" y="72.75" extent="1-16" drill="0.5"/>
-<wire x1="-7.5" y1="72.75" x2="-9.25" y2="72.75" width="0.4064" layer="1"/>
-<wire x1="-9.25" y1="72.75" x2="-9.25" y2="72.8" width="0.4064" layer="1"/>
-<wire x1="-7.5" y1="77.949375" x2="-7.5" y2="74.7" width="0.4064" layer="1"/>
-<wire x1="-7.5" y1="74.7" x2="-7.5" y2="72.75" width="0.4064" layer="1"/>
-<wire x1="-9.25" y1="74.7" x2="-7.5" y2="74.7" width="0.4064" layer="1"/>
+<wire x1="-7.5" y1="77.949375" x2="-7.5" y2="72.75" width="0.4064" layer="1"/>
 <wire x1="-8.3384375" y1="65.3215625" x2="-8.3384375" y2="71.9603125" width="0.6096" layer="16"/>
 <wire x1="-8.3384375" y1="71.9603125" x2="-9.04875" y2="72" width="0.6096" layer="16"/>
-<wire x1="5.481875" y1="76.388125" x2="4.388125" y2="76.388125" width="0.3048" layer="1"/>
-<wire x1="4.388125" y1="76.388125" x2="4.25" y2="76.25" width="0.3048" layer="1"/>
-<via x="4.25" y="76.25" extent="1-16" drill="0.5"/>
-<wire x1="4.25" y1="76.25" x2="4.25" y2="75.25" width="0.3048" layer="16"/>
 <wire x1="4.25" y1="75.25" x2="4.25" y2="72.75" width="0.3048" layer="16"/>
 <wire x1="4.25" y1="72.75" x2="4" y2="72.5" width="0.3048" layer="16"/>
 <via x="4" y="72.5" extent="1-16" drill="0.5"/>
@@ -2696,6 +2735,9 @@ design rules under a new name.</description>
 <wire x1="-9.21" y1="77.47" x2="-8.50625" y2="78.17375" width="0.4064" layer="1"/>
 <wire x1="-8.50625" y1="78.17375" x2="-7.275625" y2="78.17375" width="0.4064" layer="1"/>
 <wire x1="-7.5" y1="77.949375" x2="-7.275625" y2="78.17375" width="0.4064" layer="1"/>
+<contactref element="LED1" pad="3"/>
+<wire x1="10.051875" y1="76.088125" x2="8.005625" y2="76.088125" width="0.3048" layer="1"/>
+<wire x1="8.005625" y1="76.088125" x2="8" y2="76.09375" width="0.3048" layer="1"/>
 </signal>
 <signal name="D1">
 <contactref element="IC3" pad="17"/>
@@ -2828,11 +2870,11 @@ design rules under a new name.</description>
 <wire x1="35.8775" y1="44.618125" x2="35.8775" y2="40.243125" width="0.254" layer="16"/>
 <wire x1="35.8775" y1="40.243125" x2="35.639375" y2="40.005" width="0.254" layer="16"/>
 <wire x1="35.639375" y1="40.005" x2="35.663125" y2="40.005" width="0.254" layer="16"/>
-<via x="32.940625" y="39.52875" extent="1-16" drill="0.5"/>
-<wire x1="32.940625" y1="39.52875" x2="32.825" y2="39.413125" width="0.254" layer="1"/>
-<wire x1="32.825" y1="39.413125" x2="32.825" y2="36.438" width="0.254" layer="1"/>
+<via x="33.3375" y="39.52875" extent="1-16" drill="0.5"/>
+<wire x1="33.3375" y1="39.52875" x2="32.825" y2="39.095625" width="0.254" layer="1"/>
+<wire x1="32.825" y1="39.095625" x2="32.825" y2="36.438" width="0.254" layer="1"/>
 <wire x1="35.663125" y1="40.005" x2="35.186875" y2="39.52875" width="0.254" layer="16"/>
-<wire x1="35.186875" y1="39.52875" x2="32.940625" y2="39.52875" width="0.254" layer="16"/>
+<wire x1="35.186875" y1="39.52875" x2="33.3375" y2="39.52875" width="0.254" layer="16"/>
 </signal>
 <signal name="C4">
 <contactref element="IC1" pad="P$6"/>
@@ -3196,11 +3238,6 @@ design rules under a new name.</description>
 <wire x1="-4.25" y1="67.75" x2="-6.0325" y2="65.9675" width="0.3048" layer="16"/>
 <wire x1="-6.0325" y1="65.9675" x2="-6.0325" y2="65.56375" width="0.3048" layer="16"/>
 </signal>
-<signal name="3V3(OUT)">
-<contactref element="IC1" pad="P$36"/>
-<contactref element="IC1" pad="36"/>
-<wire x1="32.1071875" y1="42.466875" x2="32.1071875" y2="43.576875" width="0.254" layer="1"/>
-</signal>
 <signal name="BACK">
 <contactref element="R103" pad="2"/>
 <contactref element="IC101" pad="4"/>
@@ -3442,14 +3479,15 @@ design rules under a new name.</description>
 <wire x1="19.11" y1="34.439375" x2="19.11" y2="36.378" width="0.254" layer="1"/>
 </signal>
 <signal name="N$7">
-<contactref element="LED2" pad="3"/>
 <contactref element="IC6" pad="4"/>
-<wire x1="5.481875" y1="77.488125" x2="3.511875" y2="77.488125" width="0.3048" layer="1"/>
-<wire x1="3.511875" y1="77.488125" x2="3.25" y2="77.23785625" width="0.3048" layer="1"/>
-<wire x1="3.25" y1="77.23785625" x2="3.25" y2="74.25" width="0.3048" layer="1"/>
 <wire x1="3.25" y1="74.25" x2="3.75" y2="73.75" width="0.3048" layer="1"/>
 <wire x1="3.75" y1="73.75" x2="5.3075" y2="73.75" width="0.3048" layer="1"/>
 <wire x1="5.3075" y1="73.75" x2="5.3475" y2="73.79" width="0.3048" layer="1"/>
+<contactref element="LED1" pad="2"/>
+<wire x1="3.25" y1="74.25" x2="3.25" y2="75.79875" width="0.3048" layer="1"/>
+<wire x1="3.25" y1="75.79875" x2="3.4925" y2="76.04125" width="0.3048" layer="1"/>
+<wire x1="3.4925" y1="76.04125" x2="4.6475" y2="76.04125" width="0.3048" layer="1"/>
+<wire x1="4.6475" y1="76.04125" x2="4.7" y2="76.09375" width="0.3048" layer="1"/>
 </signal>
 <signal name="N$3">
 <contactref element="R150" pad="1"/>
