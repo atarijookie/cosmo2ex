@@ -1,5 +1,6 @@
 // Tests of GEMDOS file attributes on a non-FAT drive (FAT attributes need a vfat mount, not available here):
-// FA_DIR, FA_READONLY from write permission, FA_HIDDEN from name starting with '.'
+// FA_DIR, FA_READONLY from write permission, FA_HIDDEN from name starting with '.', hidden / system / archive in the
+// extended attribute user.atari.attribs - without it files are archive (like new files on TOS 1.04+)
 
 #include <sys/stat.h>
 #include <map>
@@ -37,9 +38,9 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_getAttributes - dir, read only from write per
     sh("chmod 444 " + p("d/readonly"));
 
     uint8_t a;
-    REQUIRE(ldp_getAttributes(p("d/normal"), a));       CHECK(a == 0);
-    REQUIRE(ldp_getAttributes(p("d/readonly"), a));     CHECK(a == FA_READONLY);
-    REQUIRE(ldp_getAttributes(p("d/.hidden"), a));      CHECK(a == FA_HIDDEN);
+    REQUIRE(ldp_getAttributes(p("d/normal"), a));       CHECK(a == FA_ARCHIVE);
+    REQUIRE(ldp_getAttributes(p("d/readonly"), a));     CHECK(a == (FA_READONLY | FA_ARCHIVE));
+    REQUIRE(ldp_getAttributes(p("d/.hidden"), a));      CHECK(a == (FA_HIDDEN | FA_ARCHIVE));
     REQUIRE(ldp_getAttributes(p("d/sub"), a));          CHECK(a == FA_DIR);
     REQUIRE(ldp_getAttributes(p("d/sub/"), a));         CHECK(a == FA_DIR);         // trailing separator
     REQUIRE(ldp_getAttributes(p("d/.hiddendir"), a));   CHECK(a == (FA_DIR | FA_HIDDEN));
@@ -48,7 +49,7 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_getAttributes - dir, read only from write per
     CHECK_FALSE(ldp_getAttributes(p("d/notthere"), a));
 }
 
-TEST_CASE_FIXTURE(ScratchDir, "ldp_setAttributes - read only is write permission, the rest is ignored without error")
+TEST_CASE_FIXTURE(ScratchDir, "ldp_setAttributes - read only is write permission, the rest in the extended attribute")
 {
     sh("mkdir -p " + p("d"));
     sh("touch " + p("d/f"));
@@ -59,15 +60,31 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_setAttributes - read only is write permission
 
     uint8_t a;
     REQUIRE(ldp_getAttributes(p("d/f"), a));
-    CHECK(a == FA_READONLY);
+    CHECK(a == FA_READONLY);                            // archive cleared too
 
     REQUIRE(ldp_setAttributes(p("d/f"), 0));
     CHECK(modeOf(p("d/f")) == 0644);                    // owner can write again
-
-    REQUIRE(ldp_setAttributes(p("d/f"), FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE));    // can't be stored here - ignored, no error
-    CHECK(modeOf(p("d/f")) == 0644);
     REQUIRE(ldp_getAttributes(p("d/f"), a));
     CHECK(a == 0);
+
+    REQUIRE(ldp_setAttributes(p("d/f"), FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE));
+    CHECK(modeOf(p("d/f")) == 0644);
+    REQUIRE(ldp_getAttributes(p("d/f"), a));
+    CHECK(a == (FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE));   // (on a filesystem with extended attributes - ext4, APFS)
+
+    REQUIRE(ldp_setAttributes(p("d/f"), FA_READONLY | FA_HIDDEN));    // xattr set before write permission goes
+    REQUIRE(ldp_getAttributes(p("d/f"), a));
+    CHECK(a == (FA_READONLY | FA_HIDDEN));
+
+    REQUIRE(ldp_setAttributes(p("d/f"), FA_ARCHIVE));   // the default again
+    REQUIRE(ldp_getAttributes(p("d/f"), a));
+    CHECK(a == FA_ARCHIVE);
+    CHECK(system(("getfattr -n user.atari.attribs " + p("d/f") + " >/dev/null 2>&1").c_str()) != 0);   // nothing left
+
+    sh("mkdir -p " + p("d/dir"));
+    REQUIRE(ldp_setAttributes(p("d/dir"), FA_DIR | FA_ARCHIVE));
+    REQUIRE(ldp_getAttributes(p("d/dir"), a));
+    CHECK(a == (FA_DIR | FA_ARCHIVE));
 
     CHECK_FALSE(ldp_setAttributes(p("d/notthere"), FA_READONLY));
 }
@@ -80,8 +97,8 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_findFirstAndNext reports the same attributes 
 
     std::map<std::string, uint8_t> found = findAll(p("d/*.*"));
 
-    CHECK(found["NORMAL"]   == 0);
-    CHECK(found["RDONLY"]   == FA_READONLY);
+    CHECK(found["NORMAL"]   == FA_ARCHIVE);
+    CHECK(found["RDONLY"]   == (FA_READONLY | FA_ARCHIVE));
     CHECK(found["SUB"]      == FA_DIR);
     CHECK(found["."]        == FA_DIR);                 // up-dirs are not hidden (used to be)
     CHECK(found[".."]       == FA_DIR);
@@ -106,5 +123,5 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_findFirstAndNext - attributes of entries not 
     std::map<std::string, uint8_t> found = findAll(p("d/*.PRG"));
 
     REQUIRE(found.count("GAME.PRG") == 1);
-    CHECK(found["GAME.PRG"] == 0);                      // used to get FA_DIR | FA_HIDDEN of the skipped dirs
+    CHECK(found["GAME.PRG"] == FA_ARCHIVE);             // used to get FA_DIR | FA_HIDDEN of the skipped dirs
 }

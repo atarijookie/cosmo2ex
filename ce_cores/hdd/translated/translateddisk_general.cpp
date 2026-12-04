@@ -301,6 +301,11 @@ std::string TranslatedDisk::clientStateToString(void)
     snprintf(tmp, sizeof(tmp), "drive %d\n", currentDriveIndex);
     std::string state = tmp;
 
+    if(hwConfig && hwConfig->tosVersion) {          // some error codes depend on it (see isTos4())
+        snprintf(tmp, sizeof(tmp), "tos %x\n", hwConfig->tosVersion);
+        state += tmp;
+    }
+
     for(int i=2; i<MAX_DRIVES; i++) {
         if(!conf[i].enabled || conf[i].currentAtariPath.empty() || conf[i].currentAtariPath == HOSTPATH_SEPAR_STRING) {
             continue;
@@ -366,6 +371,14 @@ void TranslatedDisk::loadClientState(void)
             if(drive >= 0 && drive < MAX_DRIVES) {      // floppies too - ST might be on A: now
                 currentDriveIndex   = drive;
                 currentDriveLetter  = 'A' + drive;
+            }
+            continue;
+        }
+
+        unsigned int tos = 0;
+        if(sscanf(line, "tos %x", &tos) == 1) {
+            if(hwConfig && hwConfig->tosVersion == 0) {   // CE_DD tells it on ST boot - this is for ce_cores restarts
+                hwConfig->tosVersion = (uint16_t) tos;
             }
             continue;
         }
@@ -513,6 +526,7 @@ void TranslatedDisk::onInitialize(void)     // this method is called on the star
     }
 
     hwConfig->tosVersion = tosVersion;
+    saveClientState();                          // with the TOS version - see isTos4()
 
     //------------------------------------
 
@@ -668,6 +682,13 @@ bool TranslatedDisk::hostDirExists(const std::string &hostPath)
     return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 
+bool TranslatedDisk::parentDirExists(const std::string &hostPath)
+{
+    std::string path, file;
+    Utils::splitFilenameFromPath(hostPath, path, file);
+    return path.empty() || hostDirExists(path);
+}
+
 bool TranslatedDisk::hostPathExists_caseInsensitive(std::string hostPath, std::string &justPath, std::string &originalFileName, std::string &foundFileName)
 {
     // clear path and filename which caller might use for found file
@@ -803,7 +824,14 @@ bool TranslatedDisk::createFullAtariPath(std::string inPartialAtariPath, std::st
             return false;
         }
 
-        outFullAtariPath = inPartialAtariPath.substr(2);               // required atari path is absolute path, without drive letter and ':'
+        std::string rest = inPartialAtariPath.substr(2);                // without drive letter and ':'
+
+        if(rest.empty() || rest[0] != '/') {                            // 'X:NAME' - relative to the current path of X:, like on TOS
+            outFullAtariPath = conf[outAtariDriveIndex].currentAtariPath;
+            Utils::mergeHostPaths(outFullAtariPath, rest);
+        } else {                                                        // 'X:\NAME' - absolute
+            outFullAtariPath = rest;
+        }
 
         removeDoubleDots(outFullAtariPath);                            // search for '..' and simplify the path
         logHdd(LOG_DEBUG, "TranslatedDisk::createFullAtariPath - with drive letter, absolute path : %s, drive index: %d => %s", inPartialAtariPath.c_str(), outAtariDriveIndex, outFullAtariPath.c_str());
@@ -1383,8 +1411,8 @@ void TranslatedDisk::convertAtariASCIItoPc(char *path)
         }
 
         if(in == ' ') {                                                 // like TOS: a space ends the name - 'SP CE.TXT' is 'SP'
-            int end = i;
-            while(end < len && path[end] != '\\' && path[end] != '/') {  // drop the rest of this name
+            int end = i;                                                // (TOS 4: only the name part - 'SP.TXT')
+            while(end < len && path[end] != '\\' && path[end] != '/' && !(isTos4() && path[end] == '.')) {  // drop the rest of this name
                 end++;
             }
             memmove(path + i, path + end, len - end + 1);               // + 1: with the terminator

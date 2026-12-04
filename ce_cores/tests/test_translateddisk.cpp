@@ -128,7 +128,7 @@ struct TranslatedDiskHarness {
     uint8_t fattribSet(const std::string& p, uint8_t a)     { return call(GEMDOS_Fattrib, {1, a}, p); }
 };
 
-TEST_CASE("translated disk: Fattrib reports dir, read only (write permission) and hidden (leading dot)")
+TEST_CASE("translated disk: Fattrib reports dir, read only (write permission), hidden (leading dot), archive")
 {
     TranslatedDiskHarness h;
     h.touch("NORMAL");
@@ -136,26 +136,37 @@ TEST_CASE("translated disk: Fattrib reports dir, read only (write permission) an
     h.touch(".HIDDEN");
     REQUIRE(mkdir(h.host("SUBDIR").c_str(), 0755) == 0);
 
-    CHECK(h.fattribGet("D:\\NORMAL")    == 0);
-    CHECK(h.fattribGet("D:\\RDONLY")    == FA_READONLY);       // used to be 0 - read only was never reported
-    CHECK(h.fattribGet("D:\\.HIDDEN")   == FA_HIDDEN);         // used to be 0 - only Fsfirst knew the '.' rule
+    // files without the user.atari.attribs extended attribute are 'archive' - like new files on TOS 1.04+
+    CHECK(h.fattribGet("D:\\NORMAL")    == FA_ARCHIVE);
+    CHECK(h.fattribGet("D:\\RDONLY")    == (FA_READONLY | FA_ARCHIVE));   // used to be 0 - read only was never reported
+    CHECK(h.fattribGet("D:\\.HIDDEN")   == (FA_HIDDEN | FA_ARCHIVE));     // used to be 0 - only Fsfirst knew the '.' rule
     CHECK(h.fattribGet("D:\\SUBDIR")    == FA_DIR);
+    CHECK(h.fattribGet("D:\\NOPE")      == (uint8_t) EFILNF);   // used to be EINTRN
+    CHECK(h.fattribGet("D:\\NODIR\\NOPE") == (uint8_t) EFILNF);
 }
 
-TEST_CASE("translated disk: Fattrib set - read only changes write permission, hidden is ignored without error")
+TEST_CASE("translated disk: Fattrib set - read only changes write permission, the rest in an extended attribute")
 {
     TranslatedDiskHarness h;
     h.touch("FILE", 0664);
+    REQUIRE(mkdir(h.host("DIR").c_str(), 0755) == 0);
 
-    CHECK(h.fattribSet("D:\\FILE", FA_READONLY) == 0);          // returns the old attributes
+    CHECK(h.fattribSet("D:\\FILE", FA_READONLY) == FA_READONLY);    // like TOS: returns the new attributes
     CHECK(h.modeOf("FILE") == 0444);
     CHECK(h.fattribGet("D:\\FILE") == FA_READONLY);
 
-    CHECK(h.fattribSet("D:\\FILE", 0) == FA_READONLY);
+    CHECK(h.fattribSet("D:\\FILE", 0) == 0);
     CHECK(h.modeOf("FILE") == 0644);
 
-    CHECK(h.fattribSet("D:\\FILE", FA_HIDDEN) == 0);            // can't be stored on this drive - no error, like before
-    CHECK(h.fattribGet("D:\\FILE") == 0);
+    CHECK(h.fattribSet("D:\\FILE", FA_HIDDEN) == FA_HIDDEN);        // kept in user.atari.attribs (ext4 here)
+    CHECK(h.fattribGet("D:\\FILE") == FA_HIDDEN);
+
+    CHECK(h.fattribSet("D:\\FILE", FA_DIR) == (uint8_t) EACCDN);    // a file can't become a dir or a label
+    CHECK(h.fattribSet("D:\\FILE", FA_VOLUME) == (uint8_t) EACCDN);
+    CHECK(h.fattribGet("D:\\FILE") == FA_HIDDEN);
+
+    CHECK(h.fattribSet("D:\\DIR", FA_ARCHIVE) == (FA_DIR | FA_ARCHIVE));   // dirs like on TOS 4
+    CHECK(h.fattribGet("D:\\DIR") == (FA_DIR | FA_ARCHIVE));
 }
 
 TEST_CASE("translated disk: read only file can't be opened for writing, overwritten by Fcreate or deleted")
@@ -185,7 +196,7 @@ TEST_CASE("translated disk: Fcreate with read only attribute - file is read only
     uint8_t handle = h.call(GEMDOS_Fcreate, {FA_READONLY}, "D:\\NEWFILE");
     CHECK(handle < 0x80);                                       // got handle (on FAT, reopening used to fail for non-root)
     CHECK(h.modeOf("NEWFILE") == (h.modeOf("NEWFILE") & ~0222));
-    CHECK(h.fattribGet("D:\\NEWFILE") == FA_READONLY);
+    CHECK(h.fattribGet("D:\\NEWFILE") == (FA_READONLY | FA_ARCHIVE));    // TOS 1.04+ sets archive on new files
     h.call(GEMDOS_Fclose, {}, "", handle);
 }
 
@@ -193,7 +204,7 @@ TEST_CASE("translated disk: file created on the host while the dir is cached - o
 {
     TranslatedDiskHarness h;
     h.touch("OTHER.TXT");
-    CHECK(h.fattribGet("D:\\OTHER.TXT") == 0);                 // the drive's root dir is cached now
+    CHECK(h.fattribGet("D:\\OTHER.TXT") == FA_ARCHIVE);        // the drive's root dir is cached now
 
     h.touch("Game.prg");                                        // e.g. saved by a Mac app - not in the cache
 
@@ -201,7 +212,7 @@ TEST_CASE("translated disk: file created on the host while the dir is cached - o
     CHECK(handle < 0x80);
     h.call(GEMDOS_Fclose, {}, "", handle);
 
-    CHECK(h.fattribGet("D:\\GAME.PRG") == 0);
+    CHECK(h.fattribGet("D:\\GAME.PRG") == FA_ARCHIVE);
 
     // what Fsfirst / Fsnext list - on a case-insensitive filesystem (APFS) it used to be 'GAME~1.PRG', as opening
     // 'GAME.PRG' had made the name from the ST the long name of the short name 'GAME.PRG'
@@ -407,6 +418,120 @@ TEST_CASE("translated disk: Dsetpath accepts only existing dirs, stays in the ro
     CHECK(dsetpath("..") == (uint8_t) EPTHNF);
 }
 
+TEST_CASE("translated disk: Fopen path checks, wildcard and X:name like TOS")
+{
+    TranslatedDiskHarness h;
+    REQUIRE(mkdir(h.host("SUB").c_str(), 0755) == 0);
+    h.touch("SUB/IN.TXT");
+    h.call(GEMDOS_Dsetdrv, {}, "", 3);
+    REQUIRE(h.call(GEMDOS_Dsetpath, {}, "\\") == E_OK);
+
+    auto fopen = [&](const std::string& p) {                    // 1 = opened (and closed again), else the error
+        uint8_t st = h.call(GEMDOS_Fopen, {0}, p);
+        if(st < 0x80) {
+            h.call(GEMDOS_Fclose, {}, "", st);
+            return (uint8_t) 1;
+        }
+        return st;
+    };
+
+    CHECK(fopen("SUB\\IN.TXT")   == 1);
+    CHECK(fopen("SUB")            == (uint8_t) EFILNF);        // a dir
+    CHECK(fopen("SUB\\IN.TXT\\") == (uint8_t) EFILNF);        // trailing backslash
+    CHECK(fopen("")               == (uint8_t) EFILNF);
+    CHECK(fopen("SUB/IN.TXT")     == (uint8_t) EFILNF);        // '/' isn't a separator on TOS
+    CHECK(fopen("SUB\\\\IN.TXT")  == (uint8_t) EFILNF);        // empty name in the middle
+    CHECK(fopen("SUB\\IN.*")     == 1);                       // the first matching file
+    CHECK(fopen("SUB\\X*.*")     == (uint8_t) EFILNF);
+
+    REQUIRE(h.call(GEMDOS_Dsetpath, {}, "\\SUB") == E_OK);
+    REQUIRE(h.call(GEMDOS_Dsetpath, {}, "\\") == E_OK);
+    REQUIRE(h.call(GEMDOS_Dsetpath, {}, "D:\\SUB") == E_OK);
+    CHECK(fopen("D:IN.TXT")       == 1);                       // relative to D:'s current path (it used to be the root)
+}
+
+TEST_CASE("translated disk: Dcreate / Ddelete / Frename error codes like TOS")
+{
+    TranslatedDiskHarness h;
+    REQUIRE(mkdir(h.host("PARENT").c_str(), 0755) == 0);
+    REQUIRE(mkdir(h.host("PARENT/CHILD").c_str(), 0755) == 0);
+    h.touch("FILE");
+    h.touch("RDONLY", 0444);
+
+    CHECK(h.call(GEMDOS_Dcreate, {}, "") == (uint8_t) EPTHNF);   // these used to be EACCDN
+    CHECK(h.call(GEMDOS_Dcreate, {}, "D:\\.") == (uint8_t) EPTHNF);
+    CHECK(h.call(GEMDOS_Dcreate, {}, "D:\\PARENT\\..") == (uint8_t) EPTHNF);
+    CHECK(h.call(GEMDOS_Ddelete, {}, "D:\\NOPE") == (uint8_t) EPTHNF);
+    CHECK(h.call(GEMDOS_Ddelete, {}, "D:\\FILE") == (uint8_t) EPTHNF);
+    CHECK(h.call(GEMDOS_Ddelete, {}, "D:\\PARENT") == (uint8_t) EACCDN);   // not empty
+
+    REQUIRE(h.call(GEMDOS_Ddelete, {}, "D:\\PARENT\\CHILD") == E_OK);
+    REQUIRE(mkdir(h.host("PARENT/CHILD").c_str(), 0755) == 0);
+    CHECK(h.call(GEMDOS_Ddelete, {}, "D:\\PARENT\\CHILD\\..") == (uint8_t) EACCDN);  // used to delete the empty parent
+    struct stat st;
+    CHECK(stat(h.host("PARENT").c_str(), &st) == 0);
+
+    CHECK(frename(h, "D:\\RDONLY", "D:\\RENAMED") == (uint8_t) EACCDN);      // read only file stays
+    CHECK(access(h.host("RDONLY").c_str(), F_OK) == 0);
+}
+
+TEST_CASE("translated disk: TOS 4 error codes when CE_DD reported TOS 4.xx, also after a ce_cores restart")
+{
+    TranslatedDiskHarness h;
+    char tmplData[] = "/tmp/ce_test_data_XXXXXX";
+    REQUIRE(mkdtemp(tmplData) != NULL);
+    dotEnv["DATA_DIR"] = tmplData;                              // the saved client state goes there
+
+    uint8_t mac[6] = {0xCA, 0x4E, 0x3E, 0x01, 0x02, 0x04};
+    Settings settings(mac);
+    settings.setString("PATH_GEM_D", h.drive.c_str());
+    h.td->resetClientState();
+    h.td->setMac(mac);
+
+    REQUIRE(mkdir(h.host("DIR").c_str(), 0755) == 0);
+    h.touch("FILE");
+    h.call(GEMDOS_Dsetdrv, {}, "", 3);
+
+    auto all = [&](bool tos4) {
+        uint8_t P = (uint8_t) EPTHNF, F = (uint8_t) EFILNF, A = (uint8_t) EACCDN, B = (uint8_t) EBADRQ;
+        CHECK(h.call(GEMDOS_Dcreate, {}, "D:\\.") == (tos4 ? A : P));
+        CHECK(h.call(GEMDOS_Dcreate, {}, "") == (tos4 ? B : P));
+        CHECK(h.call(GEMDOS_Dcreate, {}, "D:\\A*") == (tos4 ? B : A));
+        CHECK(h.call(GEMDOS_Ddelete, {}, "D:\\FILE") == (tos4 ? A : P));
+        CHECK(h.call(GEMDOS_Fopen, {0}, "D:\\DIR") == (tos4 ? A : F));
+        CHECK(h.call(GEMDOS_Fopen, {0}, "") == (tos4 ? B : F));
+        CHECK(h.call(GEMDOS_Fopen, {0}, "D:\\FILE\\") == (tos4 ? P : F));
+        CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\DIR") == (tos4 ? A : F));
+        CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\NODIR\\X") == (tos4 ? P : F));
+        CHECK(h.fattribGet("D:\\NODIR\\X") == (tos4 ? P : F));
+        CHECK(h.call(GEMDOS_Dsetpath, {}, "D:\\FILE") == (tos4 ? A : P));
+        CHECK(h.call(GEMDOS_Dsetpath, {}, "D:\\..") == (tos4 ? E_OK : P));     // TOS 4 stays in the root
+    };
+
+    h.hwConfig.tosVersion = 0x404;                              // a space ends only the name part on TOS 4
+    CHECK(h.call(GEMDOS_Fcreate, {0}, "D:\\SP CE.TXT") < 0x80);
+    struct stat st;
+    CHECK(stat(h.host("SP.TXT").c_str(), &st) == 0);
+    h.hwConfig.tosVersion = 0;
+
+    all(false);                                                 // tosVersion 0 (not known) - like TOS 1.04 - 3.06
+    h.hwConfig.tosVersion = 0x306;
+    all(false);
+    h.hwConfig.tosVersion = 0x404;
+    all(true);
+    REQUIRE(h.call(GEMDOS_Dsetpath, {}, "D:\\DIR") == E_OK);  // saves the client state - with the TOS version
+
+    delete h.td;                                                // ce_cores restarted - TOS version from the saved state
+    h.hwConfig.tosVersion = 0;
+    h.td = new TranslatedDisk(&h.dt, &h.hwConfig);
+    h.td->resetClientState();
+    h.td->setMac(mac);
+    CHECK(h.hwConfig.tosVersion == 0x404);
+    all(true);
+
+    system((std::string("rm -rf ") + tmplData).c_str());
+}
+
 TEST_CASE("translated disk: a copy of the DTA continues the search, the original too")
 {
     TranslatedDiskHarness h;
@@ -499,7 +624,7 @@ TEST_CASE("translated disk: config drive can be read, but the ST can't change an
     // reading works
     uint8_t handle = h.call(GEMDOS_Fopen, {0}, "C:\\DRIVERS\\CE_DD.PRG");
     REQUIRE(handle < 0x80);
-    CHECK(h.fattribGet("C:\\README.TXT") == 0);
+    CHECK(h.fattribGet("C:\\README.TXT") == FA_ARCHIVE);
 
     // date / time of a file from config drive: get works, set doesn't
     CHECK(h.call(GEMDOS_Fdatime, {}, "", handle) == E_OK);
@@ -626,7 +751,7 @@ TEST_CASE("translated disk: current drive & path survive ce_cores restart, ST re
     h.td->setMac(mac);
     h.call(GEMDOS_Dsetdrv, {}, "", 3);
     CHECK(h.call(GEMDOS_Dsetpath, {}, "\\TESTS") == E_OK);
-    CHECK(h.fattribGet("X.TXT") == 0);                          // found relative to current path
+    CHECK(h.fattribGet("X.TXT") == FA_ARCHIVE);                          // found relative to current path
 
     // ce_cores restarted - device connects again, ST still in D:\TESTS
     delete h.td;
@@ -635,7 +760,7 @@ TEST_CASE("translated disk: current drive & path survive ce_cores restart, ST re
     h.td->setMac(mac);
 
     CHECK(h.call(GEMDOS_Dgetdrv, {}, "") == 3);
-    CHECK(h.fattribGet("X.TXT") == 0);
+    CHECK(h.fattribGet("X.TXT") == FA_ARCHIVE);
 
     // same device reconnects without restart - same thing
     h.td->resetClientState();

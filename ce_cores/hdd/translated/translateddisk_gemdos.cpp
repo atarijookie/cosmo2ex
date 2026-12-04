@@ -38,6 +38,18 @@ static bool hostFileIsReadOnly(const std::string& hostPath)
     return access(hostPath.c_str(), W_OK) != 0;
 }
 
+// the last name in a path from the ST - after the last '\' (and after 'X:'), e.g. '..' for 'A\..', '' for 'A\'
+static std::string lastAtariName(const char *atariPath)
+{
+    std::string p = atariPath;
+    if(p.size() >= 2 && p[1] == ':') {
+        p = p.substr(2);
+    }
+
+    size_t sep = p.rfind('\\');
+    return (sep == std::string::npos) ? p : p.substr(sep + 1);
+}
+
 void TranslatedDisk::onDsetdrv(uint8_t *cmd)
 {
     // Dsetdrv() sets the current GEMDOS drive and returns a bitmap of mounted drives.
@@ -159,6 +171,10 @@ void TranslatedDisk::onDsetpath(uint8_t *cmd)
         }
 
         if(name == "..") {
+            if(parts.empty() && isTos4()) {         // TOS 4 stays in the root
+                continue;
+            }
+
             if(parts.empty()) {                     // above the root
                 logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - %s - '..' above the root", newAtariPath.c_str());
                 dataTrans->setStatus(EPTHNF);
@@ -179,7 +195,9 @@ void TranslatedDisk::onDsetpath(uint8_t *cmd)
 
         if(!hostDirExists(hostPath)) {
             logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - %s - %s isn't an existing dir", newAtariPath.c_str(), hostPath.c_str());
-            dataTrans->setStatus(EPTHNF);           // path not found - also for a file
+            struct stat stFile;
+            bool isFile = stat(hostPath.c_str(), &stFile) == 0 && !S_ISDIR(stFile.st_mode);
+            dataTrans->setStatus((isFile && isTos4()) ? EACCDN : EPTHNF);   // path not found - also for a file, but not on TOS 4
             return;
         }
     }
@@ -590,6 +608,11 @@ void TranslatedDisk::onDcreate(uint8_t *cmd)
     // find out if it's not ending with \ and thus having empty new dir name
     int len = strlen((char *) dataBuffer);
 
+    if(isTos4() && (strcmp((char *) dataBuffer, "\\") == 0 || (len == 3 && dataBuffer[1] == ':' && dataBuffer[2] == '\\'))) {
+        dataTrans->setStatus(E_OK);                         // TOS 4: Dcreate("\\") - the root exists, nothing to do, OK
+        return;
+    }
+
     if(len > 0) {                                           // there is some path specified?
         if(dataBuffer[len - 1] == ATARIPATH_SEPAR_CHAR) {   // if the path ends with \, then it's invalid (no new dir name specified), return PATH NOT FOUND
             dataTrans->setStatus(EPTHNF);
@@ -597,10 +620,16 @@ void TranslatedDisk::onDcreate(uint8_t *cmd)
         }
     }
 
+    std::string newName = lastAtariName((char *) dataBuffer);
+    if(newName.empty() || newName == "." || newName == "..") {  // TOS: no name - path not found (it used to be EACCDN)
+        dataTrans->setStatus(!isTos4() ? EPTHNF : (newName.empty() ? EBADRQ : EACCDN));
+        return;
+    }
+
     //---------------
     // if the new directory name contains ? or *, fail with EACCDN
     if(pathContainsWildCards((char *) dataBuffer)) {
-        dataTrans->setStatus(EACCDN);
+        dataTrans->setStatus(isTos4() ? EBADRQ : EACCDN);
         return;
     }
 
@@ -694,6 +723,17 @@ void TranslatedDisk::onDdelete(uint8_t *cmd)
     convertAtariASCIItoPc((char *) dataBuffer);     // try to fix the path with only allowed chars
     newAtariPath =        (char *) dataBuffer;
 
+    if(isTos4() && !newAtariPath.empty() && newAtariPath[newAtariPath.size() - 1] == '\\') {
+        dataTrans->setStatus(EPTHNF);               // TOS 4: 'DIR\\' is not found (TOS 1.04 - 3.06 delete DIR)
+        return;
+    }
+
+    if(lastAtariName(newAtariPath.c_str()) == "..") {   // would delete the parent of the current dir - TOS 4 refuses it too
+        logHdd(LOG_DEBUG, "TranslatedDisk::onDdelete - %s - not deleting '..'", newAtariPath.c_str());
+        dataTrans->setStatus(EACCDN);
+        return;
+    }
+
     bool        waitingForMount;
     int         atariDriveIndex;
     std::string fullAtariPath;
@@ -716,6 +756,14 @@ void TranslatedDisk::onDdelete(uint8_t *cmd)
     if(isReadOnlyDrive(atariDriveIndex)) {                // config drive - the ST must not change it
         logHdd(LOG_DEBUG, "TranslatedDisk::onDdelete - drive %c: is read only", 'A' + atariDriveIndex);
         dataTrans->setStatus(EACCDN);
+        return;
+    }
+
+    if(!hostDirExists(hostPath)) {                  // missing, or a file - TOS: path not found (it used to be EACCDN)
+        logHdd(LOG_DEBUG, "TranslatedDisk::onDdelete - %s isn't an existing dir", hostPath.c_str());
+        struct stat stFile;
+        bool isFile = stat(hostPath.c_str(), &stFile) == 0;
+        dataTrans->setStatus((isFile && isTos4()) ? EACCDN : EPTHNF);   // TOS 4: a file is 'access denied'
         return;
     }
 
@@ -766,6 +814,11 @@ void TranslatedDisk::onFrename(uint8_t *cmd)
         return;
     }
 
+    if(isTos4() && pathContainsWildCards(lastAtariName(newAtariName.c_str()).c_str())) {
+        dataTrans->setStatus(EBADRQ);                               // TOS 4 (1.04 - 3.06 rename to it)
+        return;
+    }
+
     if(isReadOnlyDrive(atariDriveIndexOld) || isReadOnlyDrive(atariDriveIndexNew)) {   // from / to config drive? it must not change
         logHdd(LOG_DEBUG, "TranslatedDisk::onFrename - %s or %s is on read only drive", oldAtariName.c_str(), newAtariName.c_str());
         dataTrans->setStatus(EACCDN);
@@ -776,6 +829,13 @@ void TranslatedDisk::onFrename(uint8_t *cmd)
 
     if(!hostPathExists(oldHostName, true)) {                        // old path does not exist? fail, NOT FOUND
         dataTrans->setStatus(EFILNF);
+        return;
+    }
+
+    struct stat stOld;
+    if(stat(oldHostName.c_str(), &stOld) == 0 && !S_ISDIR(stOld.st_mode) && hostFileIsReadOnly(oldHostName)) {
+        logHdd(LOG_DEBUG, "TranslatedDisk::onFrename - %s is read only", oldHostName.c_str());
+        dataTrans->setStatus(EACCDN);                               // like TOS - a read only file can't be renamed
         return;
     }
 
@@ -843,10 +903,15 @@ void TranslatedDisk::onFdelete(uint8_t *cmd)
         return;
     }
 
+    if(isTos4() && pathContainsWildCards(lastAtariName(newAtariPath.c_str()).c_str())) {
+        dataTrans->setStatus(EBADRQ);
+        return;
+    }
+
     //----------
     // File does not exist? fail, NOT FOUND
     if(!hostPathExists(hostPath, true)) {
-        dataTrans->setStatus(EFILNF);
+        dataTrans->setStatus((isTos4() && !parentDirExists(hostPath)) ? EPTHNF : EFILNF);   // TOS 4: missing dir is EPTHNF
         return;
     }
 
@@ -865,7 +930,7 @@ void TranslatedDisk::onFdelete(uint8_t *cmd)
 
     if(isDir) {                                                     // if it's a directory, return FILE NOT FOUND
         logHdd(LOG_ERROR, "TranslatedDisk::onFdelete() -- can't use Fdelete() to delete a directory!");
-        dataTrans->setStatus(EFILNF);
+        dataTrans->setStatus(isTos4() ? EACCDN : EFILNF);
         return;
     }
 
@@ -939,32 +1004,47 @@ void TranslatedDisk::onFattrib(uint8_t *cmd)
         return;
     }
 
-    // first read the attributes
     uint8_t oldAttrAtari = 0;
-    if(!ldp_getAttributes(hostName, oldAttrAtari)) {
-        logHdd(LOG_ERROR, "TranslatedDisk::onFattrib() -- getting attributes of %s failed : %s", hostName.c_str(), strerror(errno));
-        dataTrans->setStatus(EINTRN);
+    if(!ldp_getAttributes(hostName, oldAttrAtari)) {                // missing (also in a missing dir): TOS 1.04+ EFILNF
+        logHdd(LOG_DEBUG, "TranslatedDisk::onFattrib() -- %s : %s", hostName.c_str(), strerror(errno));
+        dataTrans->setStatus((isTos4() && !parentDirExists(hostName)) ? EPTHNF : EFILNF);   // TOS 4: missing dir is EPTHNF
         return;
     }
 
-    if(setNotInquire && isReadOnlyDrive(atariDriveIndex)) {   // SET on config drive? it must not change
+    if(!setNotInquire) {                                            // GET: current attribs
+        dataTrans->setStatus(oldAttrAtari);
+        return;
+    }
+
+    if(isReadOnlyDrive(atariDriveIndex)) {                          // SET on config drive? it must not change
         logHdd(LOG_DEBUG, "TranslatedDisk::onFattrib - %s is on read only drive", hostName.c_str());
         dataTrans->setStatus(EACCDN);
         return;
     }
 
-    if(setNotInquire) {     // SET attribs?
-        // what the host can't store (e.g. hidden on ext4) is ignored, and like before, the ST doesn't get an error even
-        // when setting failed - some programs might not expect that
-        if(ldp_setAttributes(hostName, attrAtariNew)) {
-            logHdd(LOG_DEBUG, "TranslatedDisk::onFattrib() -- attributes %x set on %s", (int)attrAtariNew, hostName.c_str());
-        } else {
-            logHdd(LOG_ERROR, "TranslatedDisk::onFattrib() -- setting attributes %x on %s failed : %s", (int)attrAtariNew, hostName.c_str(), strerror(errno));
-        }
+    // Folders work like on TOS 4 (TOS 1.x - 3.x return EFILNF for most of them - no use to copy that). Like TOS 1.04+:
+    // a file can't become a dir or a volume label.
+    bool isDir = (oldAttrAtari & FA_DIR) != 0;
+    if((attrAtariNew & FA_VOLUME) || (!isDir && (attrAtariNew & FA_DIR))) {
+        logHdd(LOG_DEBUG, "TranslatedDisk::onFattrib() -- %s - can't set attribs %02x", hostName.c_str(), attrAtariNew);
+        dataTrans->setStatus(EACCDN);
+        return;
     }
 
-    // for GET: returns current attribs, for SET: returns old attribs
-    dataTrans->setStatus(oldAttrAtari);         // return attributes
+    attrAtariNew &= FA_READONLY | FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE;
+    if(isDir) {
+        attrAtariNew |= FA_DIR;
+    }
+
+    // what the host can't store (e.g. hidden without extended attributes) is ignored, and like before, the ST doesn't
+    // get an error even when setting failed - some programs might not expect that
+    if(ldp_setAttributes(hostName, attrAtariNew)) {
+        logHdd(LOG_DEBUG, "TranslatedDisk::onFattrib() -- attributes %x set on %s", (int)attrAtariNew, hostName.c_str());
+    } else {
+        logHdd(LOG_ERROR, "TranslatedDisk::onFattrib() -- setting attributes %x on %s failed : %s", (int)attrAtariNew, hostName.c_str(), strerror(errno));
+    }
+
+    dataTrans->setStatus(attrAtariNew);                             // like TOS: SET returns the new attribs
 }
 
 // notes to Fcreate on TOS 2.06
@@ -985,7 +1065,7 @@ void TranslatedDisk::onFcreate(uint8_t *cmd)
     }
 
     if(pathContainsWildCards((char *) (dataBuffer + 1))) {          // if the new filename name contains ? or *, fail with EACCDN
-        dataTrans->setStatus(EACCDN);
+        dataTrans->setStatus(isTos4() ? EBADRQ : EACCDN);
         return;
     }
 
@@ -1074,6 +1154,7 @@ void TranslatedDisk::onFcreate(uint8_t *cmd)
 
     // now set its attributes (also when 0 - an overwritten file gets new ones) - only after reopening,
     // read only would not let us open it for writing (unless root)
+    attribs = (attribs & (FA_READONLY | FA_HIDDEN | FA_SYSTEM)) | FA_ARCHIVE;  // TOS 1.04+: every new file is 'archive'
     if(!ldp_setAttributes(hostName, attribs)) {
         logHdd(LOG_ERROR, "TranslatedDisk::onFcreate -- setting attributes %x on %s failed : %s", (int)attribs, hostName.c_str(), strerror(errno));
     }
@@ -1105,6 +1186,27 @@ void TranslatedDisk::onFopen(uint8_t *cmd)
 
     convertAtariASCIItoPc((char *) (dataBuffer + 1));               // try to fix the path with only allowed chars
     atariName =           (char *) (dataBuffer + 1);                // get file name
+
+    // like TOS: '/' is not a separator, and an empty name (also 'A\\B', 'A\') is not found - the host path would
+    // have found the dir or the file anyway
+    {
+        std::string chk = atariName;
+        if(chk.size() >= 2 && chk[1] == ':') {
+            chk = chk.substr(2);
+        }
+
+        if(chk.empty() || chk.find('/') != std::string::npos || chk[chk.size() - 1] == '\\' || chk.find("\\\\") != std::string::npos) {
+            logHdd(LOG_DEBUG, "TranslatedDisk::onFopen - %s - bad name", atariName.c_str());
+            uint8_t err = EFILNF;
+            if(isTos4() && chk.empty()) {
+                err = EBADRQ;
+            } else if(isTos4() && chk[chk.size() - 1] == '\\') {
+                err = EPTHNF;
+            }
+            dataTrans->setStatus(err);
+            return;
+        }
+    }
 
     bool        waitingForMount;
     int         atariDriveIndex;
@@ -1152,6 +1254,23 @@ void TranslatedDisk::onFopen(uint8_t *cmd)
         default:    fopenMode = mode_S_READ;        justRead = true;    break;
     }
 
+    if(pathContainsWildCards(lastAtariName(atariName.c_str()).c_str())) {  // TOS opens the first file matching it
+        if(isTos4()) {                          // ... but not TOS 4
+            dataTrans->setStatus(EBADRQ);
+            return;
+        }
+
+        if(!findFirstMatchingFile(fullAtariPath, atariDriveIndex, hostName)) {
+            dataTrans->setStatus(EFILNF);
+            return;
+        }
+    }
+
+    if(hostDirExists(hostName)) {               // a dir can't be opened - TOS 1.04+: file not found
+        dataTrans->setStatus(isTos4() ? EACCDN : EFILNF);
+        return;
+    }
+
     if(!hostPathExists(hostName, true)) {       // Fopen() never creates a file, so it must exist in any mode
         logHdd(LOG_ERROR, "TranslatedDisk::onFopen - %s - the file does not exist, failed!", hostName.c_str());
 
@@ -1184,6 +1303,39 @@ void TranslatedDisk::onFopen(uint8_t *cmd)
     files[index].hostPath       = hostName;
 
     dataTrans->setStatus(files[index].atariHandle);                 // return the handle
+}
+
+// fullAtariPath ends with a wildcard name - find the first file (not dir / hidden / system, like Fsfirst() with attribs
+// 0) matching it, return its host path
+bool TranslatedDisk::findFirstMatchingFile(const std::string &fullAtariPath, int atariDriveIndex, std::string &hostPath)
+{
+    std::string searchHostPath;
+    createFullHostPath(fullAtariPath, atariDriveIndex, searchHostPath);
+
+    SearchParams sp;
+    sp.path = searchHostPath;
+    sp.attribs = 0;
+    sp.addUpDir = false;
+    sp.internal = NULL;
+
+    DiskItem di;
+    while(ldp_findFirstAndNext(sp, di)) {
+        if(!tosAttribsMatch(di.attribs, 0)) {
+            continue;
+        }
+
+        sp.closeNow = true;
+        ldp_findFirstAndNext(sp, di);           // release the search
+
+        std::string atariPath = fullAtariPath;
+        size_t sep = atariPath.rfind('/');
+        atariPath = ((sep == std::string::npos) ? std::string("") : atariPath.substr(0, sep)) + "/" + di.name;
+        createFullHostPath(atariPath, atariDriveIndex, hostPath);
+        logHdd(LOG_DEBUG, "TranslatedDisk::findFirstMatchingFile - %s -> %s", fullAtariPath.c_str(), hostPath.c_str());
+        return true;
+    }
+
+    return false;
 }
 
 void TranslatedDisk::onFclose(uint8_t *cmd)

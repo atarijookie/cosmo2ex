@@ -137,6 +137,10 @@ private:
     uint16_t getDrivesBitmap(void);
     static void removeDoubleDots(std::string &path);
     void storeVolumeLabel(uint32_t dta, int atariDriveIndex);
+    // TOS 4 (GEMDOS 0.30, Falcon) returns other error codes than TOS 1.04 - 3.06 in some cases - return those then
+    bool isTos4(void) const { return hwConfig && (hwConfig->tosVersion >> 8) == 4; }
+    bool parentDirExists(const std::string &hostPath);
+    bool findFirstMatchingFile(const std::string &fullAtariPath, int atariDriveIndex, std::string &hostPath);
     static void pathSeparatorHostToAtari(std::string &path);
     static char toUpperCase(char a);
     static bool isValidDriveLetter(char a);

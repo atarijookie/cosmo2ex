@@ -17,6 +17,10 @@
 #include <dirent.h>
 #include <stdarg.h>
 #include <fcntl.h>
+#if defined(__linux__) || defined(__APPLE__)
+#include <sys/xattr.h>
+#define HAVE_XATTR
+#endif
 #if defined(__linux__)
 #include <sys/ioctl.h>
 #include <linux/msdos_fs.h>     // FAT_IOCTL_GET_ATTRIBUTES, FAT_IOCTL_SET_ATTRIBUTES
@@ -52,6 +56,54 @@ enum { FAT_OK, FAT_NOT_FAT, FAT_ERROR };
 #define FAT_ATTR_HIDDEN     0x02
 #define FAT_ATTR_SYS        0x04
 #define FAT_ATTR_ARCH       0x20
+
+// Not on FAT: hidden, system and archive are kept in an extended attribute (1 byte, the GEMDOS bits). Without it a file
+// is 'archive' (TOS 1.04+ sets that on every new file), a dir has none of them. Where the filesystem has no extended
+// attributes (or another OS), they just can't be stored.
+#define ATARI_XATTR         "user.atari.attribs"
+#define XATTR_BITS          (FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE)
+
+static bool xattrGet(const std::string &hostPath, uint8_t &bits)
+{
+#if defined(HAVE_XATTR)
+    uint8_t v = 0;
+#if defined(__APPLE__)
+    ssize_t res = getxattr(hostPath.c_str(), ATARI_XATTR, &v, 1, 0, 0);
+#else
+    ssize_t res = getxattr(hostPath.c_str(), ATARI_XATTR, &v, 1);
+#endif
+    if(res == 1) {
+        bits = v & XATTR_BITS;
+        return true;
+    }
+#endif
+    return false;
+}
+
+static void xattrSet(const std::string &hostPath, uint8_t bits, bool isDir)
+{
+#if defined(HAVE_XATTR)
+    uint8_t defaultBits = isDir ? 0 : FA_ARCHIVE;
+    bits &= XATTR_BITS;
+
+    if(bits == defaultBits) {                       // the default - no need to keep anything
+#if defined(__APPLE__)
+        removexattr(hostPath.c_str(), ATARI_XATTR, 0);
+#else
+        removexattr(hostPath.c_str(), ATARI_XATTR);
+#endif
+        return;
+    }
+
+#if defined(__APPLE__)
+    setxattr(hostPath.c_str(), ATARI_XATTR, &bits, 1, 0, 0);
+#else
+    setxattr(hostPath.c_str(), ATARI_XATTR, &bits, 1, 0);
+#endif
+#else
+    (void) hostPath; (void) bits; (void) isDir;
+#endif
+}
 
 static int fatAttributesGet(const std::string &hostPath, uint32_t &dosattrs)
 {
@@ -125,16 +177,29 @@ uint8_t UtilsLib::hostAttributes(const std::string &hostPath, const struct stat 
         attribs |= FA_HIDDEN;
     }
 
+    bool onFat = false;
+
     if(tryFat && (isDir || S_ISREG(st.st_mode))) {   // not on devices, FIFOs - open() could block or have side effects
         uint32_t dosattrs = 0;
         int res = fatAttributesGet(hostPath, dosattrs);
 
         if(res == FAT_OK) {
+            onFat = true;
             if(dosattrs & FAT_ATTR_RO)      attribs |= FA_READONLY;
             if(dosattrs & FAT_ATTR_HIDDEN)  attribs |= FA_HIDDEN;
             if(dosattrs & FAT_ATTR_SYS)     attribs |= FA_SYSTEM;
+            if(dosattrs & FAT_ATTR_ARCH)    attribs |= FA_ARCHIVE;
         } else if(res == FAT_NOT_FAT) {
             tryFat = false;
+        }
+    }
+
+    if(!onFat && (isDir || S_ISREG(st.st_mode))) {
+        uint8_t bits;
+        if(xattrGet(hostPath, bits)) {
+            attribs |= bits;
+        } else if(!isDir) {
+            attribs |= FA_ARCHIVE;
         }
     }
 
@@ -160,15 +225,26 @@ bool UtilsLib::setHostAttributes(const std::string &hostPath, uint8_t attribs)
         }
     }
 
-    // not on FAT: read only is the write permission, hidden (name starting with '.') and system are ignored
+    // not on FAT: read only is the write permission, hidden / system / archive go to an extended attribute (if possible)
     mode_t mode    = st.st_mode & 07777;
     mode_t newMode = (attribs & FA_READONLY) ? (mode & ~(S_IWUSR | S_IWGRP | S_IWOTH)) : (mode | S_IWUSR);
+    bool   isDir   = S_ISDIR(st.st_mode);
+    bool   special = isDir || S_ISREG(st.st_mode);
 
-    if(newMode == mode) {                   // nothing to change
-        return true;
+    // user extended attributes need write permission - set them while the item is still / already writable
+    if(special && !(newMode & S_IWUSR)) {
+        xattrSet(hostPath, attribs, isDir);
     }
 
-    return chmod(hostPath.c_str(), newMode) == 0;
+    if(newMode != mode && chmod(hostPath.c_str(), newMode) != 0) {
+        return false;
+    }
+
+    if(special && (newMode & S_IWUSR)) {
+        xattrSet(hostPath, attribs, isDir);
+    }
+
+    return true;
 }
 
 uint16_t UtilsLib::fileTimeToAtariDate(struct tm *ptm)

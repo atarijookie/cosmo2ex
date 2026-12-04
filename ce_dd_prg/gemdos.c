@@ -572,14 +572,16 @@ int32_t custom_fcreate( void *sp )
 		CALL_OLD_GD( Fcreate, fileName, attr);
 	}
 
-	if(hdIf.statusByte == EPTHNF || hdIf.statusByte == ENHNDL || hdIf.statusByte == EACCDN || hdIf.statusByte == EINTRN) {   // if some other error, just return it
-        return extendByteToDword(hdIf.statusByte);									            // but append lots of FFs to make negative integer out of it
+	// any error (negative status) - just return it, with lots of FFs to make a negative long out of it. Only a list of
+	// errors used to be returned, others (e.g. EFILNF, EBADRQ) were taken for a handle
+	if(hdIf.statusByte & 0x80) {
+        return extendByteToDword(hdIf.statusByte);
 	}
 
     uint16_t ceHandle = hdIf.statusByte;                    // this is CE handle (0 - 40)
 
-    if(ceHandle >= MAX_FILES) {                         // if it's out of range, internal error!
-        return EINTRN;
+    if(ceHandle >= MAX_FILES) {                         // if it's out of range, internal error! (was positive 0xbf)
+        return extendByteToDword(EINTRN);
     }
 
     fileBufs[ceHandle].isOpen       = TRUE;             // it's now OPEN
@@ -636,12 +638,18 @@ int32_t custom_fopen( void *sp )
 		CALL_OLD_GD( Fopen, fileName, mode);
 	}
 
-	if(hdIf.statusByte == EPTHNF || hdIf.statusByte == ENHNDL || hdIf.statusByte == EACCDN || hdIf.statusByte == EINTRN || hdIf.statusByte == EFILNF) {		// if some other error, just return it
-        return extendByteToDword(hdIf.statusByte);								    // but append lots of FFs to make negative integer out of it
+	// any error (negative status) - just return it, with lots of FFs to make a negative long out of it. Only a list of
+	// errors used to be returned, others (e.g. EBADRQ) were taken for a handle - and fileBufs[] written out of bounds
+	if(hdIf.statusByte & 0x80) {
+        return extendByteToDword(hdIf.statusByte);
 	}
 
     // if we got here, the result is the real ceHandle
     uint16_t ceHandle       = (uint16_t) hdIf.statusByte;
+
+    if(ceHandle >= MAX_FILES) {                                         // not a handle - internal error
+        return extendByteToDword(EINTRN);
+    }
 	uint16_t atariHandle    = handleCEtoAtari(ceHandle);                    // convert the CE handle (0 - 40) to Atari handle (80 - 120)
 
     fileBufs[ceHandle].isOpen       = TRUE;                             // file is open!
