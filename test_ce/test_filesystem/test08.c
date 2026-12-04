@@ -17,6 +17,12 @@ static void recCreate(WORD no, const char *title, const char *name)
     }
     rec_search("*.*", 0x37, 1);                         // the only thing in the folder
 
+    const char *p;
+    for(p = name; *p && *p != ' '; p++);
+    if(*p == ' ') {                                     // TOS 4 stores 'SP CE.TXT' with the space, but lists it as 'SP.TXT'
+        (void) Fdelete(name);                           // - not deletable by that name, only by the one it was made with
+    }
+
     char dta[44] ALIGNED;
     int round, deleted = 1;
     for(round=0; round<5 && deleted; round++) {         // empty the folder (skip . and ..)

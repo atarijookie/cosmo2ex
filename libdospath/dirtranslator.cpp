@@ -454,6 +454,9 @@ void DirTranslator::clearDiskItem(DiskItem& di)
     memset(&di.datetime, 0, sizeof(di.datetime));
     di.name = "";
     di.size = 0;
+    di.rawDateTime = false;
+    di.atariDate = 0;
+    di.atariTime = 0;
 }
 
 bool DirTranslator::findFirstAndNext(SearchParams& sp, DiskItem& di)
@@ -595,6 +598,7 @@ bool DirTranslator::setDiskItem(SearchParams& sp, DiskItem& di, const std::strin
     }
 
     di.datetime = *localtime(&attr.st_mtime);   // convert time_t to tm structure and store it
+    di.rawDateTime = !isUpDir && UtilsLib::rawDateTimeGet(fullEntryPath, attr.st_mtime, di.atariDate, di.atariTime);
 
     if(!isDir) {        // file? store size
         di.size = (attr.st_size > 0xffffffff) ? 0xffffffff : (uint32_t) attr.st_size;   // bigger than 4 GB? that won't fit into uint32_t, so set just max uint32_t value

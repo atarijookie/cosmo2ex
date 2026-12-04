@@ -73,6 +73,15 @@ Intentional, to reproduce TOS behavior (old software might rely on it) - marked 
   TOS 4 returns EBADRQ. On the host the `?` is U+FF1F (`?` can't be stored on Windows / FAT).
 - Writing doesn't change the file date on TOS 1.04 - 3.06 - it keeps the one from Fopen / Fcreate / Fdatime (0723,
   0727). TOS 4 updates the date on write, so CE does too when CE_DD reports TOS 4.
+- `Fdatime()` with an invalid date / time (e.g. 0xffff) - TOS keeps it as it is and gives it back (0726). The host
+  time can't hold it, so CE keeps it in the extended attribute `user.atari.datetime` with the host mtime it belongs to
+  (ignored once the file changes).
+- `Frename()` to the file's own name is EACCDN (045d).
+- A `.NAME` created by the Atari is a normal file, not hidden (0807) - its attributes go to `user.atari.attribs`; files
+  starting with `.` made on the host (no such xattr) are still hidden, Mac / Unix style.
+
+TOS 4 stores `SP CE.TXT` with the space, but Fsfirst lists it as `SP.TXT` - and it can't be deleted by that name
+(0806 deletes it by the full name). CE stores `SP.TXT` like TOS 1.04 - 3.06, not copied.
 
 Names: `+ , ; = [ ]` stay as they are, Atari chars 0x80 - 0xb8 are stored as their UTF-8 equivalent, other high chars
 as U+F700 + char - the Atari gets the same name back (080a - 080c). Host names which TOS couldn't create (lower case,

@@ -61,6 +61,9 @@ typedef struct {
     uint8_t     attribs;        // file attributes
     tm          datetime;       // file date/time
     uint32_t    size;           // size of file
+    bool        rawDateTime = false;    // true: use atariDate / atariTime, not datetime - what the Atari set by Fdatime()
+    uint16_t    atariDate = 0;          // and the host time can't hold (an invalid date like 0xffff, TOS keeps it as is)
+    uint16_t    atariTime = 0;
 } DiskItem;
 
 extern "C" {
@@ -71,6 +74,8 @@ extern "C" {
     bool ldp_findFirstAndNext(SearchParams& sp, DiskItem& di);
     bool ldp_getAttributes(const std::string& hostPath, uint8_t& attribs);
     bool ldp_setAttributes(const std::string& hostPath, uint8_t attribs);
+    bool ldp_getRawDateTime(const std::string& hostPath, time_t mtime, uint16_t& atariDate, uint16_t& atariTime);
+    void ldp_setRawDateTime(const std::string& hostPath, time_t mtime, uint16_t atariDate, uint16_t atariTime, bool keep);
     void ldp_symlink(const std::string& longPathSource, const std::string& longPathDest);
     bool ldp_gotSymlink(const std::string& longPathSource);
     void ldp_cleanup(void);

@@ -58,8 +58,9 @@ enum { FAT_OK, FAT_NOT_FAT, FAT_ERROR };
 #define FAT_ATTR_ARCH       0x20
 
 // Not on FAT: hidden, system and archive are kept in an extended attribute (1 byte, the GEMDOS bits). Without it a file
-// is 'archive' (TOS 1.04+ sets that on every new file), a dir has none of them. Where the filesystem has no extended
-// attributes (or another OS), they just can't be stored.
+// is 'archive' (TOS 1.04+ sets that on every new file), a dir has none of them, and a name starting with '.' is hidden
+// (Mac / Unix convention). With it, its bits are all there is - so a '.NAME' created by the Atari isn't hidden, like on
+// TOS. Where the filesystem has no extended attributes (or another OS), they just can't be stored.
 #define ATARI_XATTR         "user.atari.attribs"
 #define XATTR_BITS          (FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE)
 
@@ -80,10 +81,20 @@ static bool xattrGet(const std::string &hostPath, uint8_t &bits)
     return false;
 }
 
+// name starts with '.' - hidden by the Mac / Unix convention ('.' and '..' are not hidden)
+static bool isDotName(const std::string &hostPath)
+{
+    std::string path = hostPath;
+    UtilsLib::removeTrailingSeparator(path);
+    size_t sep = path.rfind(HOSTPATH_SEPAR_CHAR);
+    std::string name = (sep == std::string::npos) ? path : path.substr(sep + 1);
+    return name.length() > 1 && name[0] == '.' && name != "..";
+}
+
 static void xattrSet(const std::string &hostPath, uint8_t bits, bool isDir)
 {
 #if defined(HAVE_XATTR)
-    uint8_t defaultBits = isDir ? 0 : FA_ARCHIVE;
+    uint8_t defaultBits = (isDir ? 0 : FA_ARCHIVE) | (isDotName(hostPath) ? FA_HIDDEN : 0);   // what no xattr means
     bits &= XATTR_BITS;
 
     if(bits == defaultBits) {                       // the default - no need to keep anything
@@ -102,6 +113,74 @@ static void xattrSet(const std::string &hostPath, uint8_t bits, bool isDir)
 #endif
 #else
     (void) hostPath; (void) bits; (void) isDir;
+#endif
+}
+
+// Fdatime() can set any 16 bit date / time - TOS writes them to the dir entry as they are, also invalid ones (0xffff:
+// month 15, hour 31) and gives them back. A host time can't hold those, so they are kept in an extended attribute with
+// the host mtime they were set with: date (2 bytes), time (2), mtime (8), big endian. When the file is changed on the
+// host (or written, with a new mtime), the attribute is stale and ignored.
+#define ATARI_DATETIME_XATTR    "user.atari.datetime"
+
+bool UtilsLib::rawDateTimeGet(const std::string &hostPath, time_t mtime, uint16_t &atariDate, uint16_t &atariTime)
+{
+#if defined(HAVE_XATTR)
+    uint8_t v[12];
+#if defined(__APPLE__)
+    ssize_t res = getxattr(hostPath.c_str(), ATARI_DATETIME_XATTR, v, sizeof(v), 0, 0);
+#else
+    ssize_t res = getxattr(hostPath.c_str(), ATARI_DATETIME_XATTR, v, sizeof(v));
+#endif
+    if(res != (ssize_t) sizeof(v)) {
+        return false;
+    }
+
+    uint64_t storedMtime = 0;
+    for(int i=0; i<8; i++) {
+        storedMtime = (storedMtime << 8) | v[4 + i];
+    }
+
+    if((int64_t) storedMtime != (int64_t) mtime) {          // changed since - stale
+        return false;
+    }
+
+    atariDate = (v[0] << 8) | v[1];
+    atariTime = (v[2] << 8) | v[3];
+    return true;
+#else
+    (void) hostPath; (void) mtime; (void) atariDate; (void) atariTime;
+    return false;
+#endif
+}
+
+void UtilsLib::rawDateTimeSet(const std::string &hostPath, time_t mtime, uint16_t atariDate, uint16_t atariTime, bool keep)
+{
+#if defined(HAVE_XATTR)
+    if(!keep) {
+#if defined(__APPLE__)
+        removexattr(hostPath.c_str(), ATARI_DATETIME_XATTR, 0);
+#else
+        removexattr(hostPath.c_str(), ATARI_DATETIME_XATTR);
+#endif
+        return;
+    }
+
+    uint8_t v[12];
+    v[0] = atariDate >> 8;  v[1] = atariDate & 0xff;
+    v[2] = atariTime >> 8;  v[3] = atariTime & 0xff;
+    uint64_t m = (uint64_t) (int64_t) mtime;
+    for(int i=7; i>=0; i--) {
+        v[4 + i] = m & 0xff;
+        m >>= 8;
+    }
+
+#if defined(__APPLE__)
+    setxattr(hostPath.c_str(), ATARI_DATETIME_XATTR, v, sizeof(v), 0, 0);
+#else
+    setxattr(hostPath.c_str(), ATARI_DATETIME_XATTR, v, sizeof(v), 0);
+#endif
+#else
+    (void) hostPath; (void) mtime; (void) atariDate; (void) atariTime; (void) keep;
 #endif
 }
 
@@ -168,15 +247,7 @@ uint8_t UtilsLib::hostAttributes(const std::string &hostPath, const struct stat 
         attribs |= FA_READONLY;
     }
 
-    std::string path = hostPath;
-    removeTrailingSeparator(path);
-    size_t sep = path.rfind(HOSTPATH_SEPAR_CHAR);
-    std::string name = (sep == std::string::npos) ? path : path.substr(sep + 1);
-
-    if(name.length() > 1 && name[0] == '.' && name != "..") {   // Mac / Unix convention of hiding files starting with '.' ('.' and '..' are not hidden)
-        attribs |= FA_HIDDEN;
-    }
-
+    uint8_t dotHidden = isDotName(hostPath) ? FA_HIDDEN : 0;     // without the xattr - see ATARI_XATTR
     bool onFat = false;
 
     if(tryFat && (isDir || S_ISREG(st.st_mode))) {   // not on devices, FIFOs - open() could block or have side effects
@@ -185,6 +256,7 @@ uint8_t UtilsLib::hostAttributes(const std::string &hostPath, const struct stat 
 
         if(res == FAT_OK) {
             onFat = true;
+            attribs |= dotHidden;                   // FAT has no place to say 'not hidden' for a '.' name
             if(dosattrs & FAT_ATTR_RO)      attribs |= FA_READONLY;
             if(dosattrs & FAT_ATTR_HIDDEN)  attribs |= FA_HIDDEN;
             if(dosattrs & FAT_ATTR_SYS)     attribs |= FA_SYSTEM;
@@ -198,9 +270,11 @@ uint8_t UtilsLib::hostAttributes(const std::string &hostPath, const struct stat 
         uint8_t bits;
         if(xattrGet(hostPath, bits)) {
             attribs |= bits;
-        } else if(!isDir) {
-            attribs |= FA_ARCHIVE;
+        } else {
+            attribs |= dotHidden | (isDir ? 0 : FA_ARCHIVE);
         }
+    } else if(!onFat) {
+        attribs |= dotHidden;
     }
 
     return attribs;

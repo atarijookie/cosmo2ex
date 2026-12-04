@@ -191,6 +191,22 @@ extern "C" bool ldp_setAttributes(const std::string& hostPath, uint8_t attribs)
 }
 
 /*
+    Raw GEMDOS date / time of a host file, which the host time can't hold (Fdatime() with an invalid date - TOS keeps it):
+    ldp_setRawDateTime() keeps them (keep = true) or forgets them (keep = false) for the file with host mtime 'mtime',
+    ldp_getRawDateTime() returns true and them while the file's mtime is still 'mtime'. ldp_findFirstAndNext() reports
+    them in DiskItem::rawDateTime / atariDate / atariTime.
+*/
+extern "C" bool ldp_getRawDateTime(const std::string& hostPath, time_t mtime, uint16_t& atariDate, uint16_t& atariTime)
+{
+    return UtilsLib::rawDateTimeGet(hostPath, mtime, atariDate, atariTime);
+}
+
+extern "C" void ldp_setRawDateTime(const std::string& hostPath, time_t mtime, uint16_t atariDate, uint16_t atariTime, bool keep)
+{
+    UtilsLib::rawDateTimeSet(hostPath, mtime, atariDate, atariTime, keep);
+}
+
+/*
     You should call this function to release memory at the program exit.
 */
 extern "C" void ldp_cleanup(void)

@@ -1,6 +1,7 @@
 // vim: shiftwidth=4 softtabstop=4 tabstop=4 expandtab
 #include <string>
 #include <string.h>
+#include <strings.h>
 #include <stdio.h>
 
 #include <sys/types.h>
@@ -283,8 +284,8 @@ bool TranslatedDisk::buildGemdosFindstorageData(TFindStorage& fs, const std::str
 
 void TranslatedDisk::diskItemToAtariFindStorageItem(DiskItem& di, uint8_t* buf, bool isInArchive)
 {
-    uint16_t atariTime = Utils::fileTimeToAtariTime(&di.datetime);
-    uint16_t atariDate = Utils::fileTimeToAtariDate(&di.datetime);
+    uint16_t atariTime = di.rawDateTime ? di.atariTime : Utils::fileTimeToAtariTime(&di.datetime);   // raw: invalid one
+    uint16_t atariDate = di.rawDateTime ? di.atariDate : Utils::fileTimeToAtariDate(&di.datetime);   // set by Fdatime
 
     // GEMDOS File Attributes
     buf[0] = di.attribs;
@@ -691,6 +692,10 @@ void TranslatedDisk::onDcreate(uint8_t *cmd)
     if(status == 0) {                               // directory created?
         logHdd(LOG_DEBUG, "TranslatedDisk::onDcreate - newAtariPath: %s -> hostPath: %s -- dir created", newAtariPath.c_str(), hostPath.c_str());
 
+        if(lastAtariName(newAtariPath.c_str())[0] == '.') {       // '.NAME' from the Atari isn't hidden, like on TOS - the
+            ldp_setAttributes(hostPath, 0);                         // xattr says so (without it a '.' name is hidden)
+        }
+
         dataTrans->setStatus(E_OK);
         return;
     }
@@ -845,8 +850,9 @@ void TranslatedDisk::onFrename(uint8_t *cmd)
     struct stat oldAttr, newAttr;
     if(lstat(newHostName.c_str(), &newAttr) == 0) {
         bool sameItem = lstat(oldHostName.c_str(), &oldAttr) == 0 && oldAttr.st_dev == newAttr.st_dev && oldAttr.st_ino == newAttr.st_ino;
+        bool sameAtariName = atariDriveIndexOld == atariDriveIndexNew && strcasecmp(fullAtariPathOld.c_str(), fullAtariPathNew.c_str()) == 0;
 
-        if(!sameItem) {
+        if(!sameItem || sameAtariName) {                            // TOS: renaming to its own name is EACCDN too
             logHdd(LOG_DEBUG, "TranslatedDisk::onFrename - %s already exists, not renaming %s", newHostName.c_str(), oldHostName.c_str());
             dataTrans->setStatus(EACCDN);
             return;
@@ -1450,6 +1456,12 @@ void TranslatedDisk::onFdatime(uint8_t *cmd)
             dataTrans->setStatus(EINTRN);
             return;
         }
+
+        // TOS stores any date / time, also invalid ones (0xffff) and gives them back as they are - the host time can't
+        // hold those (mktime() turns month 15 into next year's March), so keep them next to it
+        tm back;
+        bool same = localtime_r(&timeT, &back) != NULL && Utils::fileTimeToAtariDate(&back) == atariDate && Utils::fileTimeToAtariTime(&back) == atariTime;
+        ldp_setRawDateTime(files[index].hostPath, timeT, atariDate, atariTime, !same);
     } else {                                                        // on GET
         int res;
         struct stat attr;
@@ -1474,6 +1486,7 @@ void TranslatedDisk::onFdatime(uint8_t *cmd)
 
         uint16_t atariTime = Utils::fileTimeToAtariTime(time);
         uint16_t atariDate = Utils::fileTimeToAtariDate(time);
+        ldp_getRawDateTime(files[index].hostPath, fileTime, atariDate, atariTime);    // set invalid by Fdatime? that one
 
         dataTrans->addDataWord(atariTime);
         dataTrans->addDataWord(atariDate);

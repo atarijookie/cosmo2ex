@@ -129,6 +129,25 @@ struct TranslatedDiskHarness {
     uint8_t fattribSet(const std::string& p, uint8_t a)     { return call(GEMDOS_Fattrib, {1, a}, p); }
 };
 
+TEST_CASE("translated disk: '.NAME' created by the Atari isn't hidden, like on TOS - host dot files still are")
+{
+    TranslatedDiskHarness h;
+    h.touch(".HOSTDOT");                                        // made on the host - Mac / Unix convention: hidden
+
+    uint8_t handle = h.call(GEMDOS_Fcreate, {0}, "D:\\.HID");
+    REQUIRE(handle < 0x80);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    CHECK(h.fattribGet("D:\\.HID") == FA_ARCHIVE);              // TOS: a normal file
+    CHECK(h.call(GEMDOS_Dcreate, {}, "D:\\.DIR") == E_OK);
+    CHECK(h.fattribGet("D:\\.DIR") == FA_DIR);
+
+    CHECK(h.fattribGet("D:\\.HOSTDOT") == (FA_HIDDEN | FA_ARCHIVE));
+    CHECK(h.fattribSet("D:\\.HOSTDOT", FA_ARCHIVE) == FA_ARCHIVE);  // the Atari can unhide it
+    CHECK(h.fattribGet("D:\\.HOSTDOT") == FA_ARCHIVE);
+    CHECK(h.fattribSet("D:\\.HOSTDOT", FA_HIDDEN | FA_ARCHIVE) == (FA_HIDDEN | FA_ARCHIVE));   // and hide it again
+    CHECK(h.fattribGet("D:\\.HOSTDOT") == (FA_HIDDEN | FA_ARCHIVE));
+}
+
 TEST_CASE("translated disk: Fattrib reports dir, read only (write permission), hidden (leading dot), archive")
 {
     TranslatedDiskHarness h;
@@ -318,6 +337,8 @@ TEST_CASE("translated disk: Frename doesn't replace an existing file or dir")
     fclose(f);
     CHECK(std::string(buf) == "keep\n");
 
+    CHECK(frename(h, "D:\\A.TXT", "D:\\A.TXT") == (uint8_t) EACCDN);     // its own name - EACCDN like TOS
+    CHECK(frename(h, "D:\\A.TXT", "D:\\a.txt") == (uint8_t) EACCDN);     // the same Atari name
     CHECK(frename(h, "D:\\A.TXT", "D:\\C.TXT") == E_OK);                 // new name - fine
     CHECK(hostNames(h.drive) == std::vector<std::string>({"B.TXT", "C.TXT", "DIR"}));
 }
@@ -881,6 +902,73 @@ TEST_CASE("translated disk: writing doesn't change the file date, the Fdatime da
     REQUIRE(stat(h.host("OLD.TXT").c_str(), &st) == 0);
     CHECK(st.st_mtime == 946724400);
     CHECK(hostContent(h, "OLD.TXT") == "data");
+}
+
+// Fdatime() through the ACSI command - date / time are in the command bytes 6 - 9
+static uint8_t fdatime(TranslatedDiskHarness& h, uint8_t handle, bool set, uint16_t& atariTime, uint16_t& atariDate)
+{
+    uint8_t cmd[ACSI_CMD_SIZE] = {0, 'C', 'E', HOSTMOD_TRANSLATED_DISK, GEMDOS_Fdatime, (uint8_t) (handle | (set ? 0x80 : 0)),
+                                  (uint8_t) (atariTime >> 8), (uint8_t) atariTime, (uint8_t) (atariDate >> 8), (uint8_t) atariDate};
+    h.dt.lastStatus = 0xff;
+    h.td->processCommand(cmd);
+    if(!set) {
+        atariTime = (h.dt.sentByte(0) << 8) | h.dt.sentByte(1);
+        atariDate = (h.dt.sentByte(2) << 8) | h.dt.sentByte(3);
+    }
+    return h.dt.lastStatus;
+}
+
+static bool foundDateTime(TranslatedDiskHarness& h, const std::string& name, uint16_t& atariTime, uint16_t& atariDate)
+{
+    SearchParams sp;
+    sp.path = h.drive + "/" + name;
+    sp.attribs = 0x37;
+    sp.addUpDir = false;
+    sp.internal = NULL;
+    DiskItem di;
+    if(!ldp_findFirstAndNext(sp, di)) {
+        return false;
+    }
+    atariTime = di.rawDateTime ? di.atariTime : Utils::fileTimeToAtariTime(&di.datetime);
+    atariDate = di.rawDateTime ? di.atariDate : Utils::fileTimeToAtariDate(&di.datetime);
+    return true;
+}
+
+TEST_CASE("translated disk: Fdatime with an invalid date / time keeps it as it is, like TOS")
+{
+    TranslatedDiskHarness h;
+    uint8_t handle = h.call(GEMDOS_Fcreate, {0}, "D:\\DT.TXT");
+    REQUIRE(handle < 0x80);
+
+    uint16_t t = 0xffff, d = 0xffff;                            // hour 31, minute 63, month 15
+    CHECK(fdatime(h, handle, true, t, d) == E_OK);
+    t = d = 0;
+    CHECK(fdatime(h, handle, false, t, d) == E_OK);
+    CHECK(t == 0xffff);
+    CHECK(d == 0xffff);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+
+    CHECK(foundDateTime(h, "DT.TXT", t, d));                    // Fsfirst DTA too
+    CHECK(t == 0xffff);
+    CHECK(d == 0xffff);
+
+    handle = h.call(GEMDOS_Fopen, {0}, "D:\\DT.TXT");
+    REQUIRE(handle < 0x80);
+    t = 0x6000; d = 0x5a21;                                     // a valid one (12:00:00, 2025-01-01) - no raw one any more
+    CHECK(fdatime(h, handle, true, t, d) == E_OK);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    CHECK(foundDateTime(h, "DT.TXT", t, d));
+    CHECK(t == 0x6000);
+    CHECK(d == 0x5a21);
+
+    handle = h.call(GEMDOS_Fopen, {0}, "D:\\DT.TXT");         // invalid again, then the file changes on the host
+    t = d = 0xffff;
+    CHECK(fdatime(h, handle, true, t, d) == E_OK);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    utimbuf ut = {946724400, 946724400};
+    REQUIRE(utime(h.host("DT.TXT").c_str(), &ut) == 0);
+    CHECK(foundDateTime(h, "DT.TXT", t, d));
+    CHECK(d != 0xffff);                                         // stale - the host date wins
 }
 
 TEST_CASE("translated disk: on TOS 4 writing updates the file date, like TOS 4.04")

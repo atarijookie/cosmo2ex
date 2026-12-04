@@ -34,6 +34,9 @@ public:
     // FA_READONLY is stored as write permission, on FAT (Linux) also hidden / system / archive go to FAT attributes.
     // What the host can't store (e.g. hidden on ext4 - would mean rename) is ignored. False on failure, errno set.
     static bool setHostAttributes(const std::string &hostPath, uint8_t attribs);
+    // raw GEMDOS date / time in an extended attribute, valid while the host mtime is still 'mtime' (see utilslib.cpp)
+    static bool rawDateTimeGet(const std::string &hostPath, time_t mtime, uint16_t &atariDate, uint16_t &atariTime);
+    static void rawDateTimeSet(const std::string &hostPath, time_t mtime, uint16_t atariDate, uint16_t atariTime, bool keep);
     static void fileDateTimeToHostTime(uint16_t atariDate, uint16_t atariTime, struct tm *ptm);
     static uint16_t fileTimeToAtariTime(struct tm *ptm);
     static uint16_t fileTimeToAtariDate(struct tm *ptm);
