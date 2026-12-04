@@ -17,6 +17,7 @@
 #include "libdospath.h"
 #include "utilslib.h"
 #include "dirtranslator.h"
+#include "transliterate.h"
 #include "filenameshortener.h"
 
 // This value sets the maximum count of shortened names we will have in our shorteners, to limit ram usage.
@@ -111,8 +112,11 @@ void DirTranslator::shortToLongPath(const std::string& shortPath, std::string& l
         if(ok) {        // filename translation from short-to-long was successful - replace the short part with long part
             UtilsLib::out(LDP_LOG_DEBUG, "DirTranslator::shortToLongPath - shortToLongFileName() OK - shortNameParts[i]: %s -> longName: %s", pathParts[i].c_str(), longName.c_str());
             pathParts[i] = longName;                       // modify short path part to contain long path now
-        } else {        // failed to find long path, use the original in this place
+        } else {        // failed to find long path, use the original in this place - Atari chars as host chars (atariNameToHost)
             UtilsLib::out(LDP_LOG_DEBUG, "DirTranslator::shortToLongPath - shortToLongFileName() FAIL - shortNameParts[i]: %s , subPath=%s", pathParts[i].c_str(), subPath.c_str());
+            std::string hostName;
+            atariNameToHost(pathParts[i], hostName, false);    // '?' stays - it's a wildcard here (Fcreate() converts it itself)
+            pathParts[i] = hostName;
         }
     }
 

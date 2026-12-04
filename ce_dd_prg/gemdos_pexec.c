@@ -88,6 +88,8 @@ extern uint16_t pexec_callOrig;
 // there the child is run from here with PE_GO and its memory is freed after it returns.
 int32_t custom_pexec( void *sp )
 {
+    stdRedirectCleanup();                       // processes which ended don't need their Fforce()-s anymore
+
 	uint8_t *params = (uint8_t *) sp;
 
 	// retrieve params from stack

@@ -9,6 +9,7 @@
 #include "utilslib.h"
 
 #include "libdospath.h"
+#include "transliterate.h"
 
 DirTranslator* dt = NULL;
 extern int logLevelConsole;
@@ -81,6 +82,15 @@ extern "C" void ldp_updateFileName(const std::string& hostPath, const std::strin
     }
 
     dt->updateFileName(hostPath, oldFileName, newFileName);
+}
+
+/*
+    Atari (ST charset) file name -> name to store on the host: Atari chars as UTF-8 (or U+F700 + char), and with
+    convertQuestionMark also '?' as U+FF1F (TOS Fcreate() creates names with '?'). The Atari sees the same name back.
+*/
+extern "C" void ldp_atariNameToHost(const std::string& atariName, std::string& hostName, bool convertQuestionMark)
+{
+    atariNameToHost(atariName, hostName, convertQuestionMark);
 }
 
 /*

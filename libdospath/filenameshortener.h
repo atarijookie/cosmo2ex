@@ -46,6 +46,7 @@ private:
     void shortenExtension(const std::string& nLongExt, std::string& nShortExt);
 
     static void replaceNonLettersAndToUpperCase(std::string &str);
+    static bool isTos83Name(const std::string& name);
 };
 
 #endif // FILENAMESHORTENER_H

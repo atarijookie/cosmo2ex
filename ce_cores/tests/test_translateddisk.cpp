@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <utime.h>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -817,4 +818,160 @@ TEST_CASE("translated disk: boot drive chosen in CE_DD is stored per device, get
     CHECK(h.call(GD_CUSTOM_setBootDrive, {}, "", 0xff) == E_OK);
     CHECK(h.call(GD_CUSTOM_getConfig, {}, "") == E_OK);
     CHECK(h.dt.sentByte(29) == 0);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// TOS quirks copied on purpose (intentional, to reproduce TOS behavior), odd chars, handles of one file
+
+static uint8_t fwriteData(TranslatedDiskHarness& h, uint8_t handle, const std::string& data)
+{
+    h.dt.fromSt.assign(data.begin(), data.end());
+    uint8_t cmd[ACSI_CMD_SIZE] = {0, 'C', 'E', HOSTMOD_TRANSLATED_DISK, GEMDOS_Fwrite, handle,
+                                  (uint8_t) (data.size() >> 16), (uint8_t) (data.size() >> 8), (uint8_t) data.size()};
+    h.dt.lastStatus = 0xff;
+    h.td->processCommand(cmd);
+    return h.dt.lastStatus;
+}
+
+static std::string hostContent(TranslatedDiskHarness& h, const std::string& name)
+{
+    std::string out;
+    FILE *f = fopen(h.host(name).c_str(), "rb");
+    REQUIRE(f != NULL);
+    int c;
+    while((c = fgetc(f)) != EOF) {
+        out += (char) c;
+    }
+    fclose(f);
+    return out;
+}
+
+TEST_CASE("translated disk: Fwrite through a handle opened for reading works, like on TOS (intentional)")
+{
+    TranslatedDiskHarness h;
+    FILE *f = fopen(h.host("DATA.TXT").c_str(), "w");
+    fputs("1234", f);
+    fclose(f);
+
+    uint8_t handle = h.call(GEMDOS_Fopen, {0}, "D:\\DATA.TXT");
+    REQUIRE(handle < 0x80);
+    CHECK(fwriteData(h, handle, "WXYZ") == RW_ALL_TRANSFERED);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    CHECK(hostContent(h, "DATA.TXT") == "WXYZ");
+
+    h.touch("RDONLY", 0444);                                    // read only file: still opened for reading only
+    handle = h.call(GEMDOS_Fopen, {0}, "D:\\RDONLY");
+    CHECK(handle < 0x80);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+}
+
+TEST_CASE("translated disk: writing doesn't change the file date, the Fdatime date stays, like on TOS 1.04 - 3.06 (intentional)")
+{
+    TranslatedDiskHarness h;
+    h.touch("OLD.TXT");
+    utimbuf ut = {946724400, 946724400};                        // 2000-01-01
+    REQUIRE(utime(h.host("OLD.TXT").c_str(), &ut) == 0);
+
+    uint8_t handle = h.call(GEMDOS_Fopen, {2}, "D:\\OLD.TXT");
+    REQUIRE(handle < 0x80);
+    CHECK(fwriteData(h, handle, "data") == RW_ALL_TRANSFERED);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+
+    struct stat st;
+    REQUIRE(stat(h.host("OLD.TXT").c_str(), &st) == 0);
+    CHECK(st.st_mtime == 946724400);
+    CHECK(hostContent(h, "OLD.TXT") == "data");
+}
+
+TEST_CASE("translated disk: on TOS 4 writing updates the file date, like TOS 4.04")
+{
+    TranslatedDiskHarness h;
+    h.hwConfig.tosVersion = 0x404;
+    h.touch("OLD.TXT");
+    utimbuf ut = {946724400, 946724400};                        // 2000-01-01
+    REQUIRE(utime(h.host("OLD.TXT").c_str(), &ut) == 0);
+
+    uint8_t handle = h.call(GEMDOS_Fopen, {2}, "D:\\OLD.TXT");
+    REQUIRE(handle < 0x80);
+    CHECK(fwriteData(h, handle, "data") == RW_ALL_TRANSFERED);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+
+    struct stat st;
+    REQUIRE(stat(h.host("OLD.TXT").c_str(), &st) == 0);
+    CHECK(st.st_mtime > 946724400);                             // now, not 2000-01-01
+}
+
+TEST_CASE("translated disk: Fcreate with wildcards creates 'STAR????.TXT' on TOS 1.04 - 3.06 (intentional)")
+{
+    TranslatedDiskHarness h;
+
+    uint8_t handle = h.call(GEMDOS_Fcreate, {0}, "D:\\STAR*.TXT");
+    REQUIRE(handle < 0x80);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    CHECK(hostNames(h.drive) == std::vector<std::string>({"STAR\xef\xbc\x9f\xef\xbc\x9f\xef\xbc\x9f\xef\xbc\x9f.TXT"}));  // '?' as U+FF1F
+    CHECK(h.list() == std::vector<std::string>({"STAR????.TXT"}));
+
+    handle = h.call(GEMDOS_Fcreate, {0}, "D:\\STAR????.TXT");  // the same file again - no second file
+    REQUIRE(handle < 0x80);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    CHECK(hostNames(h.drive).size() == 1);
+
+    handle = h.call(GEMDOS_Fcreate, {0}, "D:\\Q?.TXT");
+    REQUIRE(handle < 0x80);
+    h.call(GEMDOS_Fclose, {}, "", handle);
+    CHECK(h.call(GEMDOS_Fattrib, {0, 0}, "D:\\Q?.TXT") == FA_ARCHIVE);
+
+    CHECK(h.call(GEMDOS_Fcreate, {0}, "D:\\DI*\\A.TXT") == (uint8_t) EACCDN);   // wildcard in a folder name - no
+
+    h.hwConfig.tosVersion = 0x404;                              // TOS 4 refuses it
+    CHECK(h.call(GEMDOS_Fcreate, {0}, "D:\\NEW*.TXT") == (uint8_t) EBADRQ);
+}
+
+TEST_CASE("translated disk: '+ , ; = [ ]' and Atari chars are kept in names, like on TOS")
+{
+    TranslatedDiskHarness h;
+
+    const char* names[] = { "A+B,C;D", "[A]=B", "CAF\x82.TXT", "\x84\x94\x81.\x8e" };
+    for(const char* n : names) {
+        uint8_t handle = h.call(GEMDOS_Fcreate, {0}, std::string("D:\\") + n);
+        REQUIRE(handle < 0x80);
+        h.call(GEMDOS_Fclose, {}, "", handle);
+    }
+
+    std::vector<std::string> host = hostNames(h.drive);         // UTF-8 on the host
+    CHECK(std::find(host.begin(), host.end(), "CAF\xc3\xa9.TXT") != host.end());
+    CHECK(std::find(host.begin(), host.end(), "A+B,C;D") != host.end());
+
+    std::vector<std::string> atari = h.list();                  // the same names back on the Atari
+    for(const char* n : names) {
+        CHECK(std::find(atari.begin(), atari.end(), n) != atari.end());
+        uint8_t handle = h.call(GEMDOS_Fopen, {0}, std::string("D:\\") + n);
+        CHECK(handle < 0x80);
+        h.call(GEMDOS_Fclose, {}, "", handle);
+    }
+}
+
+TEST_CASE("translated disk: GD_CUSTOM_getFileGroup - handles open on the same file")
+{
+    TranslatedDiskHarness h;
+    h.touch("ONE");
+    h.touch("TWO");
+
+    uint8_t a = h.call(GEMDOS_Fopen, {2}, "D:\\ONE");
+    uint8_t b = h.call(GEMDOS_Fopen, {2}, "D:\\TWO");
+    uint8_t c = h.call(GEMDOS_Fopen, {2}, "D:\\one");          // the same as 'a'
+    REQUIRE((a < 0x80 && b < 0x80 && c < 0x80));
+
+    auto group = [&](uint8_t handle) {
+        CHECK(h.call(GD_CUSTOM_getFileGroup, {}, "", handle) == E_OK);
+        return h.dt.sentByte(0);
+    };
+    CHECK(group(a) == a);
+    CHECK(group(b) == b);
+    CHECK(group(c) == a);
+
+    CHECK(fwriteData(h, a, "AB") == RW_ALL_TRANSFERED);        // host side: written data visible through the other handle
+    CHECK(hostContent(h, "ONE") == "AB");
+
+    CHECK(h.call(GD_CUSTOM_getFileGroup, {}, "", 39) == E_NOTHANDLED);
 }

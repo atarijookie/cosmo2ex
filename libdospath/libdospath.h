@@ -67,6 +67,7 @@ extern "C" {
     void ldp_setParam(int paramNo, uint64_t paramVal);
     void ldp_shortToLongPath(const std::string& shortPath, std::string& longPath, bool refreshOnMiss, std::vector<std::string>* pSymlinksApplied=NULL);
     void ldp_updateFileName(const std::string& hostPath, const std::string& oldFileName, const std::string& newFileName);
+    void ldp_atariNameToHost(const std::string& atariName, std::string& hostName, bool convertQuestionMark);
     bool ldp_findFirstAndNext(SearchParams& sp, DiskItem& di);
     bool ldp_getAttributes(const std::string& hostPath, uint8_t& attribs);
     bool ldp_setAttributes(const std::string& hostPath, uint8_t attribs);

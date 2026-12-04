@@ -53,6 +53,8 @@ static char fakePrgPath[256];
 // LONG Pexec( mode, fname, cmdline, envstr )
 int32_t custom_pexec_lowlevel( void *sp )
 {
+    stdRedirectCleanup();                       // processes which ended don't need their Fforce()-s anymore
+
 	uint8_t *params = (uint8_t *) sp;
 
     uint16_t  mode;

@@ -57,6 +57,17 @@ bool FilenameShortener::longToShortFileName(const std::string& longFileName, std
     if(createdNotFound) 
         *createdNotFound = true;            // true == translation was created
 
+    // A name which TOS could have created - with Atari chars ('CAFé.TXT') or '?' (TOS Fcreate() with a wildcard), stored
+    // on the host by atariNameToHost() - is shown to the Atari as it is. Other names get the shortening below.
+    std::string atariName;
+    if(hostNameToAtari(longFileName, atariName) && isTos83Name(atariName) && mapReverseFilename.find(atariName) == mapReverseFilename.end()) {
+        shortFileName = atariName;
+        mapFilenameWithExt.insert( std::pair<std::string, std::string>(longFileName, shortFileName) );
+        mapReverseFilename.insert( std::pair<std::string, std::string>(shortFileName, longFileName) );
+        UtilsLib::out(LDP_LOG_DEBUG, "FilenameShortener mapped Atari name %s <=> %s", shortFileName.c_str(), longFileName.c_str());
+        return true;
+    }
+
     // divide longFileName to filename and extension
     // first turn national chars into ASCII ('Červený' -> 'Cerveny'), otherwise each of their UTF-8 bytes would become '_'
     std::string asciiFileName;
@@ -222,12 +233,25 @@ void FilenameShortener::shortenExtension(const std::string& nLongExt, std::strin
     }
 }
 
+// 1 to 8 chars name, optional '.' and 1 to 3 chars extension
+bool FilenameShortener::isTos83Name(const std::string& name)
+{
+    size_t dot = name.find('.');
+
+    if(dot == std::string::npos) {
+        return !name.empty() && name.size() <= 8;
+    }
+
+    size_t extLen = name.size() - dot - 1;
+    return dot >= 1 && dot <= 8 && extLen >= 1 && extLen <= 3 && name.find('.', dot + 1) == std::string::npos;
+}
+
 void FilenameShortener::replaceNonLettersAndToUpperCase(std::string &str)
 {
     int i, len, j;
     len = str.size();
 
-    const char *allowed = "!#$%&'()~^@-_{}";
+    const char *allowed = "!#$%&'()~^@-_{}+,;=[]";        // '+ , ; = [ ]' - TOS allows them, every host can store them
 
     for(i=0; i<len; i++) {
         if(str[i] >= '0' && str[i] <= '9') {    // numbers are OK

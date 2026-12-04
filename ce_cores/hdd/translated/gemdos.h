@@ -228,6 +228,13 @@
  * returns a data buffer :
  * offset 0 uint32_t byte count to end of file
  * returns E_NOTHANDLED / EINTRN / E_OK */
+#define GD_CUSTOM_getFileGroup  0x67
+/* ACSI/SCSI command arguments :
+ * arg1 = file handle
+ * returns a data buffer :
+ * offset 0 uint8_t the lowest open handle on the same host file (the handle itself when it's the only one)
+ * CE_DD buffers each handle - handles of one file must see each other's writes like on TOS
+ * returns E_NOTHANDLED / E_OK */
 #define GD_CUSTOM_setBootDrive  0x66
 /* ACSI/SCSI command arguments :
  * arg1 = boot drive the user chose in CE_DD after it was loaded (0 = A: .. 15 = P:), 0xff = forget it

@@ -57,9 +57,12 @@ void test08(void)
     recCreate(0x0807, "starts with dot",             ".HIDDEN");
     recCreate(0x0808, "trailing dot",                "NAME.");
     recCreate(0x0809, "exact 8.3",                   "12345678.123");
+    // TOS keeps any char in names - CE too: '+ , ; = [ ]' as they are, Atari chars as UTF-8 on the host
     recCreate(0x080a, "chars + , ; = [ ]",           "A+B,C;D");
     recCreate(0x080b, "chars [ ] =",                 "[A]=B");
     recCreate(0x080c, "high ASCII",                  "\x84\x94\x81.\x8e");
+    // TOS 1.04 - 3.06 create 'STAR????.TXT' / 'QUES?.TXT' (TOS 4: EBADRQ) - CE does the same, intentional to reproduce
+    // TOS behavior (old software might rely on it); on the host the '?' is stored as U+FF1F
     recCreate(0x080d, "wildcard * in name",          "STAR*.TXT");
     recCreate(0x080e, "wildcard ? in name",          "QUES?.TXT");
     recCreate(0x080f, "mixed case MiXeD.TxT",        "MiXeD.TxT");

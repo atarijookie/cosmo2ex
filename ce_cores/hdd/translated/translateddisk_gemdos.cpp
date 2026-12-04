@@ -1064,9 +1064,26 @@ void TranslatedDisk::onFcreate(uint8_t *cmd)
         return;
     }
 
-    if(pathContainsWildCards((char *) (dataBuffer + 1))) {          // if the new filename name contains ? or *, fail with EACCDN
-        dataTrans->setStatus(isTos4() ? EBADRQ : EACCDN);
-        return;
+    // Wildcards: TOS 4 refuses them. TOS 1.04 - 3.06 create a file with '?' in its name ('*' fills the rest of the name /
+    // extension with '?', 'STAR*.TXT' -> 'STAR????.TXT'). Intentional, to reproduce TOS behavior - some old software
+    // might rely on it. The '?' is stored on the host as U+FF1F (ldp_atariNameToHost), '?' is invalid on Windows / FAT.
+    bool wildcardName = false;
+    if(pathContainsWildCards((char *) (dataBuffer + 1))) {
+        std::string path = (char *) (dataBuffer + 1);
+        size_t lastSep = path.find_last_of("\\/:");
+        size_t nameStart = (lastSep == std::string::npos) ? 0 : lastSep + 1;
+
+        if(isTos4() || path.find_first_of("?*") < nameStart) {     // TOS 4, or a wildcard in a folder name
+            dataTrans->setStatus(isTos4() ? EBADRQ : EACCDN);
+            return;
+        }
+
+        std::string name = path.substr(nameStart);
+        path.resize(nameStart);
+        path += expandStarToQuestionMarks(name);
+        strncpy((char *) (dataBuffer + 1), path.c_str(), 510);
+        dataBuffer[511] = 0;
+        wildcardName = true;
     }
 
     uint8_t attribs = dataBuffer[0];
@@ -1099,6 +1116,23 @@ void TranslatedDisk::onFcreate(uint8_t *cmd)
         logHdd(LOG_DEBUG, "TranslatedDisk::onFcreate - drive %c: is read only", 'A' + atariDriveIndex);
         dataTrans->setStatus(EACCDN);
         return;
+    }
+
+    if(wildcardName) {                                              // '?' in the name - only if it's not an existing file's
+        size_t lastSep = hostName.find_last_of('/');                // long name (then no '?' is left in hostName)
+        size_t nameStart = (lastSep == std::string::npos) ? 0 : lastSep + 1;
+        std::string questionMark;                                   // the host char for '?' (the rest is host chars already)
+        ldp_atariNameToHost("?", questionMark, true);
+
+        std::string hostFileName;
+        for(size_t i=nameStart; i<hostName.size(); i++) {
+            if(hostName[i] == '?') {
+                hostFileName += questionMark;
+            } else {
+                hostFileName += hostName[i];
+            }
+        }
+        hostName = hostName.substr(0, nameStart) + hostFileName;
     }
 
     int index = findEmptyFileSlot();
@@ -1161,10 +1195,7 @@ void TranslatedDisk::onFcreate(uint8_t *cmd)
 
     logHdd(LOG_DEBUG, "TranslatedDisk::onFcreate - %s - success, index is: %d", hostName.c_str(), index);
 
-    // store the params
-    files[index].hostHandle     = f;
-    files[index].atariHandle    = index;                            // handles 0 - 5 are reserved on Atari
-    files[index].hostPath       = hostName;
+    fileOpened(index, f, hostName);                                 // store the params
 
     dataTrans->setStatus(files[index].atariHandle);                 // return the handle
 }
@@ -1286,7 +1317,17 @@ void TranslatedDisk::onFopen(uint8_t *cmd)
     }
 
     // create file and close it
+    // TOS doesn't check the mode on Fwrite() - writing through a handle opened for reading (mode 0) works. Intentional, to
+    // reproduce TOS behavior: mode 0 opens the file for writing too, if it's writable (read only files / drive: just read).
+    if(justRead && !isReadOnlyDrive(atariDriveIndex) && !hostFileIsReadOnly(hostName)) {
+        fopenMode = mode_S_READWRITE;
+    }
+
     FILE *f = fopen(hostName.c_str(), fopenMode);                   // open according to required mode
+
+    if(!f && fopenMode != mode_S_READ && justRead) {                // can't write it after all (e.g. host permissions)? just read
+        f = fopen(hostName.c_str(), mode_S_READ);
+    }
 
     if(!f) {
         logHdd(LOG_ERROR, "TranslatedDisk::onFopen - %s - fopen failed!", hostName.c_str());
@@ -1297,10 +1338,7 @@ void TranslatedDisk::onFopen(uint8_t *cmd)
 
     logHdd(LOG_DEBUG, "TranslatedDisk::onFopen - %s - success, index is %d", hostName.c_str(), index);
 
-    // store the params
-    files[index].hostHandle     = f;
-    files[index].atariHandle    = index;                            // handles 0 - 5 are reserved on Atari
-    files[index].hostPath       = hostName;
+    fileOpened(index, f, hostName);                                 // store the params
 
     dataTrans->setStatus(files[index].atariHandle);                 // return the handle
 }
@@ -1361,11 +1399,7 @@ void TranslatedDisk::onFclose(uint8_t *cmd)
 
     logHdd(LOG_DEBUG, "TranslatedDisk::onFclose - closing handle %d (index %d)", handle, index);
 
-    fclose(files[index].hostHandle);                                // close the file
-
-    files[index].hostHandle     = NULL;                             // clear the struct
-    files[index].atariHandle    = EIHNDL;
-    files[index].hostPath       = "";
+    closeFileByIndex(index);                                        // close the file (keeps its date like TOS), clear the struct
 
     dataTrans->setStatus(E_OK);                                     // ok!
 }
@@ -1410,6 +1444,7 @@ void TranslatedDisk::onFdatime(uint8_t *cmd)
         uTimBuf.modtime = timeT;                                    // store modification time
 
         int ires = utime(files[index].hostPath.c_str(), &uTimBuf);  // try to set the access and modification time
+        files[index].keepTime = timeT;                              // later writes don't change it (TOS behavior, see keepTime)
 
         if(ires != 0) {                                             // if failed to set the date and time, fail
             dataTrans->setStatus(EINTRN);
@@ -1426,8 +1461,10 @@ void TranslatedDisk::onFdatime(uint8_t *cmd)
             return;
         }
 
+        time_t fileTime = files[index].written ? files[index].keepTime : attr.st_mtime; // written: the date it will get back on close
+
         tm timeStruct;
-        tm *time = localtime_r(&attr.st_mtime, &timeStruct);       // convert time_t to tm structure, NULL on failure
+        tm *time = localtime_r(&fileTime, &timeStruct);            // convert time_t to tm structure, NULL on failure
 
         if(time == NULL) {
             logHdd(LOG_ERROR, "TranslatedDisk::onFdatime -- localtime_r() failed for %s", files[index].hostPath.c_str());
@@ -1543,6 +1580,10 @@ void TranslatedDisk::onFwrite(uint8_t *cmd)
     uint32_t bWritten = fwrite(dataBuffer, 1, byteCount, files[index].hostHandle);    // write the data
 
     files[index].lastDataCount = bWritten;                      // store data written count
+
+    if(bWritten > 0) {
+        fileWritten(index);                                     // flush, other handles of the file see it, keep the date on close
+    }
 
     if(bWritten != byteCount) {                                 // when didn't write all the data
         logHdd(LOG_DEBUG, "TranslatedDisk::onFwrite - didn't write all data - only %d bytes out of %d were written", bWritten, byteCount);
@@ -1776,6 +1817,58 @@ void TranslatedDisk::atariFindAttribsToString(uint8_t attr, std::string &out)
     if(out.empty()) {
         out = "(none)";
     }
+}
+
+void TranslatedDisk::onGetFileGroup(uint8_t *cmd)
+{
+    int index = findFileHandleSlot(cmd[5]);
+
+    if(index == -1) {                               // handle not found? not handled, try somewhere else
+        dataTrans->setStatus(E_NOTHANDLED);
+        return;
+    }
+
+    int group = index;
+    for(int i=0; i<index; i++) {                    // the lowest handle open on the same host file
+        if(files[i].hostHandle != NULL && sameHostFile(i, index)) {
+            group = i;
+            break;
+        }
+    }
+
+    dataTrans->addDataByte(files[group].atariHandle);
+    dataTrans->padDataToMul16();
+    dataTrans->setStatus(E_OK);
+}
+
+std::string TranslatedDisk::expandStarToQuestionMarks(const std::string &name)
+{
+    std::string out;
+    size_t dot = name.find('.');
+    std::string parts[2] = { name.substr(0, dot), (dot == std::string::npos) ? "" : name.substr(dot + 1) };
+    size_t sizes[2] = { 8, 3 };
+
+    for(int p=0; p<2; p++) {
+        std::string part = parts[p];
+        size_t star = part.find('*');
+
+        if(star != std::string::npos) {             // '*' -> '?' up to the end of the 8 / 3 chars field
+            part.resize(star);
+            if(part.size() < sizes[p]) {
+                part.resize(sizes[p], '?');
+            }
+        }
+
+        if(p == 1) {
+            if(dot == std::string::npos) {
+                break;
+            }
+            out += '.';
+        }
+        out += part;
+    }
+
+    return out;
 }
 
 void TranslatedDisk::getByteCountToEndOfFile(uint8_t *cmd)

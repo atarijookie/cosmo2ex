@@ -49,6 +49,25 @@ uint8_t fseek_cur(int32_t offset, uint8_t ceHandle, TFileBuffer *fb);
 void fseek_invalSeekStore(int32_t offset, uint8_t ceHandle, uint8_t seekMode, TFileBuffer *fb);
 void fseek_hdif_command(int32_t offset, uint8_t ceHandle, uint8_t seekMode);
 
+static int32_t ceUnref(uint16_t ceHandle);
+
+// standard handles (0 - 5) Fforce()-d to CE files - see custom_fforce()
+#define STD_HANDLES         6
+#define MAX_STD_REDIRECTS   12
+#define REDIRECT_NATIVE     0xff                // not to a CE file (overrides a parent's redirection)
+
+typedef struct {
+    uint32_t pd;                                // basepage of the process which did the Fforce(), 0 = free entry
+    uint8_t  stdHandle;
+    uint8_t  ceHandle;                          // or REDIRECT_NATIVE
+} TStdRedirect;
+
+static TStdRedirect stdRedirects[MAX_STD_REDIRECTS];
+static uint8_t      stdRedirectCount;           // used entries - when 0, nothing to look up
+
+static int16_t stdRedirectGet(uint16_t stdHandle);
+static void    stdForce(uint16_t stdHandle, uint8_t ceHandle);
+
 void showWaitSymbol(uint8_t showNotHide);
 void msleepInSuper(int ms);
 
@@ -584,8 +603,11 @@ int32_t custom_fcreate( void *sp )
         return extendByteToDword(EINTRN);
     }
 
+    initFileBuffer(ceHandle);                           // nothing left from the last use of this handle
     fileBufs[ceHandle].isOpen       = TRUE;             // it's now OPEN
     fileBufs[ceHandle].currentPos   = 0;                // current position - file start
+    fileBufs[ceHandle].refCount     = 1;
+    fileGroupOnOpen(ceHandle);                          // the same file open through another handle?
 
 	uint16_t atariHandle = handleCEtoAtari(ceHandle);       // convert the CE handle (0 - 40) to Atari handle (80 - 120)
 	return atariHandle;
@@ -652,8 +674,11 @@ int32_t custom_fopen( void *sp )
     }
 	uint16_t atariHandle    = handleCEtoAtari(ceHandle);                    // convert the CE handle (0 - 40) to Atari handle (80 - 120)
 
+    initFileBuffer(ceHandle);                                           // nothing left from the last use of this handle
     fileBufs[ceHandle].isOpen       = TRUE;                             // file is open!
     fileBufs[ceHandle].currentPos   = 0;                                // current position - file start
+    fileBufs[ceHandle].refCount     = 1;
+    fileGroupOnOpen(ceHandle);                                          // the same file open through another handle?
     getBytesToEof(ceHandle);                                            // retrieve the count of bytes until the end of file
 
 	return atariHandle;
@@ -663,6 +688,11 @@ int32_t custom_fclose( void *sp )
 {
     uint32_t res;
 	uint16_t atariHandle	= (uint16_t) *((uint16_t *) sp);
+
+	if(atariHandle < STD_HANDLES && stdRedirectGet(atariHandle) >= 0) {  // standard handle Fforce()-d to CE file? back to default
+        stdForce(atariHandle, REDIRECT_NATIVE);
+        return E_OK;
+	}
 
 	// check if this handle should belong to cosmosEx
 	if(!handleIsFromCE(atariHandle)) {									// not called with handle belonging to CosmosEx?
@@ -675,7 +705,19 @@ int32_t custom_fclose( void *sp )
         return extendByteToDword(EIHNDL);
     }
 
+    return ceUnref(ceHandle);
+}
+
+// one user of the CE handle less (Fclose, standard handle not Fforce()-d to it anymore) - closed when it was the last one
+static int32_t ceUnref(uint16_t ceHandle)
+{
+    if(fileBufs[ceHandle].refCount > 1) {                               // still used (Fforce / Fdup) - stays open
+        fileBufs[ceHandle].refCount--;
+        return E_OK;
+    }
+
 	commitChanges(ceHandle);											// flush write buffer if needed
+    fileGroupOnClose(ceHandle);                                         // other handles of the file are on their own now
 	initFileBuffer(ceHandle);											// init the file buffer like it was never used (and closed)
 
 	// set the params to buffer
@@ -685,7 +727,7 @@ int32_t custom_fclose( void *sp )
 	(*hdIf.cmd)(ACSI_WRITE, commandShort, CMD_LENGTH_SHORT, pDmaBuffer, 1); // send command to host over ACSI
 
     if(!hdIf.success || hdIf.statusByte == E_NOTHANDLED) {			        // not handled or error?
-		CALL_OLD_GD( Fclose, atariHandle);
+		return extendByteToDword(EIHNDL);
 	}
 
     return extendByteToDword(hdIf.statusByte);
@@ -704,11 +746,10 @@ int32_t custom_fseek( void *sp )
 	uint16_t seekMode		= (uint16_t)	*((uint16_t *)  params);
 
 	// check if this handle should belong to cosmosEx
-	if(!handleIsFromCE(atariHandle)) {									// not called with handle belonging to CosmosEx?
+	int16_t ceHandle = ceHandleOf(atariHandle);                         // CE handle, or standard handle Fforce()-d to CE file
+	if(ceHandle < 0) {									                // not called with handle belonging to CosmosEx?
 		CALL_OLD_GD( Fseek, offset, atariHandle, seekMode);
 	}
-
-	uint16_t        ceHandle    = handleAtariToCE(atariHandle);             // convert high atari handle to little CE handle
 	TFileBuffer *fb         = &fileBufs[ceHandle];
 
     if(!fb->isOpen) {                                                   // file not open? fail - INVALID HANDLE
@@ -806,11 +847,10 @@ int32_t custom_fdatime( void *sp )
 	uint16_t flag			= (uint16_t)		*((uint16_t *)  params);
 
 	// check if this handle should belong to cosmosEx
-	if(!handleIsFromCE(atariHandle)) {										// not called with handle belonging to CosmosEx?
+	int16_t ceHandle = ceHandleOf(atariHandle);                         // CE handle, or standard handle Fforce()-d to CE file
+	if(ceHandle < 0) {									                // not called with handle belonging to CosmosEx?
 		CALL_OLD_GD( Fdatime, pDatetime, atariHandle, flag);
 	}
-
-	uint16_t ceHandle = handleAtariToCE(atariHandle);							// convert high atari handle to little CE handle
 
     if(!fileBufs[ceHandle].isOpen) {                                    // file not open? fail - INVALID HANDLE
         return extendByteToDword(EIHNDL);
@@ -929,6 +969,387 @@ void showWaitSymbol(uint8_t showNotHide)
 }
 
 // ------------------------------------------------------------------
+// Fforce() / Fdup() of CE files.
+// TOS keeps the standard handles (0 stdin, 1 stdout, 2 aux, 3 prn, 4 - 5 reserved) per process, a child gets a copy
+// of its parent's. TOS doesn't know the CE handles, so a standard handle Fforce()-d to a CE file is kept here, per
+// process (basepage) - a child without its own entry uses its parent's. Fread / Fwrite / Fseek / Fdatime / Fclose of
+// the standard handle then go to the CE file, and also the character functions using it (Cconws(), Cconout(), ...
+// stdout; Cconin(), Cconrs(), ... stdin; Cauxin / Cauxout aux; Cprnout prn) - TOS does the same for its own files.
+// Entries of processes which ended are dropped on the next Pexec() (stdRedirectCleanup).
+
+extern uint16_t tosVersion;
+
+static uint32_t getCurrentPd(void)                      // basepage of the running process (we're in supervisor here)
+{
+    uint32_t *sysbase = *((uint32_t **) 0x4f2);
+    uint32_t *osBeg   = (uint32_t *) sysbase[2];        // os_beg - the ROM header, also for a TOS loaded to RAM
+    uint16_t  version = (uint16_t) (osBeg[0] & 0xffff); // os_version
+    uint32_t *pRun;
+
+    if(version < 0x0102) {                              // TOS 1.00 doesn't have p_run in the header
+        uint16_t country = ((uint16_t *) osBeg)[0x1c / 2] >> 1;
+        pRun = (uint32_t *) ((country == 4) ? 0x873c : 0x602c);     // 4: Spanish TOS 1.00
+    } else {
+        pRun = (uint32_t *) osBeg[0x28 / 4];            // p_run
+    }
+
+    return *pRun;
+}
+
+static uint32_t parentPd(uint32_t pd)
+{
+    return (uint32_t) ((BASEPAGE *) pd)->p_parent;
+}
+
+static TStdRedirect *stdRedirectFind(uint32_t pd, uint16_t stdHandle)
+{
+    uint16_t i;
+    for(i=0; i<MAX_STD_REDIRECTS; i++) {
+        if(stdRedirects[i].pd == pd && stdRedirects[i].stdHandle == stdHandle) {
+            return &stdRedirects[i];
+        }
+    }
+    return NULL;
+}
+
+// CE handle the standard handle of the current process goes to, or -1 (TOS handles it)
+static int16_t stdRedirectGet(uint16_t stdHandle)
+{
+    if(stdRedirectCount == 0 || stdHandle >= STD_HANDLES) {
+        return -1;
+    }
+
+    uint32_t pd = getCurrentPd();
+    uint16_t depth;
+
+    for(depth=0; pd != 0 && depth < 16; depth++) {      // this process, then its parents
+        TStdRedirect *r = stdRedirectFind(pd, stdHandle);
+
+        if(r) {
+            return (r->ceHandle == REDIRECT_NATIVE) ? -1 : r->ceHandle;
+        }
+
+        pd = parentPd(pd);
+    }
+
+    return -1;
+}
+
+int16_t ceHandleOf(uint16_t atariHandle)
+{
+    if(handleIsFromCE(atariHandle)) {
+        return handleAtariToCE(atariHandle);
+    }
+
+    if(atariHandle < STD_HANDLES) {
+        return stdRedirectGet(atariHandle);
+    }
+
+    return -1;
+}
+
+static void stdRedirectFree(TStdRedirect *r)
+{
+    uint8_t ce = r->ceHandle;
+
+    r->pd = 0;
+    stdRedirectCount--;
+
+    if(ce != REDIRECT_NATIVE && fileBufs[ce].isOpen) {
+        ceUnref(ce);                                    // like TOS, closed when nothing else uses it
+    }
+}
+
+// standard handle of the current process to CE file (or back to TOS - REDIRECT_NATIVE)
+static void stdForce(uint16_t stdHandle, uint8_t ceHandle)
+{
+    uint32_t pd = getCurrentPd();
+    TStdRedirect *r = stdRedirectFind(pd, stdHandle);
+
+    if(ceHandle != REDIRECT_NATIVE) {
+        fileBufs[ceHandle].refCount++;                  // before freeing the old one - it might be the same file
+    }
+
+    if(r) {                                             // replace own entry
+        stdRedirectFree(r);
+    }
+
+    if(ceHandle == REDIRECT_NATIVE) {
+        uint32_t parent = parentPd(pd);
+        uint8_t  parentHasCe = FALSE;
+        uint16_t depth;
+
+        for(depth=0; parent != 0 && depth < 16; depth++) {  // own 'native' entry needed only over a parent's CE redirection
+            TStdRedirect *pr = stdRedirectFind(parent, stdHandle);
+            if(pr) {
+                parentHasCe = (pr->ceHandle != REDIRECT_NATIVE);
+                break;
+            }
+            parent = parentPd(parent);
+        }
+
+        if(!parentHasCe) {
+            return;
+        }
+    }
+
+    uint16_t i;
+    for(i=0; i<MAX_STD_REDIRECTS; i++) {
+        if(stdRedirects[i].pd == 0) {
+            stdRedirects[i].pd          = pd;
+            stdRedirects[i].stdHandle   = stdHandle;
+            stdRedirects[i].ceHandle    = ceHandle;
+            stdRedirectCount++;
+            return;
+        }
+    }
+
+    if(ceHandle != REDIRECT_NATIVE) {                   // table full - not redirected
+        fileBufs[ceHandle].refCount--;
+    }
+}
+
+// Called on Pexec(): in single tasking TOS the processes which aren't the current one or its parents have ended -
+// TOS closed their standard handles, so drop their entries too.
+void stdRedirectCleanup(void)
+{
+    if(stdRedirectCount == 0) {
+        return;
+    }
+
+    uint32_t chain[16];
+    uint16_t chainLen = 0, i, j;
+    uint32_t pd = getCurrentPd();
+
+    while(pd != 0 && chainLen < 16) {
+        chain[chainLen++] = pd;
+        pd = parentPd(pd);
+    }
+
+    for(i=0; i<MAX_STD_REDIRECTS; i++) {
+        if(stdRedirects[i].pd == 0) {
+            continue;
+        }
+
+        uint8_t alive = FALSE;
+        for(j=0; j<chainLen; j++) {
+            if(stdRedirects[i].pd == chain[j]) {
+                alive = TRUE;
+                break;
+            }
+        }
+
+        if(!alive) {
+            stdRedirectFree(&stdRedirects[i]);
+        }
+    }
+}
+
+int32_t custom_fforce( void *sp )
+{
+	int32_t res;
+	uint8_t *params = (uint8_t *) sp;
+
+	int16_t stdHandle   = (int16_t) *((uint16_t *) params);
+	params += 2;
+	int16_t handle      = (int16_t) *((uint16_t *) params);
+
+	if(stdHandle < 0 || stdHandle >= STD_HANDLES) {     // BIOS handles (MiNT) - TOS
+		CALL_OLD_GD(Fforce, stdHandle, handle);
+	}
+
+	int16_t ceHandle = (handle >= 0) ? ceHandleOf(handle) : -1;
+
+	if(ceHandle >= 0) {                                 // to CE file
+	    if(!fileBufs[ceHandle].isOpen) {
+            return extendByteToDword(EIHNDL);
+	    }
+
+	    stdForce(stdHandle, ceHandle);
+	    return E_OK;
+	}
+
+	if(stdRedirectCount != 0) {                         // to TOS handle - not to CE file anymore
+	    stdForce(stdHandle, REDIRECT_NATIVE);
+	}
+
+	CALL_OLD_GD(Fforce, stdHandle, handle);
+}
+
+int32_t custom_fdup( void *sp )
+{
+	int32_t res;
+	int16_t handle = (int16_t) *((uint16_t *) sp);
+
+	int16_t ceHandle = (handle >= 0) ? ceHandleOf(handle) : -1;
+
+	if(ceHandle < 0) {
+		CALL_OLD_GD(Fdup, handle);
+	}
+
+	if(handle >= STD_HANDLES && tosVersion < 0x0400) {  // TOS 1.04 - 3.06 duplicate only standard handles
+	    return extendByteToDword(EIHNDL);
+	}
+
+	if(!fileBufs[ceHandle].isOpen) {
+        return extendByteToDword(EIHNDL);
+	}
+
+	fileBufs[ceHandle].refCount++;                      // the same CE handle - closed after the last Fclose()
+	return handleCEtoAtari(ceHandle);
+}
+
+// character functions on a standard handle Fforce()-d to CE file
+static int32_t ceConOut(uint16_t stdHandle, int16_t ceHandle, uint8_t c)
+{
+    ceWrite(ceHandle, 1, &c);
+    return E_OK;
+}
+
+static int32_t ceConIn(int16_t ceHandle)
+{
+    uint8_t c;
+
+    if(ceRead(ceHandle, 1, &c) != 1) {                  // end of file - ^Z
+        return 0x1a;
+    }
+
+    return c;
+}
+
+#define STD_REDIRECTED(STD)     ((stdRedirectCount != 0) ? stdRedirectGet(STD) : -1)
+
+int32_t custom_cconout( void *sp )
+{
+	uint16_t c = *((uint16_t *) sp);
+	int16_t ce = STD_REDIRECTED(1);
+	if(ce < 0) {
+	    CALL_OLD_GD_VOIDRET(Cconout, c);
+	    return 0;
+	}
+	return ceConOut(1, ce, (uint8_t) c);
+}
+
+int32_t custom_cauxout( void *sp )
+{
+	uint16_t c = *((uint16_t *) sp);
+	int16_t ce = STD_REDIRECTED(2);
+	if(ce < 0) {
+	    CALL_OLD_GD_VOIDRET(Cauxout, c);
+	    return 0;
+	}
+	return ceConOut(2, ce, (uint8_t) c);
+}
+
+int32_t custom_cprnout( void *sp )
+{
+	int32_t res;
+	uint16_t c = *((uint16_t *) sp);
+	int16_t ce = STD_REDIRECTED(3);
+	if(ce < 0) {
+	    CALL_OLD_GD(Cprnout, c);
+	}
+	ceConOut(3, ce, (uint8_t) c);
+	return -1;                                          // Cprnout: non-zero = OK
+}
+
+int32_t custom_cconws( void *sp )
+{
+	int32_t res;
+	char *str = (char *) *((uint32_t *) sp);
+	int16_t ce = STD_REDIRECTED(1);
+	if(ce < 0) {
+	    CALL_OLD_GD(Cconws, str);
+	}
+	uint32_t len = strlen(str);
+	ceWrite(ce, len, (uint8_t *) str);
+	return len;
+}
+
+int32_t custom_cconin( void *sp )
+{
+	int32_t res;
+	int16_t ce = STD_REDIRECTED(0);
+	if(ce < 0) {
+	    CALL_OLD_GD_NORET(Cconin);
+	    return res;
+	}
+	return ceConIn(ce);
+}
+
+int32_t custom_cnecin( void *sp )
+{
+	int32_t res;
+	int16_t ce = STD_REDIRECTED(0);
+	if(ce < 0) {
+	    CALL_OLD_GD_NORET(Cnecin);
+	    return res;
+	}
+	return ceConIn(ce);
+}
+
+int32_t custom_crawcin( void *sp )
+{
+	int32_t res;
+	int16_t ce = STD_REDIRECTED(0);
+	if(ce < 0) {
+	    CALL_OLD_GD_NORET(Crawcin);
+	    return res;
+	}
+	return ceConIn(ce);
+}
+
+int32_t custom_cauxin( void *sp )
+{
+	int32_t res;
+	int16_t ce = STD_REDIRECTED(2);
+	if(ce < 0) {
+	    CALL_OLD_GD_NORET(Cauxin);
+	    return res;
+	}
+	return ceConIn(ce);
+}
+
+int32_t custom_crawio( void *sp )
+{
+	int32_t res;
+	uint16_t w = *((uint16_t *) sp);
+	int16_t ce = STD_REDIRECTED((w & 0xff) == 0xff ? 0 : 1);
+	if(ce < 0) {
+	    CALL_OLD_GD(Crawio, w);
+	}
+	if((w & 0xff) == 0xff) {                            // input
+	    return ceConIn(ce);
+	}
+	return ceConOut(1, ce, (uint8_t) w);
+}
+
+int32_t custom_cconrs( void *sp )
+{
+	int32_t res;
+	uint8_t *buf = (uint8_t *) *((uint32_t *) sp);      // [0] max length, [1] length read, [2...] the chars
+	int16_t ce = STD_REDIRECTED(0);
+	if(ce < 0) {
+	    CALL_OLD_GD(Cconrs, (void *) buf);
+	}
+
+	uint8_t count = 0;
+	while(count < buf[0]) {                             // one line - ends with LF (CR skipped) or at the end of file
+	    uint8_t c;
+	    if(ceRead(ce, 1, &c) != 1 || c == '\n') {
+	        break;
+	    }
+	    if(c == '\r') {
+	        continue;
+	    }
+	    buf[2 + count] = c;
+	    count++;
+	}
+	buf[1] = count;
+	return count;
+}
+
+// ------------------------------------------------------------------
 void initFunctionTable(void)
 {
 	// fill the table with pointers to functions
@@ -960,6 +1381,20 @@ void initFunctionTable(void)
 	gemdos_table[GEMDOS_Fread]      = custom_fread;
 	gemdos_table[GEMDOS_Fwrite]     = custom_fwrite;
 	gemdos_table[GEMDOS_Fseek]      = custom_fseek;
+	gemdos_table[GEMDOS_Fforce]     = custom_fforce;
+	gemdos_table[GEMDOS_Fdup]       = custom_fdup;
+
+    // character functions - for standard handles Fforce()-d to CE files
+	gemdos_table[GEMDOS_Cconin]     = custom_cconin;
+	gemdos_table[GEMDOS_Cconout]    = custom_cconout;
+	gemdos_table[GEMDOS_Cauxin]     = custom_cauxin;
+	gemdos_table[GEMDOS_Cauxout]    = custom_cauxout;
+	gemdos_table[GEMDOS_Cprnout]    = custom_cprnout;
+	gemdos_table[GEMDOS_Crawio]     = custom_crawio;
+	gemdos_table[GEMDOS_Crawcin]    = custom_crawcin;
+	gemdos_table[GEMDOS_Cnecin]     = custom_cnecin;
+	gemdos_table[GEMDOS_Cconws]     = custom_cconws;
+	gemdos_table[GEMDOS_Cconrs]     = custom_cconrs;
 
     // program execution functions
 

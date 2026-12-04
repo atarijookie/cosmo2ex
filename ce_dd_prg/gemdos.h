@@ -29,6 +29,20 @@
 #define GEMDOS_Fread        	0x3f
 #define GEMDOS_Fwrite       	0x40
 #define GEMDOS_Fseek        	0x42
+#define GEMDOS_Fdup         	0x45
+#define GEMDOS_Fforce       	0x46
+
+// character device functions - TOS sends them to a file when their standard handle is Fforce()-d to it
+#define GEMDOS_Cconin       	0x01
+#define GEMDOS_Cconout      	0x02
+#define GEMDOS_Cauxin       	0x03
+#define GEMDOS_Cauxout      	0x04
+#define GEMDOS_Cprnout      	0x05
+#define GEMDOS_Crawio       	0x06
+#define GEMDOS_Crawcin      	0x07
+#define GEMDOS_Cnecin       	0x08
+#define GEMDOS_Cconws       	0x09
+#define GEMDOS_Cconrs       	0x0a
 
 // date and time function
 #define GEMDOS_Tgetdate     	0x2A
@@ -50,6 +64,7 @@
 #define GD_CUSTOM_Fsnext_last   0x64
 #define GD_CUSTOM_getBytesToEOF 0x65
 #define GD_CUSTOM_setBootDrive  0x66
+#define GD_CUSTOM_getFileGroup  0x67
 
 // BIOS functions we need to support
 #define BIOS_Drvmap				0x70
@@ -129,6 +144,15 @@ void getBytesToEof(uint16_t ceHandle);
 
 uint32_t writeData(uint8_t ceHandle, uint8_t *bfr, uint32_t cnt);
 
+// handles of one host file (several Fopen()s of it) - each has its own buffers here, so they're kept coherent
+void fileGroupOnOpen(uint16_t ceHandle);
+void fileGroupOnClose(uint16_t ceHandle);
+
+int32_t ceRead (uint16_t ceHandle, uint32_t count, uint8_t *buffer);    // Fread / Fwrite on an open CE handle
+int32_t ceWrite(uint16_t ceHandle, uint32_t count, uint8_t *buffer);
+int16_t ceHandleOf(uint16_t atariHandle);
+void stdRedirectCleanup(void);              // on Pexec(): drop Fforce()-s of processes which ended    // CE handle of an Atari handle (also of a standard handle Fforce()-d to a CE file), or -1
+
 #define CALL_OLD_GD( function, ... )	\
 		useOldGDHandler = 1;			\
 		res = function( __VA_ARGS__ );	\
@@ -164,10 +188,10 @@ uint32_t writeData(uint8_t ceHandle, uint8_t *bfr, uint32_t cnt);
 // To mark the difference between normal Atari handle and handle which came
 // from CosmosEx I've added some offset to CosmosEx handles.
 
-// CosmosEx file handle (internally): 0 ...  40
+// CosmosEx file handle (internally): 0 ...  39 (MAX_FILES - 1)
 // Atari handle for regular files:    0 ...  79
-// Atari handle for CosmosEx files:  80 ... 120
-#define handleIsFromCE(X)		(X >= 80 && X <= 120)
+// Atari handle for CosmosEx files:  80 ... 119 (fileBufs[40] doesn't exist - 120 isn't a CE handle)
+#define handleIsFromCE(X)		((X) >= 80 && (X) < 80 + MAX_FILES)
 #define handleAtariToCE(X)		(X  - 80)
 #define handleCEtoAtari(X)		(X  + 80)
 
@@ -189,6 +213,10 @@ typedef struct
 
 	uint16_t wCount;					// how much data we have in this buffer
 	uint8_t wBuf[RW_BUFFER_SIZE];
+
+    uint8_t  refCount;                  // Fopen / Fcreate: 1, +1 for each Fforce() / Fdup() to it - closed at 0
+    uint8_t  group;                     // the lowest CE handle open on the same host file (itself if none)
+    uint8_t  shared;                    // more handles in the group - writes go to the host at once, others' read buffers dropped
 
 } TFileBuffer;
 

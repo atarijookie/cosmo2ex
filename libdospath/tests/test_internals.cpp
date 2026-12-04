@@ -517,3 +517,75 @@ TEST_CASE_FIXTURE(ScratchDir, "DirTranslator assigns short names in sorted order
         CHECK_MESSAGE(shortFn == expected, "long name: ", fn);
     }
 }
+
+#include "transliterate.h"
+
+TEST_CASE("Atari names to host names and back")
+{
+    SUBCASE("Atari chars become UTF-8, '?' U+FF1F, others private use chars") {
+        std::string host;
+        atariNameToHost("CAF\x82.TXT", host, false);
+        CHECK(host == "CAF\xc3\xa9.TXT");                 // 0x82 'é' -> U+00E9
+        atariNameToHost("\x84\x94\x81.\x8e", host, false);
+        CHECK(host == "\xc3\xa4\xc3\xb6\xc3\xbc.\xc3\x84");  // 'äöü.Ä'
+        atariNameToHost("\x9e", host, false);
+        CHECK(host == "\xc3\x9f");                        // 0x9e is 'ß' on the ST
+        atariNameToHost("A\xe4", host, false);
+        CHECK(host == "A\xef\x9f\xa4");                   // 0xe4 -> U+F7E4
+        atariNameToHost("Q?.TXT", host, false);
+        CHECK(host == "Q?.TXT");                          // wildcard kept
+        atariNameToHost("Q?.TXT", host, true);
+        CHECK(host == "Q\xef\xbc\x9f.TXT");               // stored '?' -> U+FF1F
+        atariNameToHost("A+B,C;D", host, true);
+        CHECK(host == "A+B,C;D");                         // plain ASCII as is
+    }
+
+    SUBCASE("host names back to Atari names") {
+        const char* atari[] = { "CAF\x82.TXT", "\x84\x94\x81.\x8e", "A\xe4", "Q?.TXT", "STAR????.TXT", "[A]=B", "\x9e\xb8" };
+
+        for(size_t i=0; i<sizeof(atari)/sizeof(atari[0]); i++) {
+            std::string host, back;
+            atariNameToHost(atari[i], host, true);
+            CHECK(hostNameToAtari(host, back));
+            CHECK(back == atari[i]);
+        }
+    }
+
+    SUBCASE("names TOS couldn't create are not Atari names") {
+        std::string out;
+        CHECK(!hostNameToAtari("Caf\xc3\xa9.txt", out));  // lower case
+        CHECK(!hostNameToAtari("A B.TXT", out));          // space
+        CHECK(!hostNameToAtari("WHAT?.TXT", out));        // plain '?' made on the host
+        CHECK(!hostNameToAtari("\xc4\x8c.TXT", out));      // 'Č' isn't in the ST charset
+        CHECK(!hostNameToAtari("CAF\xe9.TXT", out));       // not UTF-8
+    }
+}
+
+TEST_CASE("FilenameShortener shows names made by TOS as they are")
+{
+    FilenameShortener fs(ldpTestRoot());
+
+    const char* names[][2] = {
+        {"CAF\xc3\xa9.TXT",           "CAF\x82.TXT"},     // made on the Atari - 'é' back as 0x82
+        {"A+B,C;D",                   "A+B,C;D"},
+        {"[A]=B",                     "[A]=B"},
+        {"STAR\xef\xbc\x9f\xef\xbc\x9f.TXT", "STAR??.TXT"},  // TOS Fcreate() with wildcard
+        {"a+b.txt",                   "A+B.TXT"},         // made on the host: upper case, but '+' stays
+        {"Caf\xc3\xa9.txt",           "CAFE.TXT"},        // made on the host: transliterated like before
+        {"CAF\xc3\xa9 LONG NAME.TXT", "CAFE_L~1.TXT"},    // not 8.3 - shortened like before
+        {"Cafe\xcc\x81.txt",          "CAFE~1.TXT"},      // macOS decomposed 'é' - the combining mark dropped
+    };
+    checkShortNames(fs, names, sizeof(names) / sizeof(names[0]));
+}
+
+TEST_CASE_FIXTURE(ScratchDir, "Atari names with Atari chars are created and found on the host")
+{
+    std::string longPath;
+    ldp_shortToLongPath(p("CAF\x82.TXT"), longPath, true);
+    CHECK(longPath == p("CAF\xc3\xa9.TXT"));             // not existing yet - the host name to create
+
+    sh("touch '" + p("CAF\xc3\xa9.TXT") + "'");
+    ldp_cleanup();
+    ldp_shortToLongPath(p("CAF\x82.TXT"), longPath, true);
+    CHECK(longPath == p("CAF\xc3\xa9.TXT"));             // existing - found through the shortener
+}

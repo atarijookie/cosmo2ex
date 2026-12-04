@@ -45,6 +45,8 @@ uint32_t fread_big(uint16_t ceHandle, uint32_t countNeeded, uint8_t *buffer);
 void invalidateFileBuffer(TFileBuffer *fb, uint16_t ceHandle, uint8_t seekMode);
 void fseek_hdif_command(int32_t offset, uint8_t ceHandle, uint8_t seekMode);
 static void syncReadBufferBeforeWrite(uint16_t ceHandle, TFileBuffer *fb);
+static int32_t fwrite_buffered(uint16_t ceHandle, uint32_t count, uint8_t *buffer);
+static void fileGroupAfterWrite(uint16_t ceHandle);
 
 // ------------------------------------------------------------------
 int32_t custom_fread( void *sp )
@@ -59,11 +61,17 @@ int32_t custom_fread( void *sp )
 	uint8_t *buffer		= (uint8_t *)	*((uint32_t *) params);
 
 	// check if this handle should belong to cosmosEx
-	if(!handleIsFromCE(atariHandle)) {									// not called with handle belonging to CosmosEx?
+	int16_t ceHandle = ceHandleOf(atariHandle);                         // CE handle, or standard handle Fforce()-d to CE file
+	if(ceHandle < 0) {									                // not called with handle belonging to CosmosEx?
 		CALL_OLD_GD(Fread, atariHandle, count, buffer);
 	}
 
-	uint16_t ceHandle = handleAtariToCE(atariHandle);						// convert high atari handle to little CE handle
+    return ceRead(ceHandle, count, buffer);
+}
+
+int32_t ceRead(uint16_t ceHandle, uint32_t count, uint8_t *buffer)
+{
+    int32_t res;
 
 	if(!fileBufs[ceHandle].isOpen) {                                    // file not open? fail - INVALID HANDLE
         return extendByteToDword(EIHNDL);
@@ -250,15 +258,34 @@ int32_t custom_fwrite( void *sp )
 	uint8_t *buffer		= (uint8_t *)	*((uint32_t *) params);
 
 	// check if this handle should belong to cosmosEx
-	if(!handleIsFromCE(atariHandle)) {									// not called with handle belonging to CosmosEx?
+	int16_t ceHandle = ceHandleOf(atariHandle);                         // CE handle, or standard handle Fforce()-d to CE file
+	if(ceHandle < 0) {									                // not called with handle belonging to CosmosEx?
 		CALL_OLD_GD(Fwrite, atariHandle, count, buffer);
 	}
 
-	uint16_t ceHandle = handleAtariToCE(atariHandle);						// convert high atari handle to little CE handle
+    return ceWrite(ceHandle, count, buffer);
+}
 
+// Fwrite() doesn't check the open mode - like TOS, writing through a handle opened for reading works (the host opens it
+// for writing too). Intentional, to reproduce TOS behavior.
+int32_t ceWrite(uint16_t ceHandle, uint32_t count, uint8_t *buffer)
+{
 	if(!fileBufs[ceHandle].isOpen) {                                    // file not open? fail - INVALID HANDLE
         return extendByteToDword(EIHNDL);
     }
+
+    int32_t res = fwrite_buffered(ceHandle, count, buffer);
+
+    if(fileBufs[ceHandle].shared) {                                     // other handles of this file must see it now
+        fileGroupAfterWrite(ceHandle);
+    }
+
+    return res;
+}
+
+static int32_t fwrite_buffered(uint16_t ceHandle, uint32_t count, uint8_t *buffer)
+{
+	uint32_t res = 0;
 
     fileBufs[ceHandle].bytesToEOFinvalid = 1;                           // mark that after this write the bytes to EOF will be invalid
 
@@ -539,6 +566,106 @@ void initFileBuffer(uint16_t ceHandle)
     fileBufs[ceHandle].bytesToEOF           = 0;
     fileBufs[ceHandle].bytesToEOFinvalid    = 1;                        // mark that the bytesToEOF is invalid
 	fileBufs[ceHandle].wCount               = 0;
+	fileBufs[ceHandle].refCount             = 0;
+	fileBufs[ceHandle].group                = ceHandle;
+	fileBufs[ceHandle].shared               = FALSE;
+}
+
+//--------------------------------------------------------------------------------------------------------------------
+// Handles of one host file. TOS has one buffer per file, so a write through one handle is seen by reads through another
+// at once. Here each handle has its own read / write buffer: while more handles are open on a file, their writes go
+// to the host at once and the read buffers of the others are dropped.
+
+void fileGroupOnOpen(uint16_t ceHandle)
+{
+    TFileBuffer *fb = &fileBufs[ceHandle];
+    fb->group   = ceHandle;
+    fb->shared  = FALSE;
+
+	commandShort[4] = GD_CUSTOM_getFileGroup;
+	commandShort[5] = ceHandle;
+
+	(*hdIf.cmd)(ACSI_READ, commandShort, CMD_LENGTH_SHORT, pDmaBuffer, 1);
+
+    if(!hdIf.success || hdIf.statusByte != E_OK) {                      // older host without this - no groups
+        return;
+    }
+
+    uint8_t first = pDmaBuffer[0];                                      // the lowest handle open on the same file
+
+    if(first == ceHandle || first >= MAX_FILES || !fileBufs[first].isOpen) {    // the only one
+        return;
+    }
+
+    uint8_t group = fileBufs[first].group;
+
+    uint16_t i;
+    for(i=0; i<MAX_FILES; i++) {
+        if(i != ceHandle && fileBufs[i].isOpen && fileBufs[i].group == group) {
+            commitChanges(i);                                           // its buffered writes to the host now
+            fileBufs[i].shared = TRUE;
+        }
+    }
+
+    fb->group   = group;
+    fb->shared  = TRUE;
+}
+
+void fileGroupOnClose(uint16_t ceHandle)
+{
+    TFileBuffer *fb = &fileBufs[ceHandle];
+
+    if(!fb->shared) {
+        return;
+    }
+
+    uint8_t oldGroup = fb->group, newGroup = 0xff, count = 0;
+    uint16_t i;
+
+    for(i=0; i<MAX_FILES; i++) {                                        // the others - the lowest of them is the new group
+        if(i != ceHandle && fileBufs[i].isOpen && fileBufs[i].group == oldGroup) {
+            if(newGroup == 0xff) {
+                newGroup = i;
+            }
+            count++;
+        }
+    }
+
+    for(i=0; i<MAX_FILES; i++) {
+        if(i != ceHandle && fileBufs[i].isOpen && fileBufs[i].group == oldGroup) {
+            fileBufs[i].group  = newGroup;                              // a new file opened with handle oldGroup isn't in it
+            fileBufs[i].shared = (count > 1);
+        }
+    }
+
+    fb->group   = ceHandle;
+    fb->shared  = FALSE;
+}
+
+static void fileGroupAfterWrite(uint16_t ceHandle)
+{
+    commitChanges(ceHandle);                                            // to the host now
+
+    uint8_t group = fileBufs[ceHandle].group;
+    uint16_t i;
+
+    for(i=0; i<MAX_FILES; i++) {
+        TFileBuffer *o = &fileBufs[i];
+
+        if(i == ceHandle || !o->isOpen || o->group != group) {
+            continue;
+        }
+
+        if(o->rCount != 0) {                                            // its read buffer might hold the old data
+            if(o->rStart != o->rCount) {                                // host is ahead of its position - move it back
+                fseek_hdif_command(o->currentPos, i, SEEK_SET);
+            }
+            o->rCount = 0;
+            o->rStart = 0;
+        }
+
+        o->bytesToEOFinvalid = 1;                                       // the file might be longer now
+    }
 }
 
 void getBytesToEof(uint16_t ceHandle)

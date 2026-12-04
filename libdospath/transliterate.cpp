@@ -189,6 +189,10 @@ void transliterateToAscii(const std::string& in, std::string& out)
 
         pos += len;
 
+        if(cp >= 0x0300 && cp <= 0x036F) {     // combining mark (e.g. macOS stores 'e' + U+0301 for 'é') - the base letter is enough
+            continue;
+        }
+
         const TranslitItem* item = (const TranslitItem*) bsearch(&cp, translitTable, sizeof(translitTable) / sizeof(translitTable[0]), sizeof(TranslitItem), compareItems);
 
         if(item) {                      // known char - use its ASCII replacement (might be also empty, e.g. Cyrillic soft sign)
@@ -197,4 +201,137 @@ void transliterateToAscii(const std::string& in, std::string& out)
             out += '_';
         }
     }
+}
+
+//--------------------------------------------------------------------------------------------------------------------
+// Atari ST charset <-> host (UTF-8) names
+//
+// TOS stores any byte in a file name: '+ , ; = [ ]', the Atari chars 0x80 - 0xff, and Fcreate() even creates names with
+// '?' (TOS 1.04 - 3.06, '*' becomes '?'). On the host the name must be valid on Linux, macOS and Windows / FAT (VFAT,
+// exFAT USB sticks): the Atari chars which have a Unicode equivalent are stored as that UTF-8 char ('é' -> U+00E9),
+// '?' as the full width question mark U+FF1F, and any other Atari byte as a private use char U+F700 + byte - so the
+// name always comes back unchanged.
+
+// Unicode of Atari chars 0x80 - 0xb8 (the national letters and a few symbols); 0xb9 - 0xff go through U+F7xx
+static const uint16_t atariHighToUnicode[0xb9 - 0x80] = {
+    0x00C7, 0x00FC, 0x00E9, 0x00E2, 0x00E4, 0x00E0, 0x00E5, 0x00E7, 0x00EA, 0x00EB, 0x00E8, 0x00EF, 0x00EE, 0x00EC, 0x00C4, 0x00C5,   // 0x80
+    0x00C9, 0x00E6, 0x00C6, 0x00F4, 0x00F6, 0x00F2, 0x00FB, 0x00F9, 0x00FF, 0x00D6, 0x00DC, 0x00A2, 0x00A3, 0x00A5, 0x00DF, 0x0192,   // 0x90
+    0x00E1, 0x00ED, 0x00F3, 0x00FA, 0x00F1, 0x00D1, 0x00AA, 0x00BA, 0x00BF, 0x2310, 0x00AC, 0x00BD, 0x00BC, 0x00A1, 0x00AB, 0x00BB,   // 0xa0
+    0x00E3, 0x00F5, 0x00D8, 0x00F8, 0x0153, 0x0152, 0x00C0, 0x00C3, 0x00D5                                                            // 0xb0
+};
+
+#define ATARI_QUESTION_MARK_UNICODE     0xFF1F      // '?' from TOS Fcreate()
+#define ATARI_PRIVATE_USE_BASE          0xF700      // other Atari bytes: U+F700 + byte
+
+static void appendUtf8(std::string& out, uint32_t cp)
+{
+    if(cp < 0x80) {
+        out += (char) cp;
+    } else if(cp < 0x800) {
+        out += (char) (0xC0 | (cp >> 6));
+        out += (char) (0x80 | (cp & 0x3F));
+    } else {                            // everything here is below U+10000
+        out += (char) (0xE0 | (cp >> 12));
+        out += (char) (0x80 | ((cp >> 6) & 0x3F));
+        out += (char) (0x80 | (cp & 0x3F));
+    }
+}
+
+// Atari char -> Unicode code point; 0 for plain ASCII (stays as is)
+static uint32_t atariCharToUnicode(unsigned char c)
+{
+    if(c == '?') {
+        return ATARI_QUESTION_MARK_UNICODE;
+    }
+
+    if(c < 0x80) {
+        return 0;
+    }
+
+    if(c < 0xb9) {
+        return atariHighToUnicode[c - 0x80];
+    }
+
+    return ATARI_PRIVATE_USE_BASE + c;
+}
+
+// Unicode code point -> Atari char; 0 when there is none
+static unsigned char unicodeToAtariChar(uint32_t cp)
+{
+    if(cp == ATARI_QUESTION_MARK_UNICODE) {
+        return '?';
+    }
+
+    if(cp >= ATARI_PRIVATE_USE_BASE + 0xb9 && cp <= ATARI_PRIVATE_USE_BASE + 0xff) {
+        return (unsigned char) (cp - ATARI_PRIVATE_USE_BASE);
+    }
+
+    for(int i=0; i<(int) (sizeof(atariHighToUnicode) / sizeof(atariHighToUnicode[0])); i++) {
+        if(atariHighToUnicode[i] == cp) {
+            return (unsigned char) (0x80 + i);
+        }
+    }
+
+    return 0;
+}
+
+void atariNameToHost(const std::string& in, std::string& out, bool convertQuestionMark)
+{
+    out.clear();
+    out.reserve(in.size() * 2);
+
+    for(size_t i=0; i<in.size(); i++) {
+        unsigned char c = (unsigned char) in[i];
+
+        if(c == '?' && !convertQuestionMark) {      // wildcard in a search - keep it
+            out += (char) c;
+            continue;
+        }
+
+        uint32_t cp = atariCharToUnicode(c);
+
+        if(cp == 0) {                   // plain ASCII
+            out += (char) c;
+        } else {
+            appendUtf8(out, cp);
+        }
+    }
+}
+
+bool hostNameToAtari(const std::string& in, std::string& out)
+{
+    out.clear();
+
+    size_t pos = 0;
+    while(pos < in.size()) {
+        unsigned char c = (unsigned char) in[pos];
+
+        if(c < 0x80) {                  // plain ASCII - only what TOS would have in a name (a-z gets upper case by TOS)
+            if(c <= ' ' || c == '?' || c == '*' || (c >= 'a' && c <= 'z')) {
+                return false;
+            }
+
+            out += (char) c;
+            pos++;
+            continue;
+        }
+
+        uint32_t cp;
+        int len = decodeUtf8(in, pos, cp);
+
+        if(len == 0) {                  // not valid UTF-8
+            return false;
+        }
+
+        unsigned char atari = unicodeToAtariChar(cp);
+
+        if(atari == 0) {                // no Atari char for this
+            return false;
+        }
+
+        out += (char) atari;
+        pos += len;
+    }
+
+    return true;
 }

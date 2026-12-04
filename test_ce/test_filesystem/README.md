@@ -62,3 +62,24 @@ fs A A
 - DTAs must be on even addresses - TOS writes words into them (CE_DD doesn't care).
 - TOS 1.02 (GEMDOS 0.13) differs from 1.04 in many places: no archive bit on new files, folders can't be renamed or
   moved, Fdatime get returns the date in D0, Fattrib sets any bits. TOS 1.04, 1.62 and 2.06 gave identical results.
+
+## TOS quirks the CE drive copies on purpose
+
+Intentional, to reproduce TOS behavior (old software might rely on it) - marked so in the tests and in the CE sources:
+
+- `Fwrite()` through a handle opened for reading (`Fopen(name, 0)`) writes (0907) - the host opens mode 0 for writing
+  too, if the file isn't read only.
+- `Fcreate()` with wildcards creates the name with `?` on TOS 1.04 - 3.06 (`STAR*.TXT` -> `STAR????.TXT`, 080d / 080e),
+  TOS 4 returns EBADRQ. On the host the `?` is U+FF1F (`?` can't be stored on Windows / FAT).
+- Writing doesn't change the file date on TOS 1.04 - 3.06 - it keeps the one from Fopen / Fcreate / Fdatime (0723,
+  0727). TOS 4 updates the date on write, so CE does too when CE_DD reports TOS 4.
+
+Names: `+ , ; = [ ]` stay as they are, Atari chars 0x80 - 0xb8 are stored as their UTF-8 equivalent, other high chars
+as U+F700 + char - the Atari gets the same name back (080a - 080c). Host names which TOS couldn't create (lower case,
+long) are still shortened / transliterated (`Café.txt` -> `CAFE.TXT`).
+
+Fforce / Fdup of CE files (0910 - 0912) work in CE_DD, also for Cconws / Cconout / Cconin ... of a forced standard
+handle. Two handles on one file see each other's writes at once (0901 / 0902).
+
+Handles: CE files get Atari handles 80 - 119, 40 open files at most (all processes together). Native TOS 4.04 gives
+19 per process, TOS 1.04 / 2.06 halt with 'OUT OF INTERNAL MEMORY' first - see above.

@@ -85,6 +85,7 @@ static void testHandles(void)
     rec_x("write", Fwrite(100, 4, b));
     rec_x("seek", Fseek(0, 100, 0));
 
+    // TOS doesn't check the open mode on Fwrite - CE copies it, intentional to reproduce TOS behavior
     rec_test(0x0907, "Fwrite on read only handle");
     f1 = Fopen("TWO.TXT", 0);
     rec_x("write", Fwrite((int16_t) f1, 4, "WXYZ"));
@@ -135,14 +136,21 @@ static void testHandles(void)
     int32_t saved = Fdup(1);
     rec_x("dup", saved >= 0 ? 1 : saved);
     res = Fforce(1, (int16_t) f1);
-    rec_x("force", res);
-    if(res == 0) {
+    if(res == 0) {                                          // nothing to the screen (= the file) until stdout is back
         Fwrite(1, 6, "hello\n");                            // through GEMDOS handle 1
         Fforce(1, (int16_t) saved);
     }
+    rec_x("force", res);
     if(saved >= 0) Fclose((int16_t) saved);
     Fclose((int16_t) f1);
     rec_x("size", fileSize("STDOUT.TXT"));
+    f1 = Fopen("STDOUT.TXT", 0);
+    if(f1 >= 0) {
+        memset(b, 0, sizeof(b));
+        Fread((int16_t) f1, sizeof(b) - 1, b);
+        Fclose((int16_t) f1);
+        rec_xs("data", b);
+    }
 
     rec_test(0x0911, "Fforce stdin from file");
     makeFile("STDIN.TXT", 10);

@@ -8,6 +8,7 @@
 #include <dirent.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <utime.h>
 #include <errno.h>
 
 #include "../../misc/global.h"
@@ -55,6 +56,8 @@ TranslatedDisk::TranslatedDisk(AcsiDataTrans *dt, THwConfig* hwConfig)
         files[i].hostHandle     = NULL;
         files[i].atariHandle    = EIHNDL;
         files[i].hostPath       = "";
+        files[i].written        = false;
+        files[i].keepTime       = 0;
     }
 
     loadSettings();
@@ -220,6 +223,7 @@ void TranslatedDisk::processCommand(uint8_t *cmd)
         case GD_CUSTOM_getRWdataCnt:    onRWDataCount(cmd);             break;
         case GD_CUSTOM_Fsnext_last:     onFsnext_last(cmd);             break;
         case GD_CUSTOM_getBytesToEOF:   getByteCountToEndOfFile(cmd);   break;
+        case GD_CUSTOM_getFileGroup:    onGetFileGroup(cmd);            break;
         case GD_CUSTOM_setBootDrive:    onSetBootDrive(cmd);            break;
 
         // BIOS functions we need to support
@@ -469,6 +473,42 @@ void TranslatedDisk::closeAllFiles(void)
     }
 }
 
+void TranslatedDisk::fileOpened(int index, FILE *f, const std::string &hostPath)
+{
+    files[index].hostHandle     = f;
+    files[index].atariHandle    = index;                            // handles 0 - 5 are reserved on Atari
+    files[index].hostPath       = hostPath;
+    files[index].written        = false;
+
+    struct stat st;
+    files[index].keepTime = (fstat(fileno(f), &st) == 0) ? st.st_mtime : time(NULL);
+}
+
+void TranslatedDisk::fileWritten(int index)
+{
+    if(!isTos4()) {                     // TOS 1.04 - 3.06 keep the file date on write (keepTime), TOS 4 updates it like the host
+        files[index].written = true;
+    }
+    fflush(files[index].hostHandle);                                // other handles of this file must see the data now
+
+    for(int i=0; i<MAX_FILES; i++) {                                // other handles of the same file - their stdio read buffers are stale
+        if(i != index && files[i].hostHandle != NULL && sameHostFile(i, index)) {
+            fseek(files[i].hostHandle, ftell(files[i].hostHandle), SEEK_SET);  // seek drops the buffered data
+        }
+    }
+}
+
+bool TranslatedDisk::sameHostFile(int index1, int index2)
+{
+    struct stat st1, st2;
+
+    if(fstat(fileno(files[index1].hostHandle), &st1) != 0 || fstat(fileno(files[index2].hostHandle), &st2) != 0) {
+        return files[index1].hostPath == files[index2].hostPath;
+    }
+
+    return st1.st_dev == st2.st_dev && st1.st_ino == st2.st_ino;
+}
+
 void TranslatedDisk::closeFileByIndex(int index)
 {
     if(index < 0 || index >= MAX_FILES) {
@@ -477,7 +517,15 @@ void TranslatedDisk::closeFileByIndex(int index)
 
     if(files[index].hostHandle != NULL) {   // if file is open, close it
         fclose(files[index].hostHandle);
+
+        if(files[index].written) {          // like TOS: writing doesn't change the file date (see TranslatedFiles::keepTime)
+            utimbuf ut;
+            ut.actime   = files[index].keepTime;
+            ut.modtime  = files[index].keepTime;
+            utime(files[index].hostPath.c_str(), &ut);
+        }
     }
+    files[index].written        = false;
 
     // now init the vars
     files[index].hostHandle     = NULL;
@@ -1285,6 +1333,7 @@ const char *TranslatedDisk::functionCodeToName(int code)
         case GD_CUSTOM_getConfig:       return "GD_CUSTOM_getConfig";
         case GD_CUSTOM_ftell:           return "GD_CUSTOM_ftell";
         case GD_CUSTOM_getRWdataCnt:    return "GD_CUSTOM_getRWdataCnt";
+        case GD_CUSTOM_getFileGroup:    return "GD_CUSTOM_getFileGroup";
         case GD_CUSTOM_Fsnext_last:     return "GD_CUSTOM_Fsnext_last";
         case GD_CUSTOM_getBytesToEOF:   return "GD_CUSTOM_getBytesToEOF";
         case GD_CUSTOM_setBootDrive:    return "GD_CUSTOM_setBootDrive";
@@ -1380,8 +1429,11 @@ void TranslatedDisk::convertAtariASCIItoPc(char *path)
 {
     int i, len;
 
-    const char *allowed = "!#$%&'()~^@-_{}";
-    #define ALLOWED_COUNT   15
+    // like TOS: also '+ , ; = [ ]' (every host can store them) and the Atari chars 0x80 - 0xff - those are kept here and
+    // become UTF-8 (or U+F7xx) host chars in libdospath (atariNameToHost), so the Atari gets the same name back.
+    // '< > | "' and control chars still become '_' - Windows / FAT can't store them.
+    const char *allowed = "!#$%&'()~^@-_{};=";
+    #define ALLOWED_COUNT   17
 
     len = strlen(path);
 
@@ -1437,6 +1489,10 @@ void TranslatedDisk::convertAtariASCIItoPc(char *path)
         //------------------------
         // if it's not from the supported chars, try to convert it
         unsigned int uin    = (unsigned char) in;
+
+        if(uin >= 0x80) {                       // Atari char - keep it (see above)
+            continue;
+        }
         char conv           = asciiAtariToPc[uin];
 
         if(conv == 0) {                                                 // we don't have a good replacement? replace with '_'

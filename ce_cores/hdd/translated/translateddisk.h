@@ -41,6 +41,12 @@ typedef struct {
     std::string hostPath;                   // where is the file on host file system
 
     uint32_t lastDataCount;                    // stores the data count that got on the last read / write operation
+
+    // TOS 1.04 - 3.06 don't change the date of a file when writing to it - the date from Fopen() / Fcreate() / Fdatime()
+    // stays (TOS 4 updates it). Intentional, to reproduce TOS behavior: on close of a written file its host mtime is set
+    // back to keepTime ('written' is never set on TOS 4).
+    time_t keepTime;
+    bool   written;
 } TranslatedFiles;
 
 #define MAX_FILES       40                  // maximum open files count, 40 is the value from EmuTOS
@@ -192,6 +198,7 @@ private:
     void onFtell(uint8_t *cmd);            // this is needed after Fseek
     void onRWDataCount(uint8_t *cmd);      // when Fread / Fwrite doesn't process all the data, this returns the count of processed data
     void onFsnext_last(uint8_t *cmd);      // after last Fsnext() call this to release the findStorage
+    void onGetFileGroup(uint8_t *cmd);              // lowest handle open on the same host file - CE_DD keeps such handles coherent
     void getByteCountToEndOfFile(uint8_t *cmd);    // should be used with Fread() to know the exact count of bytes to the end of file, so the memory after the last valid byte won't get corrupted
 
     // BIOS functions we need to support
@@ -217,6 +224,10 @@ private:
     int findFileHandleSlot(int atariHandle);
 
     void closeFileByIndex(int index);
+    void fileOpened(int index, FILE *f, const std::string &hostPath);  // store the new open file, remember its time
+    void fileWritten(int index);                                       // after host write: flush, drop other handles' stdio buffers
+    bool sameHostFile(int index1, int index2);
+    static std::string expandStarToQuestionMarks(const std::string &name);   // 'STAR*.TXT' -> 'STAR????.TXT' (8.3 fields)
     void closeAllFiles(void);
 
     const char *functionCodeToName(int code);

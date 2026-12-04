@@ -191,6 +191,8 @@ void test07(void)
     }
     recDtaDate("DT.TXT");
 
+    // TOS 1.04 - 3.06 don't change the file date on Fwrite (0723, 0727), TOS 4 does - CE copies both, intentional to
+    // reproduce TOS behavior
     rec_test(0x0723, "Fdatime set, then Fwrite, close");
     f = Fopen("DT.TXT", 2);
     if(f >= 0) {
