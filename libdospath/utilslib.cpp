@@ -17,7 +17,7 @@
 #include <dirent.h>
 #include <stdarg.h>
 #include <fcntl.h>
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__) || defined(__CYGWIN__)     // Cygwin: user.* names, kept as NTFS extended attributes
 #include <sys/xattr.h>
 #define HAVE_XATTR
 #endif

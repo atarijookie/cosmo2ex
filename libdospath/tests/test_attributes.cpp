@@ -49,32 +49,49 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_getAttributes - dir, read only from write per
     CHECK_FALSE(ldp_getAttributes(p("d/notthere"), a));
 }
 
+// can the scratch dir keep hidden / system / archive in the extended attribute? (not on every OS / filesystem, e.g.
+// Cygwin without NTFS extended attributes, tmpfs on older Linux) - without it they read back as the default (archive)
+static bool xattrsWork(const std::string& probe)
+{
+    sh("touch " + probe);
+    uint8_t a = 0;
+    bool ok = ldp_setAttributes(probe, FA_SYSTEM) && ldp_getAttributes(probe, a) && a == FA_SYSTEM;
+    sh("rm -f " + probe);
+    if(!ok) {
+        MESSAGE("no extended attributes here - hidden / system / archive checked as not kept");
+    }
+    return ok;
+}
+
 TEST_CASE_FIXTURE(ScratchDir, "ldp_setAttributes - read only is write permission, the rest in the extended attribute")
 {
     sh("mkdir -p " + p("d"));
     sh("touch " + p("d/f"));
     sh("chmod 664 " + p("d/f"));
 
+    const bool xa = xattrsWork(p("d/probe"));
+    const uint8_t fileDefault = FA_ARCHIVE;             // what a file without the xattr reads as
+
     REQUIRE(ldp_setAttributes(p("d/f"), FA_READONLY));
     CHECK(modeOf(p("d/f")) == 0444);                    // all write permissions removed
 
     uint8_t a;
     REQUIRE(ldp_getAttributes(p("d/f"), a));
-    CHECK(a == FA_READONLY);                            // archive cleared too
+    CHECK(a == (xa ? FA_READONLY : (FA_READONLY | fileDefault)));     // archive cleared too
 
     REQUIRE(ldp_setAttributes(p("d/f"), 0));
     CHECK(modeOf(p("d/f")) == 0644);                    // owner can write again
     REQUIRE(ldp_getAttributes(p("d/f"), a));
-    CHECK(a == 0);
+    CHECK(a == (xa ? 0 : fileDefault));
 
     REQUIRE(ldp_setAttributes(p("d/f"), FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE));
     CHECK(modeOf(p("d/f")) == 0644);
     REQUIRE(ldp_getAttributes(p("d/f"), a));
-    CHECK(a == (FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE));   // (on a filesystem with extended attributes - ext4, APFS)
+    CHECK(a == (xa ? (FA_HIDDEN | FA_SYSTEM | FA_ARCHIVE) : fileDefault));
 
     REQUIRE(ldp_setAttributes(p("d/f"), FA_READONLY | FA_HIDDEN));    // xattr set before write permission goes
     REQUIRE(ldp_getAttributes(p("d/f"), a));
-    CHECK(a == (FA_READONLY | FA_HIDDEN));
+    CHECK(a == (xa ? (FA_READONLY | FA_HIDDEN) : (FA_READONLY | fileDefault)));
 
     REQUIRE(ldp_setAttributes(p("d/f"), FA_ARCHIVE));   // the default again
     REQUIRE(ldp_getAttributes(p("d/f"), a));
@@ -84,7 +101,7 @@ TEST_CASE_FIXTURE(ScratchDir, "ldp_setAttributes - read only is write permission
     sh("mkdir -p " + p("d/dir"));
     REQUIRE(ldp_setAttributes(p("d/dir"), FA_DIR | FA_ARCHIVE));
     REQUIRE(ldp_getAttributes(p("d/dir"), a));
-    CHECK(a == (FA_DIR | FA_ARCHIVE));
+    CHECK(a == (xa ? (FA_DIR | FA_ARCHIVE) : FA_DIR));
 
     CHECK_FALSE(ldp_setAttributes(p("d/notthere"), FA_READONLY));
 }
