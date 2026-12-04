@@ -47,6 +47,10 @@ typedef struct {
     // back to keepTime ('written' is never set on TOS 4).
     time_t keepTime;
     bool   written;
+
+    // TOS 1.04 - 3.06: Fdelete() of an open file deletes it, but the following Fclose() returns EINTRN. Intentional,
+    // to reproduce TOS behavior (TOS 4 closes it fine).
+    bool   deleted;
 } TranslatedFiles;
 
 #define MAX_FILES       40                  // maximum open files count, 40 is the value from EmuTOS
@@ -224,6 +228,7 @@ private:
     int findFileHandleSlot(int atariHandle);
 
     void closeFileByIndex(int index);
+    void markOpenFilesDeleted(const struct stat &st);              // TOS 1.04 - 3.06: their Fclose() will be EINTRN
     void fileOpened(int index, FILE *f, const std::string &hostPath);  // store the new open file, remember its time
     void fileWritten(int index);                                       // after host write: flush, drop other handles' stdio buffers
     bool sameHostFile(int index1, int index2);

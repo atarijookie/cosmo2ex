@@ -77,6 +77,11 @@ Intentional, to reproduce TOS behavior (old software might rely on it) - marked 
   time can't hold it, so CE keeps it in the extended attribute `user.atari.datetime` with the host mtime it belongs to
   (ignored once the file changes).
 - `Frename()` to the file's own name is EACCDN (045d).
+- `Fdelete()` with a wildcard deletes the first matching file on TOS 1.04 - 3.06 (0464), TOS 4 returns EBADRQ. 'First'
+  is the first slot of the TOS folder - CE takes the oldest file (host creation time, then name), also for `Fopen()`.
+- `Fdelete()` of an open file deletes it, but its `Fclose()` returns EINTRN on TOS 1.04 - 3.06 (090b), TOS 4 returns 0.
+- `Frename()` of a folder into another folder is EACCDN on TOS 1.04 - 3.06 (045a) - a folder is renamed only in place.
+  TOS 4 moves it.
 - A `.NAME` created by the Atari is a normal file, not hidden (0807) - its attributes go to `user.atari.attribs`; files
   starting with `.` made on the host (no such xattr) are still hidden, Mac / Unix style.
 

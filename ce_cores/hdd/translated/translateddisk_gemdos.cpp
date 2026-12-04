@@ -844,6 +844,21 @@ void TranslatedDisk::onFrename(uint8_t *cmd)
         return;
     }
 
+    // TOS 1.04 - 3.06 rename a folder only in place - moving it into another folder is EACCDN (TOS 4 moves it).
+    // Intentional, to reproduce TOS behavior.
+    if(!isTos4() && stat(oldHostName.c_str(), &stOld) == 0 && S_ISDIR(stOld.st_mode)) {
+        size_t sepOld = fullAtariPathOld.rfind('/');
+        size_t sepNew = fullAtariPathNew.rfind('/');
+        std::string parentOld = (sepOld == std::string::npos) ? "" : fullAtariPathOld.substr(0, sepOld);
+        std::string parentNew = (sepNew == std::string::npos) ? "" : fullAtariPathNew.substr(0, sepNew);
+
+        if(atariDriveIndexOld != atariDriveIndexNew || strcasecmp(parentOld.c_str(), parentNew.c_str()) != 0) {
+            logHdd(LOG_DEBUG, "TranslatedDisk::onFrename - %s is a folder, TOS 1.04 - 3.06 don't move it to %s", oldHostName.c_str(), newHostName.c_str());
+            dataTrans->setStatus(EACCDN);
+            return;
+        }
+    }
+
     // TOS doesn't rename over an existing file / dir, but rename() would silently replace it. Unless it's the same item:
     // on a case-insensitive filesystem (APFS, FAT, NTFS) a new name differing only in case exists too - that's just
     // a change of case, and rename() does that.
@@ -909,9 +924,17 @@ void TranslatedDisk::onFdelete(uint8_t *cmd)
         return;
     }
 
-    if(isTos4() && pathContainsWildCards(lastAtariName(newAtariPath.c_str()).c_str())) {
-        dataTrans->setStatus(EBADRQ);
-        return;
+    if(pathContainsWildCards(lastAtariName(newAtariPath.c_str()).c_str())) {
+        if(isTos4()) {                              // TOS 4 refuses wildcards
+            dataTrans->setStatus(EBADRQ);
+            return;
+        }
+
+        // TOS 1.04 - 3.06 delete the first matching file only. Intentional, to reproduce TOS behavior.
+        if(!findFirstMatchingFile(fullAtariPath, atariDriveIndex, hostPath)) {
+            dataTrans->setStatus(EFILNF);
+            return;
+        }
     }
 
     //----------
@@ -952,6 +975,10 @@ void TranslatedDisk::onFdelete(uint8_t *cmd)
 
     if(res == 0) {                                  // file deleted?
         logHdd(LOG_DEBUG, "TranslatedDisk::onFdelete - %s - deleted, success", hostPath.c_str());
+
+        if(!isTos4()) {                             // TOS 1.04 - 3.06: Fclose() of a handle to it will be EINTRN
+            markOpenFilesDeleted(attr);
+        }
 
         dataTrans->setStatus(E_OK);
         return;
@@ -1349,8 +1376,34 @@ void TranslatedDisk::onFopen(uint8_t *cmd)
     dataTrans->setStatus(files[index].atariHandle);                 // return the handle
 }
 
+// When a host file was created: birth time if the filesystem keeps it, else its modification time. Used to find the
+// 'first' file - TOS goes through the dir in slot order, which is creation order unless a slot got reused.
+static bool hostCreationTime(const std::string &hostPath, struct timespec &ts)
+{
+#ifdef STATX_BTIME
+    struct statx stx;
+    if(statx(AT_FDCWD, hostPath.c_str(), 0, STATX_BTIME | STATX_MTIME, &stx) == 0) {
+        struct statx_timestamp t = (stx.stx_mask & STATX_BTIME) ? stx.stx_btime : stx.stx_mtime;
+        ts.tv_sec  = t.tv_sec;
+        ts.tv_nsec = t.tv_nsec;
+        return true;
+    }
+#endif
+    struct stat st;
+    if(stat(hostPath.c_str(), &st) != 0) {
+        return false;
+    }
+#ifdef __APPLE__
+    ts = st.st_mtimespec;
+#else
+    ts = st.st_mtim;
+#endif
+    return true;
+}
+
 // fullAtariPath ends with a wildcard name - find the first file (not dir / hidden / system, like Fsfirst() with attribs
-// 0) matching it, return its host path
+// 0) matching it, return its host path. 'First' like on TOS: the oldest one (see hostCreationTime), then by name -
+// the host lists a dir in its own order.
 bool TranslatedDisk::findFirstMatchingFile(const std::string &fullAtariPath, int atariDriveIndex, std::string &hostPath)
 {
     std::string searchHostPath;
@@ -1362,24 +1415,41 @@ bool TranslatedDisk::findFirstMatchingFile(const std::string &fullAtariPath, int
     sp.addUpDir = false;
     sp.internal = NULL;
 
+    std::string atariDir = fullAtariPath;
+    size_t sep = atariDir.rfind('/');
+    atariDir = (sep == std::string::npos) ? std::string("") : atariDir.substr(0, sep);
+
+    bool found = false;
+    std::string bestName;
+    struct timespec bestTime = {0, 0};
+
     DiskItem di;
     while(ldp_findFirstAndNext(sp, di)) {
         if(!tosAttribsMatch(di.attribs, 0)) {
             continue;
         }
 
-        sp.closeNow = true;
-        ldp_findFirstAndNext(sp, di);           // release the search
+        std::string matchHostPath;
+        createFullHostPath(atariDir + "/" + di.name, atariDriveIndex, matchHostPath);
 
-        std::string atariPath = fullAtariPath;
-        size_t sep = atariPath.rfind('/');
-        atariPath = ((sep == std::string::npos) ? std::string("") : atariPath.substr(0, sep)) + "/" + di.name;
-        createFullHostPath(atariPath, atariDriveIndex, hostPath);
-        logHdd(LOG_DEBUG, "TranslatedDisk::findFirstMatchingFile - %s -> %s", fullAtariPath.c_str(), hostPath.c_str());
-        return true;
+        struct timespec ts = {0, 0};
+        hostCreationTime(matchHostPath, ts);
+
+        bool better = !found || ts.tv_sec < bestTime.tv_sec ||
+                      (ts.tv_sec == bestTime.tv_sec && (ts.tv_nsec < bestTime.tv_nsec ||
+                      (ts.tv_nsec == bestTime.tv_nsec && di.name < bestName)));
+        if(better) {
+            found    = true;
+            bestName = di.name;
+            bestTime = ts;
+            hostPath = matchHostPath;
+        }
     }
 
-    return false;
+    if(found) {
+        logHdd(LOG_DEBUG, "TranslatedDisk::findFirstMatchingFile - %s -> %s", fullAtariPath.c_str(), hostPath.c_str());
+    }
+    return found;
 }
 
 void TranslatedDisk::onFclose(uint8_t *cmd)
@@ -1405,9 +1475,10 @@ void TranslatedDisk::onFclose(uint8_t *cmd)
 
     logHdd(LOG_DEBUG, "TranslatedDisk::onFclose - closing handle %d (index %d)", handle, index);
 
+    bool deleted = files[index].deleted;                            // Fdelete()-d while open (TOS 1.04 - 3.06 only)
     closeFileByIndex(index);                                        // close the file (keeps its date like TOS), clear the struct
 
-    dataTrans->setStatus(E_OK);                                     // ok!
+    dataTrans->setStatus(deleted ? EINTRN : E_OK);                  // intentional: TOS 1.04 - 3.06 return EINTRN for a deleted file
 }
 
 void TranslatedDisk::onFdatime(uint8_t *cmd)

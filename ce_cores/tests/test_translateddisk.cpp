@@ -1015,6 +1015,74 @@ TEST_CASE("translated disk: Fcreate with wildcards creates 'STAR????.TXT' on TOS
     CHECK(h.call(GEMDOS_Fcreate, {0}, "D:\\NEW*.TXT") == (uint8_t) EBADRQ);
 }
 
+TEST_CASE("translated disk: Fdelete with a wildcard deletes the first match on TOS 1.04 - 3.06 (intentional), TOS 4 refuses")
+{
+    TranslatedDiskHarness h;
+    h.touch("WILD1");
+    usleep(20000);
+    h.touch("WILD2");
+
+    h.hwConfig.tosVersion = 0x404;
+    CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\WILD*") == (uint8_t) EBADRQ);
+    CHECK(hostNames(h.drive) == std::vector<std::string>({"WILD1", "WILD2"}));
+
+    h.hwConfig.tosVersion = 0x104;
+    CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\WILD*") == E_OK);
+    CHECK(hostNames(h.drive) == std::vector<std::string>({"WILD2"}));    // the first (oldest) one, like TOS
+    CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\WILD?") == E_OK);
+    CHECK(hostNames(h.drive).empty());
+    CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\WILD*") == (uint8_t) EFILNF);
+
+    h.touch("NEWB");                                            // created first - first in a TOS dir, though not by name
+    usleep(20000);
+    h.touch("NEWA");
+    CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\NEW*") == E_OK);
+    CHECK(hostNames(h.drive) == std::vector<std::string>({"NEWA"}));
+}
+
+TEST_CASE("translated disk: Fdelete of an open file - its Fclose is EINTRN on TOS 1.04 - 3.06 (intentional), OK on TOS 4")
+{
+    TranslatedDiskHarness h;
+    for(uint16_t tos : {0x104, 0x306, 0x404}) {
+        h.hwConfig.tosVersion = tos;
+        h.touch("OPEN.TXT");
+        h.touch("OTHER.TXT");
+        uint8_t handle = h.call(GEMDOS_Fopen, {0}, "D:\\OPEN.TXT");
+        uint8_t other  = h.call(GEMDOS_Fopen, {0}, "D:\\OTHER.TXT");
+        REQUIRE(handle < 0x80);
+        REQUIRE(other < 0x80);
+
+        CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\OPEN.TXT") == E_OK);
+        CHECK(access(h.host("OPEN.TXT").c_str(), F_OK) != 0);
+        CHECK(h.call(GEMDOS_Fclose, {}, "", handle) == (tos == 0x404 ? E_OK : (uint8_t) EINTRN));
+        CHECK(h.call(GEMDOS_Fclose, {}, "", handle) == E_NOTHANDLED);    // closed anyway
+        CHECK(h.call(GEMDOS_Fclose, {}, "", other) == E_OK);             // other files aren't touched
+        CHECK(h.call(GEMDOS_Fdelete, {}, "D:\\OTHER.TXT") == E_OK);
+    }
+}
+
+TEST_CASE("translated disk: Frename moves a folder to another folder only on TOS 4 - 1.04 - 3.06 rename it in place (intentional)")
+{
+    TranslatedDiskHarness h;
+    REQUIRE(mkdir(h.host("DIR").c_str(), 0755) == 0);
+    REQUIRE(mkdir(h.host("OTHER").c_str(), 0755) == 0);
+    REQUIRE(mkdir(h.host("OTHER/SUB").c_str(), 0755) == 0);
+    h.touch("DIR/IN.TXT");
+
+    h.hwConfig.tosVersion = 0x206;
+    CHECK(frename(h, "D:\\DIR", "D:\\OTHER\\DIR") == (uint8_t) EACCDN);
+    CHECK(frename(h, "D:\\OTHER\\SUB", "D:\\SUB") == (uint8_t) EACCDN);           // not up either
+    CHECK(frename(h, "D:\\OTHER\\SUB", "D:\\OTHER\\..\\SUB") == (uint8_t) EACCDN);
+    CHECK(frename(h, "D:\\DIR", "D:\\DIR2") == E_OK);                             // in place - fine
+    CHECK(frename(h, "D:\\OTHER\\SUB", "D:\\OTHER\\..\\OTHER\\SUB2") == E_OK); // the same folder, other path
+    CHECK(frename(h, "D:\\DIR2\\IN.TXT", "D:\\OTHER\\IN.TXT") == E_OK);         // files still move
+
+    h.hwConfig.tosVersion = 0x404;
+    CHECK(frename(h, "D:\\DIR2", "D:\\OTHER\\DIR2") == E_OK);
+    struct stat st;
+    CHECK(stat(h.host("OTHER/DIR2").c_str(), &st) == 0);
+}
+
 TEST_CASE("translated disk: '+ , ; = [ ]' and Atari chars are kept in names, like on TOS")
 {
     TranslatedDiskHarness h;

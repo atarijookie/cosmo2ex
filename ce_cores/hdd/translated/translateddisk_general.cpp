@@ -57,6 +57,7 @@ TranslatedDisk::TranslatedDisk(AcsiDataTrans *dt, THwConfig* hwConfig)
         files[i].atariHandle    = EIHNDL;
         files[i].hostPath       = "";
         files[i].written        = false;
+        files[i].deleted        = false;
         files[i].keepTime       = 0;
     }
 
@@ -479,6 +480,7 @@ void TranslatedDisk::fileOpened(int index, FILE *f, const std::string &hostPath)
     files[index].atariHandle    = index;                            // handles 0 - 5 are reserved on Atari
     files[index].hostPath       = hostPath;
     files[index].written        = false;
+    files[index].deleted        = false;
 
     struct stat st;
     files[index].keepTime = (fstat(fileno(f), &st) == 0) ? st.st_mtime : time(NULL);
@@ -494,6 +496,17 @@ void TranslatedDisk::fileWritten(int index)
     for(int i=0; i<MAX_FILES; i++) {                                // other handles of the same file - their stdio read buffers are stale
         if(i != index && files[i].hostHandle != NULL && sameHostFile(i, index)) {
             fseek(files[i].hostHandle, ftell(files[i].hostHandle), SEEK_SET);  // seek drops the buffered data
+        }
+    }
+}
+
+void TranslatedDisk::markOpenFilesDeleted(const struct stat &st)
+{
+    for(int i=0; i<MAX_FILES; i++) {
+        struct stat stOpen;
+        if(files[i].hostHandle != NULL && fstat(fileno(files[i].hostHandle), &stOpen) == 0 &&
+           stOpen.st_dev == st.st_dev && stOpen.st_ino == st.st_ino) {
+            files[i].deleted = true;
         }
     }
 }
@@ -518,7 +531,7 @@ void TranslatedDisk::closeFileByIndex(int index)
     if(files[index].hostHandle != NULL) {   // if file is open, close it
         fclose(files[index].hostHandle);
 
-        if(files[index].written) {          // like TOS: writing doesn't change the file date (see TranslatedFiles::keepTime)
+        if(files[index].written && !files[index].deleted) {    // like TOS: writing doesn't change the file date (see TranslatedFiles::keepTime)
             utimbuf ut;
             ut.actime   = files[index].keepTime;
             ut.modtime  = files[index].keepTime;
@@ -526,6 +539,7 @@ void TranslatedDisk::closeFileByIndex(int index)
         }
     }
     files[index].written        = false;
+    files[index].deleted        = false;
 
     // now init the vars
     files[index].hostHandle     = NULL;
