@@ -1,0 +1,7 @@
+# Run in the board editor with the schematic open (keeps sch+brd in sync): SCRIPT jlc_rot.scr
+# Eagle IPC packages have pin 1 top-left, pins vertical; JLC footprints lie horizontal -> +270
+ATTRIBUTE IC2 JLC_ROT '270';
+ATTRIBUTE IC3 JLC_ROT '270';
+ATTRIBUTE IC4 JLC_ROT '270';
+ATTRIBUTE IC5 JLC_ROT '270';
+ATTRIBUTE IC6 JLC_ROT '270';
