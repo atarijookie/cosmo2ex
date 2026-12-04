@@ -1,0 +1,3 @@
+# JLC_ROT is already in ce_fdd_v40.sch/.brd (hidden). Only rerun if re-adding; hide the texts afterwards.
+ATTRIBUTE IC6 JLC_ROT '180';
+ATTRIBUTE Q1 JLC_ROT '180';
