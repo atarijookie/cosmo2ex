@@ -278,27 +278,54 @@ void DirTranslator::toUpperCaseString(std::string &st)
     }
 }
 
-// Return 0 for a match, -1 for no match
-int DirTranslator::compareSearchStringAndFilename(const std::string& searchString, const std::string& filename)
+// name or search pattern to the 11 chars of a DOS dir entry - 8 name + 3 extension, space padded. In a pattern '*'
+// fills the rest of its field with '?' (so 'FILENAME.*2' is 'FILENAME???'). '.' and '..' are kept as they are on disk.
+static std::string toDosEntry(const std::string& in, bool isPattern)
 {
-    std::string ss1, ss2;
-    UtilsLib::splitFilenameFromExt(searchString, ss1, ss2);
+    std::string out(11, ' ');
 
-    std::string fn1, fn2;
-    UtilsLib::splitFilenameFromExt(filename, fn1, fn2);
-
-    // check if filename matches
-    int ires = fnmatch(ss1.c_str(), fn1.c_str(), FNM_PATHNAME);
-
-    if(ires != 0) {
-        return -1;
+    if(in == "." || in == "..") {
+        out.replace(0, in.size(), in);
+        return out;
     }
 
-    // check if extension matches
-    ires = fnmatch(ss2.c_str(), fn2.c_str(), FNM_PATHNAME);
+    size_t dot = in.find('.');
+    std::string name = in.substr(0, dot);
+    std::string ext  = (dot == std::string::npos) ? "" : in.substr(dot + 1);
 
-    if(ires != 0) {
-        return -1;
+    for(int f=0; f<2; f++) {
+        const std::string& src = f ? ext : name;
+        int start = f ? 8 : 0;
+        int len   = f ? 3 : 8;
+
+        for(int i=0; i<len && i<(int) src.size(); i++) {
+            char c = src[i];
+
+            if(isPattern && c == '*') {                     // '*' - the rest of this field is anything
+                for(int j=i; j<len; j++) {
+                    out[start + j] = '?';
+                }
+                break;
+            }
+
+            out[start + i] = (c >= 'a' && c <= 'z') ? (c - 32) : c;
+        }
+    }
+
+    return out;
+}
+
+// Return 0 for a match, -1 for no match. Matches like TOS does: both padded to 8 + 3 chars, '?' matches any char also
+// the padding (so '????????.???' finds 'A.B', '*' finds only names without extension, '.*' doesn't find '.').
+int DirTranslator::compareSearchStringAndFilename(const std::string& searchString, const std::string& filename)
+{
+    std::string pat  = toDosEntry(searchString, true);
+    std::string name = toDosEntry(filename, false);
+
+    for(int i=0; i<11; i++) {
+        if(pat[i] != '?' && pat[i] != name[i]) {
+            return -1;
+        }
     }
 
     return 0;

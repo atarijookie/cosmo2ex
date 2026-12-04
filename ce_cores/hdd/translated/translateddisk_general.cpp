@@ -653,6 +653,21 @@ bool TranslatedDisk::hostPathExists(std::string &hostPath, bool alsoCheckCaseIns
     return false;
 }
 
+bool TranslatedDisk::hostDirExists(const std::string &hostPath)
+{
+    struct stat st;
+    if(stat(hostPath.c_str(), &st) == 0) {
+        return S_ISDIR(st.st_mode);
+    }
+
+    std::string path = hostPath;                    // maybe in other case (updates the name in libdospath too)
+    if(!hostPathExists(path, true)) {
+        return false;
+    }
+
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
 bool TranslatedDisk::hostPathExists_caseInsensitive(std::string hostPath, std::string &justPath, std::string &originalFileName, std::string &foundFileName)
 {
     // clear path and filename which caller might use for found file
@@ -776,6 +791,7 @@ bool TranslatedDisk::createFullAtariPath(std::string inPartialAtariPath, std::st
     //logHdd(LOG_DEBUG, "TranslatedDisk::createFullAtariPath - inPartialAtariPath: %s", inPartialAtariPath.c_str());
 
     pathSeparatorAtariToHost(inPartialAtariPath);
+    cutNamesTo83(inPartialAtariPath);                               // 'LONGFILENAME.TEXT' is 'LONGFILE.TEX' on TOS
 
     //---------------------
     // if it's full path including drive letter, outAtariDriveIndex is in the path
@@ -906,6 +922,78 @@ void TranslatedDisk::removeDoubleDots(std::string &path)
     path = final;
 }
 
+// TOS knows only 8.3 names and silently cuts longer ones: 'LONGFILENAME.TXT' -> 'LONGFILE.TXT', 'NAME.TEXT' -> 'NAME.TEX',
+// 'A.B.C' -> 'A.B', 'NAME.' -> 'NAME', 'SP CE.TXT' -> 'SP' (a space ends the name). Without this the host created and
+// found the long names, which TOS programs then couldn't open by the name they used (they see 'LONGFI~1.TXT').
+// Works on a '/' separated path (with or without 'X:' in front), '.' and '..' and wildcards stay.
+void TranslatedDisk::cutNamesTo83(std::string &path)
+{
+    std::string out;
+    size_t start = 0;
+
+    if(path.size() >= 2 && path[1] == ':') {                // keep drive letter as it is
+        out = path.substr(0, 2);
+        start = 2;
+    }
+
+    while(start <= path.size()) {
+        size_t sep = path.find('/', start);
+        std::string part = path.substr(start, (sep == std::string::npos) ? std::string::npos : sep - start);
+
+        if(part != "." && part != "..") {
+            size_t space = part.find(' ');
+            if(space != std::string::npos) {
+                part.resize(space);
+            }
+
+            size_t dot = part.find('.');
+            std::string name = part.substr(0, dot);
+            std::string ext;
+
+            if(dot != std::string::npos) {
+                ext = part.substr(dot + 1);
+                size_t dot2 = ext.find('.');
+                if(dot2 != std::string::npos) {
+                    ext.resize(dot2);
+                }
+            }
+
+            if(name.size() > 8) name.resize(8);
+            if(ext.size() > 3)  ext.resize(3);
+
+            part = ext.empty() ? name : (name + "." + ext);
+        }
+
+        out += part;
+
+        if(sep == std::string::npos) {
+            break;
+        }
+
+        out += '/';
+        start = sep + 1;
+    }
+
+    path = out;
+}
+
+// TOS Fsfirst() attribute rules: attribs exactly FA_VOLUME - only the volume label; otherwise normal files (also read
+// only and archive ones) are always found, dirs / hidden / system items only when their bit is in the search attribs,
+// the label never.
+bool TranslatedDisk::tosAttribsMatch(uint8_t itemAttribs, uint8_t findAttribs)
+{
+    if(findAttribs == FA_VOLUME) {
+        return (itemAttribs & FA_VOLUME) != 0;
+    }
+
+    if(itemAttribs & FA_VOLUME) {
+        return false;
+    }
+
+    uint8_t special = itemAttribs & (FA_DIR | FA_HIDDEN | FA_SYSTEM);
+    return (special & ~findAttribs) == 0;
+}
+
 char TranslatedDisk::toUpperCase(char a)
 {
     if(a >= 'a' && a <= 'z') {      // if is lower case
@@ -1023,6 +1111,15 @@ int TranslatedDisk::getEmptyFindStorageIndex(void)
 
         if(findStorages[i]->dta == 0) {                         // found one findStorage, which is not used?
             return i;                                           // return index
+        }
+    }
+
+    // finished searches (Fsnext ran to the end) are kept - a copy of the DTA made before may still continue - but are
+    // the first to be reused
+    for(int i=0; i<MAX_FIND_STORAGES; i++) {
+        if(findStorages[i] != NULL && findStorages[i]->lastUse == 0) {
+            findStorages[i]->clear();
+            return i;
         }
     }
 
@@ -1282,6 +1379,17 @@ void TranslatedDisk::convertAtariASCIItoPc(char *path)
         }
 
         if(in == '?' || in == '*') {                                    // wild cards? ok
+            continue;
+        }
+
+        if(in == ' ') {                                                 // like TOS: a space ends the name - 'SP CE.TXT' is 'SP'
+            int end = i;
+            while(end < len && path[end] != '\\' && path[end] != '/') {  // drop the rest of this name
+                end++;
+            }
+            memmove(path + i, path + end, len - end + 1);               // + 1: with the terminator
+            len -= end - i;
+            i--;                                                        // check the char that moved here (separator / end)
             continue;
         }
 

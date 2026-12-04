@@ -5,6 +5,8 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <algorithm>
+#include <vector>
 #include <sys/statvfs.h>
 #include <dirent.h>
 #include <errno.h>
@@ -119,38 +121,73 @@ void TranslatedDisk::onDsetpath(uint8_t *cmd)
         return;
     }
 
-    std::string newAtariPath, hostPath;
-
     convertAtariASCIItoPc((char *) dataBuffer);     // try to fix the path with only allowed chars
-    newAtariPath =        (char *) dataBuffer;
+    std::string newAtariPath = (char *) dataBuffer;
 
-    bool        waitingForMount;
-    int         atariDriveIndex;
+    // Like TOS, go through the path one name at a time - each must be an existing dir. Just simplifying the path first
+    // (as for the other calls) accepted 'NOPE\..\DIR', a path to a file, and '..' above the root.
+    std::string p = newAtariPath;
+    pathSeparatorAtariToHost(p);
+    cutNamesTo83(p);
+
+    int atariDriveIndex = currentDriveIndex;
+    if(p.size() >= 2 && p[1] == ':') {              // with drive letter - 'X:\DIR' absolute, 'X:DIR' relative to X:'s path
+        atariDriveIndex = driveLetterToDriveIndex(p[0]);
+        p = p.substr(2);
+
+        if(atariDriveIndex == -1) {
+            logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - %s - not our drive", newAtariPath.c_str());
+            dataTrans->setStatus(E_NOTHANDLED);
+            return;
+        }
+    }
+
+    std::vector<std::string> parts;                 // the resulting dirs from root
+    if(p.empty() || p[0] != '/') {                  // relative: start in the current path of that drive
+        Utils::splitString(conf[atariDriveIndex].currentAtariPath, '/', parts);
+        parts.erase(std::remove(parts.begin(), parts.end(), std::string("")), parts.end());    // from the leading '/'
+    }
+
+    std::vector<std::string> newParts;
+    Utils::splitString(p, '/', newParts);
+
+    for(size_t i=0; i<newParts.size(); i++) {
+        std::string name = newParts[i];
+
+        if(name.empty() || name == ".") {           // 'A\\B' or 'A\' or '.'
+            continue;
+        }
+
+        if(name == "..") {
+            if(parts.empty()) {                     // above the root
+                logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - %s - '..' above the root", newAtariPath.c_str());
+                dataTrans->setStatus(EPTHNF);
+                return;
+            }
+            parts.pop_back();
+            continue;
+        }
+
+        Utils::toUpperCaseString(name);             // TOS stores the names as they are on disk - upper case
+        parts.push_back(name);
+
+        std::string atariPath, hostPath;
+        for(size_t j=0; j<parts.size(); j++) {
+            atariPath += HOSTPATH_SEPAR_STRING + parts[j];
+        }
+        createFullHostPath(atariPath, atariDriveIndex, hostPath);
+
+        if(!hostDirExists(hostPath)) {
+            logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - %s - %s isn't an existing dir", newAtariPath.c_str(), hostPath.c_str());
+            dataTrans->setStatus(EPTHNF);           // path not found - also for a file
+            return;
+        }
+    }
+
     std::string fullAtariPath;
-    res = createFullAtariPathAndFullHostPath(newAtariPath, fullAtariPath, atariDriveIndex, hostPath, waitingForMount);
-
-    if(!res) {                                      // the path doesn't bellong to us?
-        logHdd(LOG_ERROR, "TranslatedDisk::onDsetpath - newAtariPath: %s, createFullAtariPath failed!", newAtariPath.c_str());
-
-        dataTrans->setStatus(E_NOTHANDLED);         // if we don't have this, not handled
-        return;
+    for(size_t j=0; j<parts.size(); j++) {
+        fullAtariPath += HOSTPATH_SEPAR_STRING + parts[j];
     }
-
-    if(waitingForMount) {                           // if the path will be available in a while, but we're waiting for mount to finish now
-        logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath -- waiting for mount, call this function again to succeed later.");
-
-        dataTrans->setStatus(E_WAITING_FOR_MOUNT);
-        return;
-    }
-
-    if(!hostPathExists(hostPath, true)) {           // path doesn't exists?
-        logHdd(LOG_ERROR, "TranslatedDisk::onDsetpath - newAtariPath: %s, hostPathExist failed for %s", newAtariPath.c_str(), hostPath.c_str());
-
-        dataTrans->setStatus(EPTHNF);               // path not found
-        return;
-    }
-
-    //logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - newAtariPath: %s -> hostPath: %s", newAtariPath.c_str(), hostPath.c_str());
 
     if(currentDriveIndex != atariDriveIndex) {      // if we need to change the drive too
         currentDriveIndex   = atariDriveIndex;      // update the current drive index
@@ -159,9 +196,8 @@ void TranslatedDisk::onDsetpath(uint8_t *cmd)
         logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - current drive changed to %c", currentDriveLetter);
     }
 
-    logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - newAtariPath: %s, host path: %s, fullAtariPath: %s - success", newAtariPath.c_str(), hostPath.c_str(), fullAtariPath.c_str());
+    logHdd(LOG_DEBUG, "TranslatedDisk::onDsetpath - newAtariPath: %s, fullAtariPath: %s - success", newAtariPath.c_str(), fullAtariPath.c_str());
 
-    // if path exists, store it and return OK
     conf[currentDriveIndex].currentAtariPath = fullAtariPath;
     saveClientState();
     dataTrans->setStatus(E_OK);
@@ -212,6 +248,9 @@ bool TranslatedDisk::buildGemdosFindstorageData(TFindStorage& fs, const std::str
     uint8_t* bfr = fs.buffer;
     while(ldp_findFirstAndNext(sp, di)) {   // try to find item
         if(hideMissingTools && HostTools::hideOnConfigDrive(di.name)) {    // e.g. CE_BROWS.PRG without Chrome on the host
+            continue;
+        }
+        if(!tosAttribsMatch(di.attribs, findAttribs)) {     // e.g. a dir found by its exact name, but FA_DIR not asked for
             continue;
         }
         if(fs.count < fs.maxCount) {        // if still can fit in the buffer
@@ -302,7 +341,7 @@ void TranslatedDisk::onFsfirst(uint8_t *cmd)
         logHdd(LOG_DEBUG, "find attribs: 0x%02x -> %s", findAttribs, atts.c_str());
     }
 
-    bool waitingForMount, isInArchive;
+    bool waitingForMount, isInArchive = false;       // never set by createFullAtariPathAndFullHostPath() now (no archive mounting)
     int  atariDriveIndex;
     std::string fullAtariPath;
     res = createFullAtariPathAndFullHostPath(atariSearchString, fullAtariPath, atariDriveIndex, hostSearchString, waitingForMount, &isInArchive);
@@ -330,6 +369,23 @@ void TranslatedDisk::onFsfirst(uint8_t *cmd)
     Utils::splitFilenameFromPath(hostSearchString, justPath, justSearchString);
 
     bool rootDir = isRootDir(justPath);
+
+    if(findAttribs == FA_VOLUME) {                                  // only the volume label: TOS has it only in the root
+        if(!rootDir || isInArchive) {
+            dataTrans->setStatus(EFILNF);
+            return;
+        }
+
+        storeVolumeLabel(dta, atariDriveIndex);
+        dataTrans->setStatus(E_OK);
+        return;
+    }
+
+    if(!isInArchive && !hostDirExists(justPath)) {
+        logHdd(LOG_DEBUG, "TranslatedDisk::onFsfirst - dir %s doesn't exist", justPath.c_str());
+        dataTrans->setStatus(EPTHNF);                               // like TOS: missing dir is 'path not found'
+        return;
+    }
 
     //now use the dir translator to get the dir content
     bool configDriveRoot = rootDir && atariDriveIndex == configDriveIndex;
@@ -382,6 +438,33 @@ void TranslatedDisk::onFsfirst(uint8_t *cmd)
     dataTrans->setStatus(E_OK);                                     // OK!
 }
 
+// Fsfirst(..., FA_VOLUME) in the root - there's no label on the host, make one up: 'CE_DRV_C' ('CE_CFG_O' on the config drive)
+void TranslatedDisk::storeVolumeLabel(uint32_t dta, int atariDriveIndex)
+{
+    tempFindStorage.clear();
+
+    DiskItem di;
+    di.name = std::string(atariDriveIndex == configDriveIndex ? "CE_CFG_" : "CE_DRV_") + (char) ('A' + atariDriveIndex);
+    di.attribs = FA_VOLUME;
+    di.size = 0;
+    time_t now = time(NULL);
+    localtime_r(&now, &di.datetime);
+
+    diskItemToAtariFindStorageItem(di, tempFindStorage.buffer, false);
+    tempFindStorage.count = 1;
+
+    int index = getFindStorageIndexByDta(dta);
+    if(index == -1) {
+        index = getEmptyFindStorageIndex();
+    }
+
+    if(index != -1) {
+        findStorages[index]->copyDataFromOther(&tempFindStorage);
+        findStorages[index]->dta = dta;
+        findStorages[index]->touch();
+    }
+}
+
 void TranslatedDisk::onFsnext(uint8_t *cmd)
 {
     uint32_t dta       = Utils::getDword(cmd + 5);                 // bytes 5 to 8   contain address of DTA used on ST with Fsfirst() - will be used as identifier for Fsfirst() / Fsnext()
@@ -407,7 +490,7 @@ void TranslatedDisk::onFsnext(uint8_t *cmd)
     if(dtaRemaining <= 0) {                                     // nothing more to transfer (or dirIndex past the end)?
         logHdd(LOG_DEBUG, "TranslatedDisk::onFsnext(%08x) - no more DTA remaining", dta);
 
-        fs->clear();                                            // we can clear this findStorage - you wouldn't get more from it anyway
+        fs->lastUse = 0;                                        // finished - reused first, but kept: a copy of the DTA made in the middle of the search may still continue (TOS keeps the state in the DTA)
         dataTrans->setStatus(ENMFIL);                           // no more files!
         return;
     }
@@ -437,7 +520,7 @@ void TranslatedDisk::onFsnext_last(uint8_t *cmd)                   // after last
         return;
     }
 
-    findStorages[index]->clear();                               // clear it
+    findStorages[index]->lastUse = 0;                           // finished - reused first, but kept (see onFsnext)
     dataTrans->setStatus(E_OK);
 }
 

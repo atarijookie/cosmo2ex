@@ -315,9 +315,116 @@ TEST_CASE("translated disk: Frename to the same name in other case - renamed, al
     TranslatedDiskHarness h;
     h.touch("LongerName.txt");                                  // short name LONGER~1.TXT
 
-    // e.g. MiNT with long names: on APFS 'LONGERNAME.TXT' already exists - it's the same file, not another one
+    // like TOS, the new name is cut to 8.3 - before, the long 'LONGERNAME.TXT' was created (on APFS it already exists
+    // - the same file, not another one)
     CHECK(frename(h, "D:\\LONGER~1.TXT", "D:\\LONGERNAME.TXT") == E_OK);
-    CHECK(hostNames(h.drive) == std::vector<std::string>({"LONGERNAME.TXT"}));
+    CHECK(hostNames(h.drive) == std::vector<std::string>({"LONGERNA.TXT"}));
+
+}
+
+//-----------------------------------------------------------------------------------------------------------------
+// GEMDOS like TOS (found by test_ce/test_filesystem in ce_hatari, native TOS floppy vs CE drive)
+
+TEST_CASE("translated disk: names are cut to 8.3 like TOS does")
+{
+    std::string p = "LONGFILENAME.TXT/NAME.TEXT/A.B.C/NAME./SP CE.TXT/../.HIDDEN/*.*/FILENAME.*2";
+    TranslatedDisk::cutNamesTo83(p);
+    CHECK(p == "LONGFILE.TXT/NAME.TEX/A.B/NAME/SP/../.HID/*.*/FILENAME.*2");
+
+    p = "C:/DIR/LONGDIRNAME";
+    TranslatedDisk::cutNamesTo83(p);
+    CHECK(p == "C:/DIR/LONGDIRN");
+
+    TranslatedDiskHarness h;                                    // created with the cut name, found by it
+    CHECK(h.call(GEMDOS_Fcreate, {0}, "D:\\LONGFILENAME.TXT") != EACCDN);
+    CHECK(h.call(GEMDOS_Fcreate, {0}, "D:\\SP CE.TXT") != EACCDN);    // a space ends the name - it used to be '_'
+    CHECK(hostNames(h.drive) == std::vector<std::string>({"LONGFILE.TXT", "SP"}));
+    CHECK(h.call(GEMDOS_Dcreate, {}, "D:\\LONGDIRNAME") == E_OK);
+    struct stat st;
+    CHECK(stat(h.host("LONGDIRN").c_str(), &st) == 0);
+}
+
+TEST_CASE("translated disk: Fsfirst attributes, wildcards and errors like TOS")
+{
+    TranslatedDiskHarness h;
+    h.touch("FILE.TXT");
+    h.touch("NOEXT");
+    h.touch(".hidden");                                         // hidden on the host
+    REQUIRE(mkdir(h.host("DIR").c_str(), 0755) == 0);
+
+    auto count = [&](const std::string& spec, uint8_t attr) {   // items found in the root by Fsfirst + Fsnext
+        uint8_t st = h.call(GEMDOS_Fsfirst, {0, 0x20, 0, 0, attr}, spec);
+        if(st != E_OK) return -(int) (int8_t) st;               // error as positive number, e.g. 33 for EFILNF
+        uint8_t cmd[ACSI_CMD_SIZE] = {0x1f, 'C', 'E', HOSTMOD_TRANSLATED_DISK, GEMDOS_Fsnext, 0, 0x20, 0, 0, 0, 0};
+        h.td->processCommand(cmd);
+        return (int) ((h.dt.sentByte(0) << 8) | h.dt.sentByte(1));
+    };
+
+    CHECK(count("D:\\*.*", 0x00) == 2);                       // FILE.TXT, NOEXT - not the dir, not the hidden one
+    CHECK(count("D:\\*.*", 0x02) == 3);                       // + hidden
+    CHECK(count("D:\\*.*", 0x10) == 3);                       // + DIR
+    CHECK(count("D:\\DIR", 0x00) == -(int) (int8_t) EFILNF);  // dir by its exact name - only with FA_DIR
+    CHECK(count("D:\\DIR", 0x10) == 1);
+    CHECK(count("D:\\*", 0x10) == 2);                         // only names without extension: NOEXT, DIR
+    CHECK(count("D:\\FILE.*X", 0x00) == 1);                   // '*' fills the rest of the field - matches TXT
+    CHECK(count("D:\\????????.???", 0x00) == 2);              // '?' matches the padding too
+    CHECK(count("D:\\NOPE\\*.*", 0x00) == -(int) (int8_t) EPTHNF);
+    CHECK(count("D:\\FILE.TXT\\*.*", 0x00) == -(int) (int8_t) EPTHNF);
+    CHECK(count("D:\\DIR\\*.*", 0x08) == -(int) (int8_t) EFILNF);  // label only in the root
+    CHECK(count("D:\\*.*", 0x08) == 1);
+    CHECK(h.dt.sentByte(2) == FA_VOLUME);
+}
+
+TEST_CASE("translated disk: Dsetpath accepts only existing dirs, stays in the root, stores upper case")
+{
+    TranslatedDiskHarness h;
+    REQUIRE(mkdir(h.host("ONE").c_str(), 0755) == 0);
+    REQUIRE(mkdir(h.host("ONE/TWO").c_str(), 0755) == 0);
+    h.touch("ONE/AFILE");
+
+    h.call(GEMDOS_Dsetdrv, {}, "", 3);                          // D: is the current drive
+    auto dsetpath = [&](const std::string& p) { return h.call(GEMDOS_Dsetpath, {}, p); };
+    auto dgetpath = [&]() {
+        uint8_t cmd[ACSI_CMD_SIZE] = {0, 'C', 'E', HOSTMOD_TRANSLATED_DISK, GEMDOS_Dgetpath, 4};    // drive D: = 3 + 1
+        h.dt.clear();
+        h.td->processCommand(cmd);
+        std::string s;
+        for(uint32_t i=0; h.dt.sentByte(i) != 0 && h.dt.sentByte(i) != 0xff; i++) s += (char) h.dt.sentByte(i);
+        return s;
+    };
+
+    CHECK(dsetpath("D:\\one\\two") == E_OK);
+    CHECK(dgetpath() == "\\ONE\\TWO");
+    CHECK(dsetpath("D:\\ONE\\AFILE") == (uint8_t) EPTHNF);     // a file
+    CHECK(dsetpath("D:\\ONE\\NOPE\\..\\TWO") == (uint8_t) EPTHNF);     // missing dir in the middle
+    CHECK(dsetpath("..\\..\\..") == (uint8_t) EPTHNF);                // above the root
+    CHECK(dgetpath() == "\\ONE\\TWO");                        // failed calls don't change it
+    CHECK(dsetpath("..") == E_OK);
+    CHECK(dgetpath() == "\\ONE");
+    CHECK(dsetpath("TWO\\") == E_OK);                           // relative, trailing backslash
+    CHECK(dgetpath() == "\\ONE\\TWO");
+    CHECK(dsetpath("\\") == E_OK);
+    CHECK(dsetpath("..") == (uint8_t) EPTHNF);
+}
+
+TEST_CASE("translated disk: a copy of the DTA continues the search, the original too")
+{
+    TranslatedDiskHarness h;
+    for(int i=0; i<5; i++) h.touch("F" + std::to_string(i));
+
+    auto fsnext = [&](uint8_t index) {                          // DTA 0x00200000 is the search id, returns items sent
+        uint8_t cmd[ACSI_CMD_SIZE] = {0x1f, 'C', 'E', HOSTMOD_TRANSLATED_DISK, GEMDOS_Fsnext, 0, 0x20, 0, 0, 0, index};
+        h.dt.clear();
+        h.td->processCommand(cmd);
+        return h.dt.lastStatus == E_OK ? (int) h.dt.sentByte(1) : -1;
+    };
+
+    REQUIRE(h.call(GEMDOS_Fsfirst, {0, 0x20, 0, 0, 0}, "D:\\*.*") == E_OK);
+    CHECK(fsnext(0) == 5);
+    CHECK(fsnext(5) == -1);                                     // the copy got to the end
+    uint8_t last[ACSI_CMD_SIZE] = {0x1f, 'C', 'E', HOSTMOD_TRANSLATED_DISK, GD_CUSTOM_Fsnext_last, 0, 0x20, 0, 0};
+    h.td->processCommand(last);
+    CHECK(fsnext(2) == 3);                                      // the original continues from item 2
 }
 
 // config drive C: served from a temp dir (in real life BIN_DIR/configdrive or the source tree), generated .INF files

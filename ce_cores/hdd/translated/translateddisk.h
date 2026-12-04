@@ -67,6 +67,8 @@ typedef struct {
 class TranslatedDisk
 {
 public:
+    static void cutNamesTo83(std::string &path);                  // like TOS: each name in a '/' separated path cut to 8.3
+    static bool tosAttribsMatch(uint8_t itemAttribs, uint8_t findAttribs);    // would TOS Fsfirst() return this item?
     TranslatedDisk(AcsiDataTrans *dt, THwConfig* hwConfig);
     virtual ~TranslatedDisk();
 
@@ -78,6 +80,7 @@ public:
     void processCommand(uint8_t *cmd);
     void resetClientState(void);        // call when a new client connects - drop state of the previous one
 
+    bool hostDirExists(const std::string &hostPath);    // exists and is a dir (case insensitive too)
     bool hostPathExists(std::string &hostPath, bool alsoCheckCaseInsensitive = false);
     bool hostPathExists_caseInsensitive(std::string hostPath, std::string &justPath, std::string &originalFileName, std::string &foundFileName);
 
@@ -133,6 +136,7 @@ private:
 
     uint16_t getDrivesBitmap(void);
     static void removeDoubleDots(std::string &path);
+    void storeVolumeLabel(uint32_t dta, int atariDriveIndex);
     static void pathSeparatorHostToAtari(std::string &path);
     static char toUpperCase(char a);
     static bool isValidDriveLetter(char a);
