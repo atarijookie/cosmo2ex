@@ -8526,80 +8526,6 @@ Source: &lt;a href="https://gct.co/files/drawings/usb4125.pdf?v=f2858e04-a173-4b
 </deviceset>
 </devicesets>
 </library>
-<library name="293D106X9016B2TE3">
-<description>&lt;Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade&lt;/b&gt;&lt;p&gt;
-&lt;author&gt;Created by SamacSys&lt;/author&gt;</description>
-<packages>
-<package name="CAPPM3528X210N">
-<description>&lt;b&gt;Case B&lt;/b&gt;&lt;br&gt;
-</description>
-<smd name="1" x="-1.45" y="0" dx="2.25" dy="1.8" layer="1" rot="R90"/>
-<smd name="2" x="1.45" y="0" dx="2.25" dy="1.8" layer="1" rot="R90"/>
-<text x="0" y="0" size="1.27" layer="25" align="center">&gt;NAME</text>
-<text x="0" y="0" size="1.27" layer="27" align="center">&gt;VALUE</text>
-<wire x1="-2.6" y1="1.75" x2="2.6" y2="1.75" width="0.05" layer="51"/>
-<wire x1="2.6" y1="1.75" x2="2.6" y2="-1.75" width="0.05" layer="51"/>
-<wire x1="2.6" y1="-1.75" x2="-2.6" y2="-1.75" width="0.05" layer="51"/>
-<wire x1="-2.6" y1="-1.75" x2="-2.6" y2="1.75" width="0.05" layer="51"/>
-<wire x1="-1.75" y1="1.4" x2="1.75" y2="1.4" width="0.1" layer="51"/>
-<wire x1="1.75" y1="1.4" x2="1.75" y2="-1.4" width="0.1" layer="51"/>
-<wire x1="1.75" y1="-1.4" x2="-1.75" y2="-1.4" width="0.1" layer="51"/>
-<wire x1="-1.75" y1="-1.4" x2="-1.75" y2="1.4" width="0.1" layer="51"/>
-<wire x1="-1.75" y1="0.5" x2="-0.85" y2="1.4" width="0.1" layer="51"/>
-<wire x1="1.75" y1="1.4" x2="-2.35" y2="1.4" width="0.2" layer="21"/>
-<wire x1="-1.75" y1="-1.4" x2="1.75" y2="-1.4" width="0.2" layer="21"/>
-</package>
-</packages>
-<symbols>
-<symbol name="293D106X9016B2TE3">
-<wire x1="5.08" y1="2.54" x2="5.08" y2="-2.54" width="0.254" layer="94"/>
-<wire x1="5.842" y1="-2.54" x2="5.08" y2="-2.54" width="0.254" layer="94"/>
-<wire x1="5.842" y1="-2.54" x2="5.842" y2="2.54" width="0.254" layer="94"/>
-<wire x1="5.08" y1="2.54" x2="5.842" y2="2.54" width="0.254" layer="94"/>
-<wire x1="4.572" y1="1.27" x2="3.556" y2="1.27" width="0.254" layer="94"/>
-<wire x1="4.064" y1="1.778" x2="4.064" y2="0.762" width="0.254" layer="94"/>
-<wire x1="2.54" y1="0" x2="5.08" y2="0" width="0.254" layer="94"/>
-<wire x1="7.62" y1="0" x2="10.16" y2="0" width="0.254" layer="94"/>
-<text x="8.89" y="6.35" size="1.778" layer="95" align="center-left">&gt;NAME</text>
-<text x="8.89" y="3.81" size="1.778" layer="96" align="center-left">&gt;VALUE</text>
-<pin name="+" x="0" y="0" visible="pad" length="short"/>
-<pin name="-" x="12.7" y="0" visible="pad" length="short" rot="R180"/>
-<polygon width="0.254" layer="94">
-<vertex x="7.62" y="2.54"/>
-<vertex x="7.62" y="-2.54"/>
-<vertex x="6.858" y="-2.54"/>
-<vertex x="6.858" y="2.54"/>
-</polygon>
-</symbol>
-</symbols>
-<devicesets>
-<deviceset name="293D106X9016B2TE3" prefix="C">
-<description>&lt;b&gt;Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade&lt;/b&gt;&lt;p&gt;
-Source: &lt;a href="http://www.vishay.com/docs/40002/293d.pdf"&gt; Datasheet &lt;/a&gt;</description>
-<gates>
-<gate name="G$1" symbol="293D106X9016B2TE3" x="0" y="0"/>
-</gates>
-<devices>
-<device name="" package="CAPPM3528X210N">
-<connects>
-<connect gate="G$1" pin="+" pad="1"/>
-<connect gate="G$1" pin="-" pad="2"/>
-</connects>
-<technologies>
-<technology name="">
-<attribute name="DESCRIPTION" value="Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade" constant="no"/>
-<attribute name="HEIGHT" value="2.1mm" constant="no"/>
-<attribute name="MANUFACTURER_NAME" value="Vishay" constant="no"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="293D106X9016B2TE3" constant="no"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" constant="no"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" constant="no"/>
-</technology>
-</technologies>
-</device>
-</devices>
-</deviceset>
-</devicesets>
-</library>
 <library name="RpiPico">
 <packages>
 <package name="PICO-PKG">
@@ -11808,217 +11734,6 @@ Source: &lt;a href="https://www.infineon.com/dgdl/irlml6401pbf.pdf?fileId=5546d4
 </deviceset>
 </devicesets>
 </library>
-<library name="resistor-net">
-<description>&lt;b&gt;Generic Resistor Networks&lt;/b&gt;&lt;p&gt;
-&lt;author&gt;Created by librarian@cadsoft.de&lt;/author&gt;</description>
-<packages>
-<package name="CTS742C083">
-<description>&lt;b&gt;Chip Resistor Array&lt;/b&gt;&lt;p&gt;
-Source: http://www.ctscorp.com/components/Datasheets/CTSChipArrayDs.pdf</description>
-<wire x1="-1.55" y1="0.75" x2="-1.45" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="-1.45" y1="0.75" x2="-1.3" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="-1.3" y1="0.6" x2="-1.1" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="-1.1" y1="0.6" x2="-0.95" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="-0.95" y1="0.75" x2="-0.65" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="-0.15" y1="0.75" x2="0.15" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="0.65" y1="0.75" x2="0.95" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="1.45" y1="0.75" x2="1.55" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="1.55" y1="0.75" x2="1.55" y2="-0.75" width="0.1016" layer="21"/>
-<wire x1="1.55" y1="-0.75" x2="1.45" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="0.95" y1="-0.75" x2="0.65" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="0.15" y1="-0.75" x2="-0.15" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="-0.65" y1="-0.75" x2="-0.95" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="-1.45" y1="-0.75" x2="-1.55" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="-1.55" y1="-0.75" x2="-1.55" y2="0.75" width="0.1016" layer="21"/>
-<wire x1="-0.65" y1="0.75" x2="-0.5" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="-0.5" y1="0.6" x2="-0.3" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="-0.3" y1="0.6" x2="-0.15" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="0.15" y1="0.75" x2="0.3" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="0.3" y1="0.6" x2="0.5" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="0.5" y1="0.6" x2="0.65" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="0.95" y1="0.75" x2="1.1" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="1.1" y1="0.6" x2="1.3" y2="0.6" width="0.1016" layer="51"/>
-<wire x1="1.3" y1="0.6" x2="1.45" y2="0.75" width="0.1016" layer="51"/>
-<wire x1="1.45" y1="-0.75" x2="1.3" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="1.3" y1="-0.6" x2="1.1" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="1.1" y1="-0.6" x2="0.95" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="0.65" y1="-0.75" x2="0.5" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="0.5" y1="-0.6" x2="0.3" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="0.3" y1="-0.6" x2="0.15" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="-0.15" y1="-0.75" x2="-0.3" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="-0.3" y1="-0.6" x2="-0.5" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="-0.5" y1="-0.6" x2="-0.65" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="-0.95" y1="-0.75" x2="-1.1" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="-1.1" y1="-0.6" x2="-1.3" y2="-0.6" width="0.1016" layer="51"/>
-<wire x1="-1.3" y1="-0.6" x2="-1.45" y2="-0.75" width="0.1016" layer="51"/>
-<wire x1="1.55" y1="-0.45" x2="-1.55" y2="-0.45" width="0.1016" layer="51"/>
-<wire x1="-1.55" y1="0.45" x2="1.55" y2="0.45" width="0.1016" layer="51"/>
-<smd name="1" x="-1.2" y="-0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="2" x="-0.4" y="-0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="3" x="0.4" y="-0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="4" x="1.2" y="-0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="5" x="1.2" y="0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="6" x="0.4" y="0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="7" x="-0.4" y="0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<smd name="8" x="-1.2" y="0.8" dx="0.5" dy="0.9" layer="1" stop="no"/>
-<text x="-1.778" y="1.524" size="1.27" layer="25">&gt;NAME</text>
-<text x="-1.778" y="-2.794" size="1.27" layer="27">&gt;VALUE</text>
-<rectangle x1="-1.5" y1="-1.3" x2="-0.9" y2="-0.3" layer="29"/>
-<rectangle x1="-0.7" y1="-1.3" x2="-0.1" y2="-0.3" layer="29"/>
-<rectangle x1="0.1" y1="-1.3" x2="0.7" y2="-0.3" layer="29"/>
-<rectangle x1="0.9" y1="-1.3" x2="1.5" y2="-0.3" layer="29"/>
-<rectangle x1="0.9" y1="0.3" x2="1.5" y2="1.3" layer="29" rot="R180"/>
-<rectangle x1="0.1" y1="0.3" x2="0.7" y2="1.3" layer="29" rot="R180"/>
-<rectangle x1="-0.7" y1="0.3" x2="-0.1" y2="1.3" layer="29" rot="R180"/>
-<rectangle x1="-1.5" y1="0.3" x2="-0.9" y2="1.3" layer="29" rot="R180"/>
-<polygon width="0.1016" layer="51">
-<vertex x="-0.6" y="-0.675"/>
-<vertex x="-0.6" y="-0.45"/>
-<vertex x="-0.2" y="-0.45"/>
-<vertex x="-0.2" y="-0.675"/>
-<vertex x="-0.3" y="-0.575"/>
-<vertex x="-0.5" y="-0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="-1.4" y="-0.675"/>
-<vertex x="-1.4" y="-0.45"/>
-<vertex x="-1" y="-0.45"/>
-<vertex x="-1" y="-0.675"/>
-<vertex x="-1.1" y="-0.575"/>
-<vertex x="-1.3" y="-0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="0.2" y="-0.675"/>
-<vertex x="0.2" y="-0.45"/>
-<vertex x="0.6" y="-0.45"/>
-<vertex x="0.6" y="-0.675"/>
-<vertex x="0.5" y="-0.575"/>
-<vertex x="0.3" y="-0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="1" y="-0.675"/>
-<vertex x="1" y="-0.45"/>
-<vertex x="1.4" y="-0.45"/>
-<vertex x="1.4" y="-0.675"/>
-<vertex x="1.3" y="-0.575"/>
-<vertex x="1.1" y="-0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="1.4" y="0.675"/>
-<vertex x="1.4" y="0.45"/>
-<vertex x="1" y="0.45"/>
-<vertex x="1" y="0.675"/>
-<vertex x="1.1" y="0.575"/>
-<vertex x="1.3" y="0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="0.6" y="0.675"/>
-<vertex x="0.6" y="0.45"/>
-<vertex x="0.2" y="0.45"/>
-<vertex x="0.2" y="0.675"/>
-<vertex x="0.3" y="0.575"/>
-<vertex x="0.5" y="0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="-0.2" y="0.675"/>
-<vertex x="-0.2" y="0.45"/>
-<vertex x="-0.6" y="0.45"/>
-<vertex x="-0.6" y="0.675"/>
-<vertex x="-0.5" y="0.575"/>
-<vertex x="-0.3" y="0.575"/>
-</polygon>
-<polygon width="0.1016" layer="51">
-<vertex x="-1" y="0.675"/>
-<vertex x="-1" y="0.45"/>
-<vertex x="-1.4" y="0.45"/>
-<vertex x="-1.4" y="0.675"/>
-<vertex x="-1.3" y="0.575"/>
-<vertex x="-1.1" y="0.575"/>
-</polygon>
-</package>
-</packages>
-<symbols>
-<symbol name="RN4">
-<wire x1="-1.27" y1="1.778" x2="3.81" y2="1.778" width="0.254" layer="94"/>
-<wire x1="3.81" y1="3.302" x2="-1.27" y2="3.302" width="0.254" layer="94"/>
-<wire x1="3.81" y1="1.778" x2="3.81" y2="2.54" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="3.302" x2="-1.27" y2="2.54" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="2.54" x2="-2.54" y2="2.54" width="0.1524" layer="94"/>
-<wire x1="-1.27" y1="2.54" x2="-1.27" y2="1.778" width="0.254" layer="94"/>
-<wire x1="3.81" y1="2.54" x2="3.81" y2="3.302" width="0.254" layer="94"/>
-<wire x1="5.08" y1="0" x2="3.81" y2="0" width="0.1524" layer="94"/>
-<wire x1="5.08" y1="-2.54" x2="3.81" y2="-2.54" width="0.1524" layer="94"/>
-<wire x1="5.08" y1="-5.08" x2="3.81" y2="-5.08" width="0.1524" layer="94"/>
-<wire x1="-2.54" y1="-5.08" x2="-1.27" y2="-5.08" width="0.1524" layer="94"/>
-<wire x1="-2.54" y1="-2.54" x2="-1.27" y2="-2.54" width="0.1524" layer="94"/>
-<wire x1="-2.54" y1="0" x2="-1.27" y2="0" width="0.1524" layer="94"/>
-<wire x1="-1.27" y1="0" x2="-1.27" y2="-0.762" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="0.762" x2="-1.27" y2="0" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-0.762" x2="3.81" y2="0" width="0.254" layer="94"/>
-<wire x1="3.81" y1="0" x2="3.81" y2="0.762" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-0.762" x2="3.81" y2="-0.762" width="0.254" layer="94"/>
-<wire x1="3.81" y1="0.762" x2="-1.27" y2="0.762" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-3.302" x2="3.81" y2="-3.302" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-5.842" x2="3.81" y2="-5.842" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-1.778" x2="-1.27" y2="-1.778" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-4.318" x2="-1.27" y2="-4.318" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-3.302" x2="3.81" y2="-2.54" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-5.842" x2="3.81" y2="-5.08" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-2.54" x2="3.81" y2="-1.778" width="0.254" layer="94"/>
-<wire x1="3.81" y1="-5.08" x2="3.81" y2="-4.318" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-2.54" x2="-1.27" y2="-3.302" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-5.08" x2="-1.27" y2="-5.842" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-1.778" x2="-1.27" y2="-2.54" width="0.254" layer="94"/>
-<wire x1="-1.27" y1="-4.318" x2="-1.27" y2="-5.08" width="0.254" layer="94"/>
-<wire x1="5.08" y1="4.318" x2="-2.54" y2="4.318" width="0.4064" layer="94"/>
-<wire x1="5.08" y1="-6.858" x2="-2.54" y2="-6.858" width="0.4064" layer="94"/>
-<wire x1="-2.54" y1="4.318" x2="-2.54" y2="-6.858" width="0.4064" layer="94"/>
-<wire x1="3.81" y1="2.54" x2="5.08" y2="2.54" width="0.1524" layer="94"/>
-<wire x1="5.08" y1="4.318" x2="5.08" y2="-6.858" width="0.4064" layer="94"/>
-<text x="-1.905" y="5.08" size="1.778" layer="95">&gt;NAME</text>
-<text x="-2.54" y="-9.398" size="1.778" layer="96">&gt;VALUE</text>
-<pin name="2" x="-5.08" y="0" visible="pad" length="short" direction="pas" swaplevel="2"/>
-<pin name="3" x="-5.08" y="-2.54" visible="pad" length="short" direction="pas" swaplevel="3"/>
-<pin name="4" x="-5.08" y="-5.08" visible="pad" length="short" direction="pas" swaplevel="4"/>
-<pin name="5" x="7.62" y="-5.08" visible="pad" length="short" direction="pas" swaplevel="4" rot="R180"/>
-<pin name="6" x="7.62" y="-2.54" visible="pad" length="short" direction="pas" swaplevel="3" rot="R180"/>
-<pin name="7" x="7.62" y="0" visible="pad" length="short" direction="pas" swaplevel="2" rot="R180"/>
-<pin name="1" x="-5.08" y="2.54" visible="pad" length="short" direction="pas" swaplevel="1"/>
-<pin name="8" x="7.62" y="2.54" visible="pad" length="short" direction="pas" swaplevel="1" rot="R180"/>
-</symbol>
-</symbols>
-<devicesets>
-<deviceset name="CTS742C083" prefix="RN">
-<description>&lt;b&gt;Chip Resistor Array&lt;/b&gt; 4 Single Resistor&lt;p&gt;
-Source: http://www.ctscorp.com/components/Datasheets/CTSChipArrayDs.pdf</description>
-<gates>
-<gate name="G$1" symbol="RN4" x="0" y="0" swaplevel="4"/>
-</gates>
-<devices>
-<device name="" package="CTS742C083">
-<connects>
-<connect gate="G$1" pin="1" pad="1"/>
-<connect gate="G$1" pin="2" pad="2"/>
-<connect gate="G$1" pin="3" pad="3"/>
-<connect gate="G$1" pin="4" pad="4"/>
-<connect gate="G$1" pin="5" pad="5"/>
-<connect gate="G$1" pin="6" pad="6"/>
-<connect gate="G$1" pin="7" pad="7"/>
-<connect gate="G$1" pin="8" pad="8"/>
-</connects>
-<technologies>
-<technology name="">
-<attribute name="MF" value="" constant="no"/>
-<attribute name="MPN" value="" constant="no"/>
-<attribute name="OC_FARNELL" value="unknown" constant="no"/>
-<attribute name="OC_NEWARK" value="unknown" constant="no"/>
-</technology>
-</technologies>
-</device>
-</devices>
-</deviceset>
-</devicesets>
-</library>
 <library name="con-lstb">
 <description>&lt;b&gt;Pin Headers&lt;/b&gt;&lt;p&gt;
 Naming:&lt;p&gt;
@@ -12107,152 +11822,6 @@ W = angled&lt;p&gt;
 <attribute name="MPN" value="" constant="no"/>
 <attribute name="OC_FARNELL" value="unknown" constant="no"/>
 <attribute name="OC_NEWARK" value="unknown" constant="no"/>
-</technology>
-</technologies>
-</device>
-</devices>
-</deviceset>
-</devicesets>
-</library>
-<library name="TLV1117LV33DCYR">
-<description>&lt;1-A, Positive Fixed Voltage, Low-Dropout Regulator&lt;/b&gt;&lt;p&gt;
-&lt;author&gt;Created by SamacSys&lt;/author&gt;</description>
-<packages>
-<package name="SOT230P700X180-4N">
-<description>&lt;b&gt;TLV1117LV33DCYR&lt;/b&gt;&lt;br&gt;
-</description>
-<smd name="1" x="-3.15" y="2.3" dx="1.75" dy="0.95" layer="1"/>
-<smd name="2" x="-3.15" y="0" dx="1.75" dy="0.95" layer="1"/>
-<smd name="3" x="-3.15" y="-2.3" dx="1.75" dy="0.95" layer="1"/>
-<smd name="4" x="3.15" y="0" dx="3.2" dy="1.75" layer="1" rot="R90"/>
-<text x="0" y="0" size="1.27" layer="25" align="center">&gt;NAME</text>
-<text x="0" y="0" size="1.27" layer="27" align="center">&gt;VALUE</text>
-<wire x1="-4.275" y1="3.6" x2="4.275" y2="3.6" width="0.05" layer="51"/>
-<wire x1="4.275" y1="3.6" x2="4.275" y2="-3.6" width="0.05" layer="51"/>
-<wire x1="4.275" y1="-3.6" x2="-4.275" y2="-3.6" width="0.05" layer="51"/>
-<wire x1="-4.275" y1="-3.6" x2="-4.275" y2="3.6" width="0.05" layer="51"/>
-<wire x1="-1.75" y1="3.25" x2="1.75" y2="3.25" width="0.1" layer="51"/>
-<wire x1="1.75" y1="3.25" x2="1.75" y2="-3.25" width="0.1" layer="51"/>
-<wire x1="1.75" y1="-3.25" x2="-1.75" y2="-3.25" width="0.1" layer="51"/>
-<wire x1="-1.75" y1="-3.25" x2="-1.75" y2="3.25" width="0.1" layer="51"/>
-<wire x1="-1.75" y1="0.95" x2="0.55" y2="3.25" width="0.1" layer="51"/>
-<wire x1="-1.75" y1="3.25" x2="1.75" y2="3.25" width="0.2" layer="21"/>
-<wire x1="1.75" y1="3.25" x2="1.75" y2="-3.25" width="0.2" layer="21"/>
-<wire x1="1.75" y1="-3.25" x2="-1.75" y2="-3.25" width="0.2" layer="21"/>
-<wire x1="-1.75" y1="-3.25" x2="-1.75" y2="3.25" width="0.2" layer="21"/>
-<wire x1="-4.025" y1="3.125" x2="-2.275" y2="3.125" width="0.2" layer="21"/>
-</package>
-</packages>
-<symbols>
-<symbol name="TLV1117LV33DCYR">
-<wire x1="5.08" y1="2.54" x2="33.02" y2="2.54" width="0.254" layer="94"/>
-<wire x1="33.02" y1="-7.62" x2="33.02" y2="2.54" width="0.254" layer="94"/>
-<wire x1="33.02" y1="-7.62" x2="5.08" y2="-7.62" width="0.254" layer="94"/>
-<wire x1="5.08" y1="2.54" x2="5.08" y2="-7.62" width="0.254" layer="94"/>
-<text x="34.29" y="7.62" size="1.778" layer="95" align="center-left">&gt;NAME</text>
-<text x="34.29" y="5.08" size="1.778" layer="96" align="center-left">&gt;VALUE</text>
-<pin name="GND" x="0" y="0" length="middle"/>
-<pin name="OUTPUT_1" x="0" y="-2.54" length="middle"/>
-<pin name="INPUT" x="0" y="-5.08" length="middle"/>
-<pin name="OUTPUT_2" x="38.1" y="0" length="middle" rot="R180"/>
-</symbol>
-</symbols>
-<devicesets>
-<deviceset name="TLV1117LV33DCYR" prefix="IC">
-<description>&lt;b&gt;1-A, Positive Fixed Voltage, Low-Dropout Regulator&lt;/b&gt;&lt;p&gt;
-Source: &lt;a href="http://www.ti.com/lit/gpn/tlv1117lv"&gt; Datasheet &lt;/a&gt;</description>
-<gates>
-<gate name="G$1" symbol="TLV1117LV33DCYR" x="0" y="0"/>
-</gates>
-<devices>
-<device name="" package="SOT230P700X180-4N">
-<connects>
-<connect gate="G$1" pin="GND" pad="1"/>
-<connect gate="G$1" pin="INPUT" pad="3"/>
-<connect gate="G$1" pin="OUTPUT_1" pad="2"/>
-<connect gate="G$1" pin="OUTPUT_2" pad="4"/>
-</connects>
-<technologies>
-<technology name="">
-<attribute name="DESCRIPTION" value="1-A, Positive Fixed Voltage, Low-Dropout Regulator" constant="no"/>
-<attribute name="HEIGHT" value="1.8mm" constant="no"/>
-<attribute name="MANUFACTURER_NAME" value="Texas Instruments" constant="no"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="TLV1117LV33DCYR" constant="no"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" constant="no"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" constant="no"/>
-</technology>
-</technologies>
-</device>
-</devices>
-</deviceset>
-</devicesets>
-</library>
-<library name="WS2812C-2020">
-<description>&lt;Intelligent control LED integrated light source&lt;/b&gt;&lt;p&gt;
-&lt;author&gt;Created by SamacSys&lt;/author&gt;</description>
-<packages>
-<package name="WS2812C2020">
-<description>&lt;b&gt;WS2812C-2020-2&lt;/b&gt;&lt;br&gt;
-</description>
-<smd name="1" x="0.915" y="-0.55" dx="0.7" dy="0.7" layer="1"/>
-<smd name="2" x="0.915" y="0.55" dx="0.7" dy="0.7" layer="1"/>
-<smd name="3" x="-0.915" y="0.55" dx="0.7" dy="0.7" layer="1"/>
-<smd name="4" x="-0.915" y="-0.55" dx="0.7" dy="0.7" layer="1"/>
-<text x="0" y="0" size="1.27" layer="25" align="center">&gt;NAME</text>
-<text x="0" y="0" size="1.27" layer="27" align="center">&gt;VALUE</text>
-<wire x1="-1.1" y1="1" x2="1.1" y2="1" width="0.2" layer="51"/>
-<wire x1="1.1" y1="1" x2="1.1" y2="-1" width="0.2" layer="51"/>
-<wire x1="1.1" y1="-1" x2="-1.1" y2="-1" width="0.2" layer="51"/>
-<wire x1="-1.1" y1="-1" x2="-1.1" y2="1" width="0.2" layer="51"/>
-<wire x1="-2.265" y1="2" x2="2.265" y2="2" width="0.1" layer="51"/>
-<wire x1="2.265" y1="2" x2="2.265" y2="-2" width="0.1" layer="51"/>
-<wire x1="2.265" y1="-2" x2="-2.265" y2="-2" width="0.1" layer="51"/>
-<wire x1="-2.265" y1="-2" x2="-2.265" y2="2" width="0.1" layer="51"/>
-<wire x1="-0.4" y1="1" x2="0.4" y2="1" width="0.1" layer="21"/>
-<wire x1="-0.4" y1="-1" x2="0.4" y2="-1" width="0.1" layer="21"/>
-<wire x1="0.8" y1="-1.5" x2="0.8" y2="-1.5" width="0.2" layer="21"/>
-<wire x1="0.8" y1="-1.5" x2="1" y2="-1.5" width="0.2" layer="21" curve="180"/>
-<wire x1="1" y1="-1.5" x2="1" y2="-1.5" width="0.2" layer="21"/>
-<wire x1="1" y1="-1.5" x2="0.8" y2="-1.5" width="0.2" layer="21" curve="180"/>
-</package>
-</packages>
-<symbols>
-<symbol name="WS2812C-2020">
-<wire x1="5.08" y1="2.54" x2="20.32" y2="2.54" width="0.254" layer="94"/>
-<wire x1="20.32" y1="-5.08" x2="20.32" y2="2.54" width="0.254" layer="94"/>
-<wire x1="20.32" y1="-5.08" x2="5.08" y2="-5.08" width="0.254" layer="94"/>
-<wire x1="5.08" y1="2.54" x2="5.08" y2="-5.08" width="0.254" layer="94"/>
-<text x="21.59" y="7.62" size="1.778" layer="95" align="center-left">&gt;NAME</text>
-<text x="21.59" y="5.08" size="1.778" layer="96" align="center-left">&gt;VALUE</text>
-<pin name="DO" x="25.4" y="-2.54" length="middle" rot="R180"/>
-<pin name="GND" x="25.4" y="0" length="middle" rot="R180"/>
-<pin name="DI" x="0" y="0" length="middle"/>
-<pin name="VDD" x="0" y="-2.54" length="middle"/>
-</symbol>
-</symbols>
-<devicesets>
-<deviceset name="WS2812C-2020" prefix="LED">
-<description>&lt;b&gt;Intelligent control LED integrated light source&lt;/b&gt;&lt;p&gt;
-Source: &lt;a href="http://www.world-semi.com/DownLoadFile/139"&gt; Datasheet &lt;/a&gt;</description>
-<gates>
-<gate name="G$1" symbol="WS2812C-2020" x="0" y="0"/>
-</gates>
-<devices>
-<device name="" package="WS2812C2020">
-<connects>
-<connect gate="G$1" pin="DI" pad="3"/>
-<connect gate="G$1" pin="DO" pad="1"/>
-<connect gate="G$1" pin="GND" pad="2"/>
-<connect gate="G$1" pin="VDD" pad="4"/>
-</connects>
-<technologies>
-<technology name="">
-<attribute name="DESCRIPTION" value="Intelligent control LED integrated light source" constant="no"/>
-<attribute name="HEIGHT" value="0.84mm" constant="no"/>
-<attribute name="MANUFACTURER_NAME" value="Worldsemi" constant="no"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="WS2812C-2020" constant="no"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value="" constant="no"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value="" constant="no"/>
 </technology>
 </technologies>
 </device>
@@ -12557,11 +12126,84 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 </deviceset>
 </devicesets>
 </library>
+<library name="ce_jlc_parts">
+<description>&lt;b&gt;JLCPCB basic / economic-assembly parts for Cosmo2ex&lt;/b&gt;&lt;p&gt;
+XC6206P332MR-G (LCSC C5446, basic) - 3.3V 200mA LDO, SOT-23-3. Pinout per Torex ETR0305: 1=VSS, 2=VOUT, 3=VIN.&lt;br&gt;
+SK6812MINI-HS (LCSC C2922787, economic PCBA OK) - 3.7x3.5mm addressable RGB LED. Pinout and land pattern per OPSCO SK6812MINI-HS-012 rev B/0: 1=GND, 2=DIN, 3=VDD, 4=DOUT; pads 1.5x1.0mm.</description>
+<packages>
+<package name="SK6812MINI-HS">
+<description>&lt;b&gt;SK6812MINI-HS&lt;/b&gt; 3.7 x 3.5 x 1.95 mm, top view. Corner bevel = pin 1 (GND), bottom right.&lt;br&gt;
+Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommended pad size).</description>
+<smd name="1" x="1.65" y="-0.9" dx="1.5" dy="1" layer="1"/>
+<smd name="2" x="1.65" y="0.9" dx="1.5" dy="1" layer="1"/>
+<smd name="3" x="-1.65" y="0.9" dx="1.5" dy="1" layer="1"/>
+<smd name="4" x="-1.65" y="-0.9" dx="1.5" dy="1" layer="1"/>
+<wire x1="-1.85" y1="1.75" x2="1.85" y2="1.75" width="0.1" layer="51"/>
+<wire x1="1.85" y1="1.75" x2="1.85" y2="-1.25" width="0.1" layer="51"/>
+<wire x1="1.85" y1="-1.25" x2="1.35" y2="-1.75" width="0.1" layer="51"/>
+<wire x1="1.35" y1="-1.75" x2="-1.85" y2="-1.75" width="0.1" layer="51"/>
+<wire x1="-1.85" y1="-1.75" x2="-1.85" y2="1.75" width="0.1" layer="51"/>
+<circle x="0" y="0" radius="1.4" width="0.1" layer="51"/>
+<wire x1="-1.85" y1="1.85" x2="1.85" y2="1.85" width="0.15" layer="21"/>
+<wire x1="-1.85" y1="-1.85" x2="1.25" y2="-1.85" width="0.15" layer="21"/>
+<wire x1="1.25" y1="-1.85" x2="1.85" y2="-1.6" width="0.15" layer="21"/>
+<wire x1="-1.85" y1="0.2" x2="-1.85" y2="-0.2" width="0.15" layer="21"/>
+<wire x1="1.85" y1="0.2" x2="1.85" y2="-0.2" width="0.15" layer="21"/>
+<rectangle x1="-2.6" y1="-2.1" x2="2.6" y2="2.1" layer="39"/>
+<text x="-1.905" y="2.159" size="1.016" layer="25" font="vector" ratio="15">&gt;NAME</text>
+<text x="-1.905" y="-3.175" size="1.016" layer="27" font="vector" ratio="15">&gt;VALUE</text>
+</package>
+</packages>
+<symbols>
+<symbol name="RGB-LED-IC">
+<wire x1="-7.62" y1="5.08" x2="7.62" y2="5.08" width="0.254" layer="94"/>
+<wire x1="7.62" y1="5.08" x2="7.62" y2="-5.08" width="0.254" layer="94"/>
+<wire x1="7.62" y1="-5.08" x2="-7.62" y2="-5.08" width="0.254" layer="94"/>
+<wire x1="-7.62" y1="-5.08" x2="-7.62" y2="5.08" width="0.254" layer="94"/>
+<wire x1="-1.27" y1="1.27" x2="1.27" y2="1.27" width="0.254" layer="94"/>
+<wire x1="1.27" y1="1.27" x2="0" y2="-1.27" width="0.254" layer="94"/>
+<wire x1="0" y1="-1.27" x2="-1.27" y2="1.27" width="0.254" layer="94"/>
+<wire x1="-1.27" y1="-1.27" x2="1.27" y2="-1.27" width="0.254" layer="94"/>
+<wire x1="1.524" y1="0" x2="2.794" y2="1.27" width="0.1524" layer="94"/>
+<wire x1="2.032" y1="-0.762" x2="3.302" y2="0.508" width="0.1524" layer="94"/>
+<text x="-7.62" y="5.842" size="1.778" layer="95">&gt;NAME</text>
+<text x="-7.62" y="-7.62" size="1.778" layer="96">&gt;VALUE</text>
+<pin name="DIN" x="-12.7" y="0" length="middle" direction="in"/>
+<pin name="DOUT" x="12.7" y="0" length="middle" direction="out" rot="R180"/>
+<pin name="VDD" x="0" y="10.16" length="middle" direction="pwr" rot="R270"/>
+<pin name="GND" x="0" y="-10.16" length="middle" direction="pwr" rot="R90"/>
+</symbol>
+</symbols>
+<devicesets>
+<deviceset name="SK6812MINI-HS" prefix="LED">
+<description>&lt;b&gt;SK6812MINI-HS&lt;/b&gt; addressable RGB LED (GRB, 800 kHz), VDD 3.7-5.5V, DIN VIH = 0.7*VDD. 3.7x3.5mm, hand-solderable. LCSC C2922787 (JLCPCB economic PCBA OK).</description>
+<gates>
+<gate name="G$1" symbol="RGB-LED-IC" x="0" y="0"/>
+</gates>
+<devices>
+<device name="" package="SK6812MINI-HS">
+<connects>
+<connect gate="G$1" pin="DIN" pad="2"/>
+<connect gate="G$1" pin="DOUT" pad="4"/>
+<connect gate="G$1" pin="GND" pad="1"/>
+<connect gate="G$1" pin="VDD" pad="3"/>
+</connects>
+<technologies>
+<technology name="">
+<attribute name="LCSC" value="C2922787"/>
+<attribute name="MANUFACTURER_NAME" value="OPSCO"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="SK6812MINI-HS"/>
+</technology>
+</technologies>
+</device>
+</devices>
+</deviceset>
+</devicesets>
+</library>
 </libraries>
 <attributes>
 </attributes>
 <variantdefs>
-<variantdef name="ACSI"/>
 <variantdef name="SCSI"/>
 </variantdefs>
 <classes>
@@ -12570,277 +12212,384 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 </classes>
 <parts>
 <part name="C202" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C14663"/>
 </part>
 <part name="GND27" library="supply1" deviceset="GND" device=""/>
 <part name="GND29" library="supply1" deviceset="GND" device=""/>
 <part name="C201" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C14663"/>
 </part>
 <part name="C203" library="rcl" deviceset="C-EU" device="C0603" value="1 uF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C15849"/>
 </part>
-<part name="R4" library="rcl" deviceset="R-EU_" device="R0603" value="5k1 (1%)"/>
-<part name="R3" library="rcl" deviceset="R-EU_" device="R0603" value="5k1 (1%)"/>
+<part name="R4" library="rcl" deviceset="R-EU_" device="R0603" value="5k1 (1%)">
+<attribute name="LCSC" value="C23186"/>
+</part>
+<part name="R3" library="rcl" deviceset="R-EU_" device="R0603" value="5k1 (1%)">
+<attribute name="LCSC" value="C23186"/>
+</part>
 <part name="GND36" library="supply1" deviceset="GND" device=""/>
 <part name="GND5" library="supply1" deviceset="GND" device=""/>
 <part name="GND48" library="supply1" deviceset="GND" device=""/>
 <part name="C205" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C14663"/>
 </part>
-<part name="R5" library="rcl" deviceset="R-EU_" device="R0603" value="1k"/>
+<part name="R5" library="rcl" deviceset="R-EU_" device="R0603" value="1k">
+<attribute name="LCSC" value="C21190"/>
+</part>
 <part name="GND47" library="supply1" deviceset="GND" device=""/>
-<part name="LED1" library="led" deviceset="LED" device="SML0603"/>
-<part name="J2" library="USB4125-GF-A" deviceset="USB4125-GF-A" device=""/>
+<part name="LED1" library="led" deviceset="LED" device="SML0603" value="red">
+<attribute name="LCSC" value="C2286"/>
+</part>
+<part name="J2" library="USB4125-GF-A" deviceset="USB4125-GF-A" device="">
+<attribute name="LCSC" value="C3151650"/>
+</part>
 <part name="GND19" library="supply1" deviceset="GND" device=""/>
-<part name="C7" library="293D106X9016B2TE3" deviceset="293D106X9016B2TE3" device="" value="10 uF"/>
 <part name="IC1" library="RpiPico" deviceset="RASPBERRY_PICO" device="SMD-TH"/>
 <part name="GND13" library="supply1" deviceset="GND" device=""/>
-<part name="D1" library="diode" deviceset="DIODE-" device="DO214AC" value="SK110-DIO"/>
-<part name="IC2" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device=""/>
-<part name="J203" library="con-harting-ml" deviceset="ML50" device="" value="ZL231-50PG">
-<variant name="ACSI" populate="no"/>
+<part name="D1" library="diode" deviceset="DIODE-" device="DO214AC" value="SS210">
+<attribute name="LCSC" value="C14996"/>
 </part>
+<part name="IC2" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device="">
+<attribute name="LCSC" value="C7494910"/>
+</part>
+<part name="J203" library="con-harting-ml" deviceset="ML50" device="" value="ZL231-50PG"/>
 <part name="GND14" library="supply1" deviceset="GND" device=""/>
 <part name="C208" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C14663"/>
 </part>
 <part name="GND49" library="supply1" deviceset="GND" device=""/>
 <part name="C209" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C14663"/>
 </part>
 <part name="C210" library="rcl" deviceset="C-EU" device="C0603" value="1 uF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C15849"/>
 </part>
 <part name="C211" library="rcl" deviceset="C-EU" device="C0603" value="1 uF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C15849"/>
 </part>
 <part name="GND3" library="supply1" deviceset="GND" device=""/>
 <part name="R222" library="rcl" deviceset="R-EU_" device="R0603" value="120 R - 1%">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22787"/>
 </part>
 <part name="R223" library="rcl" deviceset="R-EU_" device="R0603" value="150 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22808"/>
 </part>
 <part name="GND33" library="supply1" deviceset="GND" device=""/>
 <part name="R224" library="rcl" deviceset="R-EU_" device="R0603" value="4.7 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C23164"/>
 </part>
 <part name="GND15" library="supply1" deviceset="GND" device=""/>
-<part name="IC3" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device=""/>
+<part name="IC3" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device="">
+<attribute name="LCSC" value="C7494910"/>
+</part>
 <part name="IC201" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device="">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C7494910"/>
 </part>
 <part name="P+10" library="supply1" deviceset="VCC" device=""/>
 <part name="P+11" library="supply1" deviceset="VCC" device=""/>
 <part name="GND17" library="supply1" deviceset="GND" device=""/>
 <part name="IC202" library="74LVC373APW_118" deviceset="74LVC373APW,118" device="">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C485083"/>
 </part>
 <part name="IC203" library="74LVC373APW_118" deviceset="74LVC373APW,118" device="">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C485083"/>
 </part>
-<part name="C206" library="293D106X9016B2TE3" deviceset="293D106X9016B2TE3" device="" value="10 uF">
-<attribute name="DESCRIPTION" value="Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade"/>
-<attribute name="HEIGHT" value="2.1mm"/>
-<attribute name="MANUFACTURER_NAME" value="Vishay"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="293D106X9016B2TE3"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value=""/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value=""/>
-<variant name="ACSI" populate="no"/>
-</part>
-<part name="C207" library="293D106X9016B2TE3" deviceset="293D106X9016B2TE3" device="" value="10 uF">
-<attribute name="DESCRIPTION" value="Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade"/>
-<attribute name="HEIGHT" value="2.1mm"/>
-<attribute name="MANUFACTURER_NAME" value="Vishay"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="293D106X9016B2TE3"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value=""/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value=""/>
-<variant name="ACSI" populate="no"/>
-</part>
-<part name="IC204" library="AZ1117H-ADJTRE1" deviceset="AZ1117H-ADJTRE1" device="">
-<variant name="ACSI" populate="no"/>
+<part name="IC204" library="AZ1117H-ADJTRE1" deviceset="AZ1117H-ADJTRE1" device="" value="AZ1117CH-ADJTRG1">
+<attribute name="MANUFACTURER_PART_NUMBER" value="AZ1117CH-ADJTRG1"/>
+<attribute name="MANUFACTURER_NAME" value="Diodes Incorporated"/>
+<attribute name="DESCRIPTION" value="Diodes AZ1117CH-ADJTRG1, LDO Voltage Regulator, Adjustable 1A, 1.25-10 V, SOT-223 (ceramic-cap stable)"/>
+<attribute name="LCSC" value="C95398"/>
 </part>
 <part name="R204" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R205" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R206" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R207" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R208" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R209" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R210" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R211" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R212" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R213" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R214" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R215" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R216" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R217" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R218" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R219" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R220" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="R221" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22781"/>
 </part>
 <part name="P+2" library="supply1" deviceset="VCC" device=""/>
 <part name="C204" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C14663"/>
 </part>
 <part name="GND1" library="supply1" deviceset="GND" device=""/>
-<part name="C2" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
-<part name="C3" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
-<part name="Q201" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="C2" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
+<attribute name="LCSC" value="C14663"/>
 </part>
-<part name="Q202" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="C3" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
+<attribute name="LCSC" value="C14663"/>
 </part>
-<part name="Q203" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q201" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q204" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q202" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q205" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q203" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q206" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q204" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q207" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q205" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q208" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q206" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q209" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q207" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q210" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q208" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q211" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q209" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q212" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q210" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q213" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q211" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q214" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q212" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q215" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q213" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q216" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q214" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q217" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q215" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
-<part name="Q218" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="FDV304P">
-<variant name="ACSI" populate="no"/>
+<part name="Q216" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
+</part>
+<part name="Q217" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
+</part>
+<part name="Q218" library="IRLML6401TRPBF" deviceset="IRLML6401TRPBF" device="" value="AO3401A">
+<attribute name="DESCRIPTION" value="Alpha &amp; Omega Semicon - AO3401A - MOSFET, P-CH, 30V, 4A, SOT-23"/>
+<attribute name="HEIGHT" value="1.25mm"/>
+<attribute name="LCSC" value="C15127"/>
+<attribute name="MANUFACTURER_NAME" value="Alpha &amp; Omega Semicon"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AO3401A"/>
 </part>
 <part name="R202" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C25804"/>
 </part>
 <part name="R203" library="rcl" deviceset="R-EU_" device="R0603" value="220R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22962"/>
 </part>
-<part name="JP201" library="jumper" deviceset="JP1E" device="">
-<variant name="ACSI" populate="no"/>
-</part>
+<part name="JP201" library="jumper" deviceset="JP1E" device=""/>
 <part name="GND7" library="supply1" deviceset="GND" device=""/>
-<part name="C10" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
+<part name="C10" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
+<attribute name="LCSC" value="C14663"/>
+</part>
 <part name="GND9" library="supply1" deviceset="GND" device=""/>
 <part name="GND2" library="supply1" deviceset="GND" device=""/>
-<part name="R1" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
-<part name="R2" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
-<part name="RN1" library="resistor-net" deviceset="CTS742C083" device="" value="DR1206-47R-4/8">
-<attribute name="MF" value=""/>
-<attribute name="MPN" value=""/>
-<attribute name="OC_FARNELL" value="unknown"/>
-<attribute name="OC_NEWARK" value="unknown"/>
+<part name="R1" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<attribute name="LCSC" value="C25804"/>
+</part>
+<part name="R2" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<attribute name="LCSC" value="C25804"/>
 </part>
 <part name="GND8" library="supply1" deviceset="GND" device=""/>
 <part name="P+3" library="supply1" deviceset="VCC" device=""/>
 <part name="P+7" library="supply1" deviceset="VCC" device=""/>
 <part name="J1" library="con-lstb" deviceset="MA04-1" device=""/>
-<part name="C1" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
-<part name="C4" library="293D106X9016B2TE3" deviceset="293D106X9016B2TE3" device="" value="10 uF">
-<attribute name="DESCRIPTION" value="Solid Tantalum Surface Mount Chip Capacitors TANTAMOUNT(TM), Molded Case, Standard Industrial Grade"/>
-<attribute name="HEIGHT" value="2.1mm"/>
-<attribute name="MANUFACTURER_NAME" value="Vishay"/>
-<attribute name="MANUFACTURER_PART_NUMBER" value="293D106X9016B2TE3"/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value=""/>
-<attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value=""/>
+<part name="C1" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
+<attribute name="LCSC" value="C14663"/>
 </part>
-<part name="C5" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
-<part name="C6" library="rcl" deviceset="C-EU" device="C0603" value="1 uF"/>
+<part name="C5" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
+<attribute name="LCSC" value="C14663"/>
+</part>
+<part name="C6" library="rcl" deviceset="C-EU" device="C0603" value="1 uF">
+<attribute name="LCSC" value="C15849"/>
+</part>
 <part name="GND16" library="supply1" deviceset="GND" device=""/>
 <part name="GND18" library="supply1" deviceset="GND" device=""/>
 <part name="GND20" library="supply1" deviceset="GND" device=""/>
-<part name="IC4" library="TLV1117LV33DCYR" deviceset="TLV1117LV33DCYR" device=""/>
-<part name="GND21" library="supply1" deviceset="GND" device=""/>
-<part name="C8" library="rcl" deviceset="C-EU" device="C0603" value="1 uF"/>
+<part name="C8" library="rcl" deviceset="C-EU" device="C0603" value="1 uF">
+<attribute name="LCSC" value="C15849"/>
+</part>
 <part name="GND10" library="supply1" deviceset="GND" device=""/>
-<part name="LED2" library="WS2812C-2020" deviceset="WS2812C-2020" device=""/>
 <part name="GND6" library="supply1" deviceset="GND" device=""/>
-<part name="C9" library="rcl" deviceset="C-EU" device="C0603" value="100 nF"/>
-<part name="IC5" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device=""/>
+<part name="C9" library="rcl" deviceset="C-EU" device="C0603" value="100 nF">
+<attribute name="LCSC" value="C14663"/>
+</part>
+<part name="IC5" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device="">
+<attribute name="LCSC" value="C7494910"/>
+</part>
 <part name="GND4" library="supply1" deviceset="GND" device=""/>
 <part name="R225" library="rcl" deviceset="R-EU_" device="R0603" value="100k">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C25803"/>
 </part>
 <part name="GND11" library="supply1" deviceset="GND" device=""/>
 <part name="SW1" library="ce_fdd_v40" deviceset="SMSR-1" device=""/>
-<part name="R6" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
-<part name="R7" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
-<part name="R8" library="rcl" deviceset="R-EU_" device="R0603" value="10k"/>
-<part name="IC6" library="74AHCT1G08GW_125" deviceset="74AHCT1G08GW,125" device=""/>
+<part name="R6" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<attribute name="LCSC" value="C25804"/>
+</part>
+<part name="R7" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<attribute name="LCSC" value="C25804"/>
+</part>
+<part name="R8" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
+<attribute name="LCSC" value="C25804"/>
+</part>
+<part name="IC6" library="74AHCT1G08GW_125" deviceset="74AHCT1G08GW,125" device="">
+<attribute name="LCSC" value="C53114383"/>
+</part>
 <part name="R250" library="rcl" deviceset="R-EU_" device="R0603" value="220R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22962"/>
 </part>
 <part name="R251" library="rcl" deviceset="R-EU_" device="R0603" value="220R">
-<variant name="ACSI" populate="no"/>
+<attribute name="LCSC" value="C22962"/>
 </part>
 <part name="X10" library="con-molex" deviceset="22-?-04" device="05-7048" value="FK 03 PWN, DC connector for PC 3,5&quot; PCB, Angle, sos: 47027 "/>
 <part name="GND28" library="supply1" deviceset="GND" device=""/>
+<part name="C4" library="rcl" deviceset="C-EU" device="C0805" value="10 uF">
+<attribute name="LCSC" value="C15850"/>
+</part>
+<part name="C11" library="rcl" deviceset="C-EU" device="C0805" value="10 uF">
+<attribute name="LCSC" value="C15850"/>
+</part>
+<part name="GND12" library="supply1" deviceset="GND" device=""/>
+<part name="C7" library="rcl" deviceset="C-EU" device="C0805" value="10 uF">
+<attribute name="LCSC" value="C15850"/>
+</part>
+<part name="C12" library="rcl" deviceset="C-EU" device="C0805" value="22 uF">
+<attribute name="LCSC" value="C45783"/>
+</part>
+<part name="C13" library="rcl" deviceset="C-EU" device="C0805" value="10 uF">
+<attribute name="LCSC" value="C15850"/>
+</part>
+<part name="R9" library="rcl" deviceset="R-EU_" device="R0603" value="47R">
+<attribute name="LCSC" value="C23182"/>
+</part>
+<part name="R10" library="rcl" deviceset="R-EU_" device="R0603" value="47R">
+<attribute name="LCSC" value="C23182"/>
+</part>
+<part name="R11" library="rcl" deviceset="R-EU_" device="R0603" value="47R">
+<attribute name="LCSC" value="C23182"/>
+</part>
+<part name="LED2" library="ce_jlc_parts" deviceset="SK6812MINI-HS" device=""/>
 </parts>
 <sheets>
 <sheet>
@@ -12899,12 +12648,12 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="-6.35" y1="25.4" x2="-6.35" y2="35.814" width="0.1524" layer="94" style="shortdash"/>
 <wire x1="-6.35" y1="35.814" x2="-20.32" y2="35.814" width="0.1524" layer="94" style="shortdash"/>
 <text x="-24.638" y="21.844" size="1.778" layer="94">debug-via-ikbd dongle</text>
+<text x="39.116" y="38.354" size="0.8128" layer="91">3x 47R</text>
 </plain>
 <instances>
 <instance part="GND2" gate="1" x="30.48" y="12.7"/>
 <instance part="R1" gate="G$1" x="63.5" y="43.18" rot="R90"/>
 <instance part="R2" gate="G$1" x="73.66" y="43.18" rot="R90"/>
-<instance part="RN1" gate="G$1" x="41.91" y="30.48" rot="R180"/>
 <instance part="GND8" gate="1" x="152.4" y="35.56" smashed="yes" rot="R90">
 <attribute name="VALUE" x="154.94" y="33.02" size="1.778" layer="96" rot="R90"/>
 </instance>
@@ -12920,6 +12669,9 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <attribute name="VALUE" x="110.49" y="55.88" size="1.778" layer="96" align="center-left"/>
 </instance>
 <instance part="GND4" gate="1" x="104.14" y="7.62"/>
+<instance part="R9" gate="G$1" x="40.64" y="35.56" smashed="yes" rot="R180"/>
+<instance part="R10" gate="G$1" x="40.64" y="33.02" smashed="yes" rot="R180"/>
+<instance part="R11" gate="G$1" x="40.64" y="27.94" smashed="yes" rot="R180"/>
 </instances>
 <busses>
 </busses>
@@ -12970,18 +12722,18 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 </net>
 <net name="ZKEYB_TX_ORIG" class="0">
 <segment>
-<pinref part="RN1" gate="G$1" pin="5"/>
-<wire x1="34.29" y1="35.56" x2="22.86" y2="35.56" width="0.1524" layer="91"/>
+<wire x1="35.56" y1="35.56" x2="22.86" y2="35.56" width="0.1524" layer="91"/>
 <pinref part="J1" gate="1" pin="1"/>
+<pinref part="R9" gate="G$1" pin="2"/>
 </segment>
 </net>
 <net name="ZKEYB_RX" class="0">
 <segment>
 <wire x1="33.02" y1="30.48" x2="22.86" y2="30.48" width="0.1524" layer="91"/>
-<wire x1="34.29" y1="27.94" x2="33.02" y2="27.94" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="27.94" x2="33.02" y2="30.48" width="0.1524" layer="91"/>
-<pinref part="RN1" gate="G$1" pin="8"/>
 <pinref part="J1" gate="1" pin="3"/>
+<pinref part="R11" gate="G$1" pin="2"/>
+<wire x1="33.02" y1="27.94" x2="35.56" y2="27.94" width="0.1524" layer="91"/>
 </segment>
 </net>
 <net name="CKEYB_RX" class="0">
@@ -12990,33 +12742,33 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <label x="76.2" y="28.448" size="0.8128" layer="95" font="vector"/>
 <label x="46.99" y="28.448" size="1.016" layer="95" font="vector"/>
 <pinref part="R2" gate="G$1" pin="1"/>
-<wire x1="46.99" y1="27.94" x2="73.66" y2="27.94" width="0.1524" layer="91"/>
+<wire x1="45.72" y1="27.94" x2="73.66" y2="27.94" width="0.1524" layer="91"/>
 <wire x1="73.66" y1="38.1" x2="73.66" y2="27.94" width="0.1524" layer="91"/>
 <junction x="73.66" y="27.94"/>
-<pinref part="RN1" gate="G$1" pin="1"/>
 <wire x1="88.9" y1="27.94" x2="88.9" y2="33.02" width="0.1524" layer="91"/>
 <wire x1="88.9" y1="33.02" x2="106.68" y2="33.02" width="0.1524" layer="91"/>
 <pinref part="IC5" gate="G$1" pin="A2"/>
+<pinref part="R11" gate="G$1" pin="1"/>
 </segment>
 </net>
 <net name="N$21" class="0">
 <segment>
-<wire x1="22.86" y1="33.02" x2="34.29" y2="33.02" width="0.1524" layer="91"/>
-<pinref part="RN1" gate="G$1" pin="6"/>
+<wire x1="22.86" y1="33.02" x2="35.56" y2="33.02" width="0.1524" layer="91"/>
 <pinref part="J1" gate="1" pin="2"/>
+<pinref part="R10" gate="G$1" pin="2"/>
 </segment>
 </net>
 <net name="CKEYB_TX_ORIG" class="0">
 <segment>
 <label x="76.2" y="36.068" size="0.8128" layer="95" font="vector"/>
 <label x="46.99" y="36.068" size="1.016" layer="95" font="vector"/>
-<wire x1="46.99" y1="35.56" x2="63.5" y2="35.56" width="0.1524" layer="91"/>
+<wire x1="45.72" y1="35.56" x2="63.5" y2="35.56" width="0.1524" layer="91"/>
 <wire x1="63.5" y1="38.1" x2="63.5" y2="35.56" width="0.1524" layer="91"/>
 <pinref part="R1" gate="G$1" pin="1"/>
 <junction x="63.5" y="35.56"/>
 <wire x1="106.68" y1="35.56" x2="63.5" y2="35.56" width="0.1524" layer="91"/>
-<pinref part="RN1" gate="G$1" pin="4"/>
 <pinref part="IC5" gate="G$1" pin="A1"/>
+<pinref part="R9" gate="G$1" pin="1"/>
 </segment>
 </net>
 <net name="5V" class="0">
@@ -13035,13 +12787,13 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <segment>
 <label x="46.99" y="33.528" size="1.016" layer="95" font="vector"/>
 <label x="76.2" y="33.528" size="0.8128" layer="95" font="vector"/>
-<pinref part="RN1" gate="G$1" pin="3"/>
-<wire x1="83.82" y1="33.02" x2="46.99" y2="33.02" width="0.1524" layer="91"/>
+<wire x1="83.82" y1="33.02" x2="45.72" y2="33.02" width="0.1524" layer="91"/>
 <wire x1="83.82" y1="2.54" x2="83.82" y2="33.02" width="0.1524" layer="91"/>
 <pinref part="IC5" gate="G$1" pin="B3"/>
 <wire x1="132.08" y1="27.94" x2="139.7" y2="27.94" width="0.1524" layer="91"/>
 <wire x1="139.7" y1="27.94" x2="139.7" y2="2.54" width="0.1524" layer="91"/>
 <wire x1="139.7" y1="2.54" x2="83.82" y2="2.54" width="0.1524" layer="91"/>
+<pinref part="R10" gate="G$1" pin="1"/>
 </segment>
 </net>
 <net name="VCC" class="0">
@@ -14278,9 +14030,15 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <attribute name="VALUE" x="43.18" y="127" size="1.778" layer="96"/>
 </instance>
 <instance part="R224" gate="G$1" x="45.72" y="139.7" rot="R90"/>
-<instance part="C206" gate="G$1" x="7.62" y="185.42" rot="R270"/>
-<instance part="C207" gate="G$1" x="55.88" y="185.42" rot="R270"/>
 <instance part="IC204" gate="G$1" x="27.94" y="190.5" rot="R90"/>
+<instance part="C12" gate="G$1" x="55.88" y="180.34" smashed="yes" rot="MR0">
+<attribute name="NAME" x="57.404" y="191.389" size="1.778" layer="95" rot="MR0"/>
+<attribute name="VALUE" x="58.42" y="194.437" size="1.778" layer="96" rot="MR0"/>
+</instance>
+<instance part="C13" gate="G$1" x="7.62" y="180.34" smashed="yes" rot="MR0">
+<attribute name="NAME" x="9.144" y="191.389" size="1.778" layer="95" rot="MR0"/>
+<attribute name="VALUE" x="10.16" y="194.437" size="1.778" layer="96" rot="MR0"/>
+</instance>
 </instances>
 <busses>
 </busses>
@@ -14393,9 +14151,9 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="83.82" y1="165.1" x2="88.9" y2="165.1" width="0.1524" layer="91"/>
 <wire x1="88.9" y1="165.1" x2="88.9" y2="177.8" width="0.1524" layer="91"/>
 <junction x="83.82" y="165.1"/>
-<pinref part="C207" gate="G$1" pin="-"/>
 <wire x1="68.58" y1="165.1" x2="55.88" y2="165.1" width="0.1524" layer="91"/>
-<wire x1="55.88" y1="165.1" x2="55.88" y2="172.72" width="0.1524" layer="91"/>
+<wire x1="55.88" y1="165.1" x2="55.88" y2="175.26" width="0.1524" layer="91"/>
+<pinref part="C12" gate="G$1" pin="2"/>
 </segment>
 <segment>
 <pinref part="GND33" gate="1" pin="GND"/>
@@ -14403,9 +14161,9 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="45.72" y1="132.08" x2="45.72" y2="134.62" width="0.1524" layer="91"/>
 </segment>
 <segment>
-<pinref part="C206" gate="G$1" pin="-"/>
 <pinref part="GND3" gate="1" pin="GND"/>
-<wire x1="7.62" y1="172.72" x2="7.62" y2="167.64" width="0.1524" layer="91"/>
+<wire x1="7.62" y1="175.26" x2="7.62" y2="167.64" width="0.1524" layer="91"/>
+<pinref part="C13" gate="G$1" pin="2"/>
 </segment>
 <segment>
 <pinref part="J203" gate="1" pin="30"/>
@@ -14559,12 +14317,12 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <segment>
 <label x="-7.366" y="188.468" size="1.778" layer="95" font="vector"/>
 <wire x1="7.62" y1="187.96" x2="-7.62" y2="187.96" width="0.1524" layer="91"/>
-<wire x1="7.62" y1="185.42" x2="7.62" y2="187.96" width="0.1524" layer="91"/>
 <junction x="7.62" y="187.96"/>
-<pinref part="C206" gate="G$1" pin="+"/>
 <pinref part="IC204" gate="G$1" pin="INPUT"/>
 <wire x1="33.02" y1="190.5" x2="33.02" y2="187.96" width="0.1524" layer="91"/>
 <wire x1="33.02" y1="187.96" x2="7.62" y2="187.96" width="0.1524" layer="91"/>
+<pinref part="C13" gate="G$1" pin="1"/>
+<wire x1="7.62" y1="187.96" x2="7.62" y2="182.88" width="0.1524" layer="91"/>
 </segment>
 </net>
 <net name="N$30" class="0">
@@ -14588,7 +14346,6 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="73.66" y1="187.96" x2="83.82" y2="187.96" width="0.1524" layer="91"/>
 <wire x1="83.82" y1="187.96" x2="88.9" y2="187.96" width="0.1524" layer="91"/>
 <wire x1="88.9" y1="187.96" x2="94.488" y2="187.96" width="0.1524" layer="91"/>
-<wire x1="55.88" y1="185.42" x2="55.88" y2="187.96" width="0.1524" layer="91"/>
 <junction x="55.88" y="187.96"/>
 <pinref part="C208" gate="G$1" pin="1"/>
 <wire x1="68.58" y1="185.42" x2="68.58" y2="187.96" width="0.1524" layer="91"/>
@@ -14606,7 +14363,6 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <junction x="45.72" y="187.96"/>
 <pinref part="R222" gate="G$1" pin="1"/>
 <wire x1="45.72" y1="182.88" x2="45.72" y2="187.96" width="0.1524" layer="91"/>
-<pinref part="C207" gate="G$1" pin="+"/>
 <wire x1="30.48" y1="180.34" x2="38.1" y2="180.34" width="0.1524" layer="91"/>
 <wire x1="38.1" y1="180.34" x2="38.1" y2="187.96" width="0.1524" layer="91"/>
 <wire x1="38.1" y1="187.96" x2="45.72" y2="187.96" width="0.1524" layer="91"/>
@@ -14616,6 +14372,8 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="27.94" y1="223.52" x2="27.94" y2="226.06" width="0.1524" layer="91"/>
 <wire x1="27.94" y1="226.06" x2="45.72" y2="226.06" width="0.1524" layer="91"/>
 <wire x1="45.72" y1="226.06" x2="45.72" y2="187.96" width="0.1524" layer="91"/>
+<pinref part="C12" gate="G$1" pin="1"/>
+<wire x1="55.88" y1="182.88" x2="55.88" y2="187.96" width="0.1524" layer="91"/>
 </segment>
 </net>
 <net name="N$5" class="0">
@@ -14673,7 +14431,6 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <instance part="LED1" gate="G$1" x="248.92" y="132.08"/>
 <instance part="J2" gate="G$1" x="144.78" y="127"/>
 <instance part="GND19" gate="1" x="180.34" y="109.22"/>
-<instance part="C7" gate="G$1" x="233.68" y="132.08" rot="R270"/>
 <instance part="IC1" gate="U$1" x="10.16" y="147.32"/>
 <instance part="GND13" gate="1" x="30.48" y="99.06"/>
 <instance part="D1" gate="G$1" x="43.18" y="180.34" smashed="yes" rot="R180">
@@ -14683,17 +14440,13 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <attribute name="NAME" x="190.119" y="36.068" size="1.778" layer="95" rot="R90"/>
 </instance>
 <instance part="GND9" gate="1" x="187.96" y="7.62"/>
-<instance part="C4" gate="G$1" x="266.7" y="193.04" rot="R270"/>
 <instance part="C5" gate="G$1" x="279.4" y="187.96"/>
 <instance part="C6" gate="G$1" x="289.56" y="187.96"/>
 <instance part="GND16" gate="1" x="266.7" y="175.26"/>
 <instance part="GND18" gate="1" x="279.4" y="175.26"/>
 <instance part="GND20" gate="1" x="289.56" y="175.26"/>
-<instance part="IC4" gate="G$1" x="228.6" y="165.1" rot="R90"/>
-<instance part="GND21" gate="1" x="228.6" y="152.4"/>
 <instance part="C8" gate="G$1" x="220.98" y="127"/>
 <instance part="GND10" gate="1" x="220.98" y="104.14"/>
-<instance part="LED2" gate="G$1" x="210.82" y="48.26" rot="R270"/>
 <instance part="GND6" gate="1" x="147.32" y="35.56"/>
 <instance part="C9" gate="G$1" x="180.34" y="35.56" smashed="yes">
 <attribute name="NAME" x="182.499" y="36.068" size="1.778" layer="95" rot="R90"/>
@@ -14725,19 +14478,20 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <instance part="X10" gate="-3" x="124.46" y="165.1" rot="MR0"/>
 <instance part="GND28" gate="1" x="132.08" y="152.4"/>
 <instance part="X10" gate="-4" x="124.46" y="160.02" rot="R180"/>
+<instance part="C4" gate="G$1" x="266.7" y="187.96"/>
+<instance part="C11" gate="G$1" x="259.08" y="187.96"/>
+<instance part="GND12" gate="1" x="259.08" y="175.26"/>
+<instance part="C7" gate="G$1" x="233.68" y="127"/>
+<instance part="LED2" gate="G$1" x="210.82" y="35.56"/>
 </instances>
 <busses>
 </busses>
 <nets>
 <net name="VCC" class="0">
 <segment>
-<pinref part="C4" gate="G$1" pin="+"/>
-<wire x1="241.3" y1="195.58" x2="266.7" y2="195.58" width="0.1524" layer="91"/>
-<wire x1="266.7" y1="195.58" x2="266.7" y2="193.04" width="0.1524" layer="91"/>
 <pinref part="C5" gate="G$1" pin="1"/>
 <wire x1="266.7" y1="195.58" x2="279.4" y2="195.58" width="0.1524" layer="91"/>
 <wire x1="279.4" y1="195.58" x2="279.4" y2="190.5" width="0.1524" layer="91"/>
-<junction x="266.7" y="195.58"/>
 <pinref part="C6" gate="G$1" pin="1"/>
 <wire x1="279.4" y1="195.58" x2="289.56" y2="195.58" width="0.1524" layer="91"/>
 <wire x1="289.56" y1="195.58" x2="289.56" y2="190.5" width="0.1524" layer="91"/>
@@ -14745,15 +14499,12 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="289.56" y1="195.58" x2="294.64" y2="195.58" width="0.1524" layer="91"/>
 <junction x="289.56" y="195.58"/>
 <label x="291.846" y="196.088" size="0.8128" layer="95"/>
-<pinref part="IC4" gate="G$1" pin="OUTPUT_1"/>
-<wire x1="231.14" y1="165.1" x2="231.14" y2="162.56" width="0.1524" layer="91"/>
-<wire x1="231.14" y1="162.56" x2="241.3" y2="162.56" width="0.1524" layer="91"/>
-<wire x1="241.3" y1="162.56" x2="241.3" y2="195.58" width="0.1524" layer="91"/>
-<wire x1="241.3" y1="195.58" x2="241.3" y2="208.28" width="0.1524" layer="91"/>
-<wire x1="241.3" y1="208.28" x2="228.6" y2="208.28" width="0.1524" layer="91"/>
-<pinref part="IC4" gate="G$1" pin="OUTPUT_2"/>
-<wire x1="228.6" y1="208.28" x2="228.6" y2="203.2" width="0.1524" layer="91"/>
-<junction x="241.3" y="195.58"/>
+<pinref part="C11" gate="G$1" pin="1"/>
+<wire x1="266.7" y1="195.58" x2="259.08" y2="195.58" width="0.1524" layer="91"/>
+<wire x1="259.08" y1="195.58" x2="259.08" y2="190.5" width="0.1524" layer="91"/>
+<junction x="266.7" y="195.58"/>
+<pinref part="C4" gate="G$1" pin="1"/>
+<wire x1="266.7" y1="195.58" x2="266.7" y2="190.5" width="0.1524" layer="91"/>
 </segment>
 <segment>
 <pinref part="R6" gate="G$1" pin="1"/>
@@ -14768,12 +14519,17 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="-38.1" y1="134.62" x2="-43.18" y2="134.62" width="0.1524" layer="91"/>
 <label x="-43.18" y="135.128" size="0.8128" layer="95" font="vector"/>
 </segment>
+<segment>
+<pinref part="IC1" gate="U$1" pin="3V3(OUT)"/>
+<wire x1="27.94" y1="177.8" x2="55.88" y2="177.8" width="0.1524" layer="91"/>
+<label x="50.8" y="178.054" size="0.8128" layer="95"/>
+</segment>
 </net>
 <net name="GND" class="0">
 <segment>
 <pinref part="GND29" gate="1" pin="GND"/>
-<pinref part="C7" gate="G$1" pin="-"/>
-<wire x1="233.68" y1="119.38" x2="233.68" y2="106.68" width="0.1524" layer="91"/>
+<wire x1="233.68" y1="121.92" x2="233.68" y2="106.68" width="0.1524" layer="91"/>
+<pinref part="C7" gate="G$1" pin="2"/>
 </segment>
 <segment>
 <pinref part="R4" gate="G$1" pin="2"/>
@@ -14828,19 +14584,19 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <pinref part="GND9" gate="1" pin="GND"/>
 <pinref part="C10" gate="G$1" pin="2"/>
 <wire x1="187.96" y1="10.16" x2="187.96" y2="15.24" width="0.1524" layer="91"/>
-<pinref part="LED2" gate="G$1" pin="GND"/>
 <wire x1="187.96" y1="15.24" x2="187.96" y2="30.48" width="0.1524" layer="91"/>
-<wire x1="210.82" y1="22.86" x2="210.82" y2="15.24" width="0.1524" layer="91"/>
+<wire x1="210.82" y1="25.4" x2="210.82" y2="15.24" width="0.1524" layer="91"/>
 <wire x1="210.82" y1="15.24" x2="187.96" y2="15.24" width="0.1524" layer="91"/>
 <junction x="187.96" y="15.24"/>
 <pinref part="C9" gate="G$1" pin="2"/>
 <wire x1="180.34" y1="30.48" x2="180.34" y2="15.24" width="0.1524" layer="91"/>
 <wire x1="180.34" y1="15.24" x2="187.96" y2="15.24" width="0.1524" layer="91"/>
+<pinref part="LED2" gate="G$1" pin="GND"/>
 </segment>
 <segment>
 <pinref part="GND16" gate="1" pin="GND"/>
-<pinref part="C4" gate="G$1" pin="-"/>
-<wire x1="266.7" y1="177.8" x2="266.7" y2="180.34" width="0.1524" layer="91"/>
+<pinref part="C4" gate="G$1" pin="2"/>
+<wire x1="266.7" y1="182.88" x2="266.7" y2="177.8" width="0.1524" layer="91"/>
 </segment>
 <segment>
 <pinref part="GND18" gate="1" pin="GND"/>
@@ -14851,11 +14607,6 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <pinref part="GND20" gate="1" pin="GND"/>
 <pinref part="C6" gate="G$1" pin="2"/>
 <wire x1="289.56" y1="177.8" x2="289.56" y2="182.88" width="0.1524" layer="91"/>
-</segment>
-<segment>
-<pinref part="IC4" gate="G$1" pin="GND"/>
-<wire x1="228.6" y1="165.1" x2="228.6" y2="154.94" width="0.1524" layer="91"/>
-<pinref part="GND21" gate="1" pin="GND"/>
 </segment>
 <segment>
 <pinref part="C8" gate="G$1" pin="2"/>
@@ -14883,6 +14634,11 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <junction x="132.08" y="165.1"/>
 <pinref part="GND28" gate="1" pin="GND"/>
 </segment>
+<segment>
+<pinref part="C11" gate="G$1" pin="2"/>
+<pinref part="GND12" gate="1" pin="GND"/>
+<wire x1="259.08" y1="182.88" x2="259.08" y2="177.8" width="0.1524" layer="91"/>
+</segment>
 </net>
 <net name="5V" class="0">
 <segment>
@@ -14891,20 +14647,13 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <label x="50.8" y="180.594" size="1.016" layer="95" font="vector"/>
 </segment>
 <segment>
-<pinref part="C7" gate="G$1" pin="+"/>
-<wire x1="233.68" y1="132.08" x2="233.68" y2="137.16" width="0.1524" layer="91"/>
-<wire x1="205.74" y1="137.16" x2="208.28" y2="137.16" width="0.1524" layer="91"/>
+<wire x1="233.68" y1="129.54" x2="233.68" y2="137.16" width="0.1524" layer="91"/>
 <junction x="233.68" y="137.16"/>
 <pinref part="LED1" gate="G$1" pin="A"/>
-<wire x1="208.28" y1="137.16" x2="220.98" y2="137.16" width="0.1524" layer="91"/>
+<wire x1="205.74" y1="137.16" x2="220.98" y2="137.16" width="0.1524" layer="91"/>
 <wire x1="220.98" y1="137.16" x2="233.68" y2="137.16" width="0.1524" layer="91"/>
 <wire x1="248.92" y1="134.62" x2="248.92" y2="137.16" width="0.1524" layer="91"/>
 <wire x1="233.68" y1="137.16" x2="248.92" y2="137.16" width="0.1524" layer="91"/>
-<wire x1="208.28" y1="137.16" x2="208.28" y2="160.02" width="0.1524" layer="91"/>
-<wire x1="208.28" y1="160.02" x2="233.68" y2="160.02" width="0.1524" layer="91"/>
-<junction x="208.28" y="137.16"/>
-<pinref part="IC4" gate="G$1" pin="INPUT"/>
-<wire x1="233.68" y1="160.02" x2="233.68" y2="165.1" width="0.1524" layer="91"/>
 <wire x1="248.92" y1="137.16" x2="256.54" y2="137.16" width="0.1524" layer="91"/>
 <junction x="248.92" y="137.16"/>
 <label x="254.508" y="137.668" size="0.8128" layer="95"/>
@@ -14912,16 +14661,15 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="220.98" y1="129.54" x2="220.98" y2="137.16" width="0.1524" layer="91"/>
 <junction x="220.98" y="137.16"/>
 <pinref part="SW1" gate="G$1" pin="P$2"/>
+<pinref part="C7" gate="G$1" pin="1"/>
 </segment>
 <segment>
 <pinref part="C10" gate="G$1" pin="1"/>
 <wire x1="187.96" y1="38.1" x2="187.96" y2="43.18" width="0.1524" layer="91"/>
 <label x="185.928" y="61.976" size="1.778" layer="95"/>
-<pinref part="LED2" gate="G$1" pin="VDD"/>
 <wire x1="187.96" y1="43.18" x2="187.96" y2="58.42" width="0.1524" layer="91"/>
 <wire x1="187.96" y1="58.42" x2="187.96" y2="60.96" width="0.1524" layer="91"/>
-<wire x1="208.28" y1="48.26" x2="208.28" y2="58.42" width="0.1524" layer="91"/>
-<wire x1="208.28" y1="58.42" x2="187.96" y2="58.42" width="0.1524" layer="91"/>
+<wire x1="210.82" y1="58.42" x2="187.96" y2="58.42" width="0.1524" layer="91"/>
 <junction x="187.96" y="58.42"/>
 <wire x1="175.26" y1="43.18" x2="180.34" y2="43.18" width="0.1524" layer="91"/>
 <junction x="187.96" y="43.18"/>
@@ -14930,6 +14678,8 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 <wire x1="180.34" y1="38.1" x2="180.34" y2="43.18" width="0.1524" layer="91"/>
 <junction x="180.34" y="43.18"/>
 <pinref part="IC6" gate="G$1" pin="VCC"/>
+<pinref part="LED2" gate="G$1" pin="VDD"/>
+<wire x1="210.82" y1="58.42" x2="210.82" y2="45.72" width="0.1524" layer="91"/>
 </segment>
 </net>
 <net name="N$1" class="0">
@@ -15121,12 +14871,11 @@ wire to board 2.54 mm (.1 inch) pitch header</description>
 </net>
 <net name="N$7" class="0">
 <segment>
-<pinref part="LED2" gate="G$1" pin="DI"/>
-<wire x1="175.26" y1="45.72" x2="200.66" y2="45.72" width="0.1524" layer="91"/>
-<wire x1="200.66" y1="45.72" x2="200.66" y2="50.8" width="0.1524" layer="91"/>
-<wire x1="200.66" y1="50.8" x2="210.82" y2="50.8" width="0.1524" layer="91"/>
-<wire x1="210.82" y1="50.8" x2="210.82" y2="48.26" width="0.1524" layer="91"/>
+<wire x1="175.26" y1="45.72" x2="193.04" y2="45.72" width="0.1524" layer="91"/>
 <pinref part="IC6" gate="G$1" pin="Y"/>
+<wire x1="193.04" y1="45.72" x2="193.04" y2="35.56" width="0.1524" layer="91"/>
+<pinref part="LED2" gate="G$1" pin="DIN"/>
+<wire x1="193.04" y1="35.56" x2="198.12" y2="35.56" width="0.1524" layer="91"/>
 </segment>
 </net>
 <net name="N$3" class="0">
