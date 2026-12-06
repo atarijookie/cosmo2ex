@@ -2,7 +2,7 @@
 
 - for the merged board devices/v40_pico_hdd - one PCB, assembled either as ACSI or as SCSI variant
 - one firmware for both: on boot it reads the variant strap on GP26 (R125 pull-up = ACSI, R225 pull-down = SCSI)
-- based on W6100-EVB-Pico (to simplify soldering)
+- based on W6100-EVB-Pico (to simplify soldering), or W6100-EVB-Pico2 (SCSI tested on HW, ACSI not yet)
 - the older v40 boards (devices/v40_pico_acsi, devices/v40_pico_scsi) have a different pinout, they need ce_pico_hdd_acsi / ce_pico_hdd_scsi
 
 ## Status LED (neopixel)
@@ -121,12 +121,15 @@ restarts the copy. The BOOTSEL / USB update always stays possible.
 
 (the Linux build uses the same settings, keep them in sync with FQBN in firmware/compile.sh)
 
-- board: Raspberry Pi Pico
+- board: Raspberry Pi Pico (W6100-EVB-Pico), or Raspberry Pi Pico 2 (W6100-EVB-Pico2, + CPU architecture: ARM)
 - debug level: None
 - debug port: disabled
 - C++ exceptions: disabled
-- flash size: 2MB (Sketch: 1536KB, FS: 512KB) - the FS holds the new firmware during the update from the web UI, and the previous one for the rollback
-- CPU speed: 133 MHz
+- flash size: 2MB (Sketch: 1536KB, FS: 512KB) on the Pico, 4MB (Sketch: 2MB, FS: 2MB) on the Pico 2 - the FS holds the new firmware during the update from the web UI, and the previous one for the rollback
+- CPU speed: 133 MHz on the Pico, 150 MHz on the Pico 2
+
+W6100-EVB-Pico2 (release file ce_pico_hdd_W6100-EVB-PICO2.uf2): tested on HW with the SCSI variant only (TT, 2026-12-06:
+1567 kB/s read, 1263 kB/s write, 50 MB without errors) - the ACSI variant is NOT tested on HW yet.
 - IP/Bluetooth stack: IPv4 only
 - optimize: Small (-Os)
 - Operating system: None

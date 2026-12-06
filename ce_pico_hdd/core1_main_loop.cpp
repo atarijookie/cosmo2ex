@@ -73,6 +73,12 @@ static bool gotFirstCmdByte(void)
     return IS_ACSI ? PIO_gotFirstCmdByte() : isSelectionHappening();
 }
 
+// A read sends the data in chunks (STATE_DATA_READ) and then the status (STATE_READ_STATUS) - all already queued. When a chunk
+// fails (the Atari stopped taking data), the rest of them and the status must not go out: an OK status after a partial
+// transfer would make the Atari use half-loaded data (seen on TT ACSI boot: 28 of 71 sectors, then crash).
+static bool     readFailed = false;
+static uint32_t readBytesSent = 0;
+
 void core1_main_loop(void)
 {
     core1_setup();
@@ -96,6 +102,8 @@ void core1_main_loop(void)
         {
             if(gotFirstCmdByte())       // if 1st CMD byte was received / selection is happening
             {
+                readFailed = false;     // new command - forget the failed read of the previous one
+                readBytesSent = 0;
                 core1state = onGetCommand();
             }
             else
@@ -129,13 +137,21 @@ void core1_main_loop(void)
                 // read data to Atari
                 case STATE_DATA_READ:
                 {
+                    if(readFailed) {        // an earlier chunk of this read failed - drop the rest, the Atari isn't taking it
+                        break;
+                    }
+
                     timeoutStart(CMD_TIMEOUT_ONESECOND);    // next chunk from host must come in time - 100 ms was too short e.g. for a TCP retransmit (>= 200 ms)
 
                     bool res = onDataRead(bfr->length, bfr->data);
 
                     if(!res) {  // if failed, go to back to command receiving
+                        debug("data read failed after %u bytes - dropping the rest and the status\n", (unsigned) readBytesSent);
+                        readFailed = true;
                         core1state = STATE_GET_COMMAND;
                         timeoutClear();
+                    } else {
+                        readBytesSent += bfr->length;
                     }
                     break;
                 }
@@ -207,6 +223,11 @@ void core1_main_loop(void)
                 // this happens after READ - send status byte to ST (read)
                 case STATE_READ_STATUS:
                 {
+                    if(readFailed) {            // the data didn't get to the Atari - no (OK) status, it gets a timeout = error
+                        readFailed = false;
+                        break;
+                    }
+
                     timeoutStart();             // start the timeout timer to give the rest of code full timeout time
                     uint8_t statusByte = bfr->data[0];
                     onReadStatus(statusByte);

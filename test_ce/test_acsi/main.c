@@ -124,7 +124,7 @@ int test_acsi_main(void)
     
     // ---------------------- 
     // create buffer pointer to even address 
-    toEven = (uint32_t) &readBuffer[0];
+    toEven = (((uint32_t) &readBuffer[0]) + 3) & 0xfffffffc;     // longword aligned - TT SCSI DMA needs it for transfers > 4 kB
   
     if(toEven & 0x0001)       // not even number? 
         toEven++;
@@ -132,7 +132,7 @@ int test_acsi_main(void)
     rBuffer = (uint8_t *) toEven; 
 
     //----------
-    toEven = (uint32_t) &writeBuffer[0];
+    toEven = (((uint32_t) &writeBuffer[0]) + 3) & 0xfffffffc;    // longword aligned - TT SCSI DMA needs it for transfers > 4 kB
   
     if(toEven & 0x0001)       // not even number? 
         toEven++;

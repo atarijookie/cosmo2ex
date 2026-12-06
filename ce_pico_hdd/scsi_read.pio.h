@@ -19,7 +19,7 @@
 static const uint16_t scsi_read_program_instructions[] = {
             //     .wrap_target
     0x90a0, //  0: pull   block           side 1
-    0x7009, //  1: out    pins, 9         side 1
+    0x7209, //  1: out    pins, 9         side 1 [2]
     0x200a, //  2: wait   0 gpio, 10      side 0
     0xa842, //  3: nop                    side 0 [8]
     0x308a, //  4: wait   1 gpio, 10      side 1

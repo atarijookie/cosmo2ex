@@ -26,6 +26,9 @@ shift 2
 
 # Raspberry Pi Pico, with the Arduino IDE settings from ce_pico_hdd/readme.md and the top of ce_pico_hdd.ino
 FQBN_HDD="rp2040:rp2040:rpipico:flash=2097152_524288,freq=133,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=nousb,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
+# the same on the W6100-EVB-Pico2 (Raspberry Pi Pico 2 board, RP2350) - tested on HW with the SCSI variant only (TT,
+# 2026-12-06), the ACSI variant NOT tested on HW yet
+FQBN_HDD2="rp2040:rp2040:rpipico2:arch=arm,flash=4194304_2097152,freq=150,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=nousb,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
 
 # Raspberry Pi Pico 2 W, with the Arduino IDE settings from ce_pico_fdd/readme.md and the top of ce_pico_fdd.ino
 FQBN_FDD="rp2040:rp2040:rpipico2w:arch=arm,flash=4194304_2097152,freq=150,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,wificountry=worldwide,uploadmethod=picoprobe_cmsis_dap"
@@ -37,6 +40,11 @@ FQBN_BLUESCSI_EVB2="rp2040:rp2040:rpipico2:arch=arm,flash=4194304_2097152,freq=1
 
 # Cartridge port board (devices/v40_pico_cart) with a W6100-EVB-Pico / -Pico2, with the Arduino IDE settings from the
 # top of ce_pico_cart/ce_pico_cart.ino - 225 MHz for the bus timing, USB stack for the debug output - 2 builds
+# ce_scsi_tester (third_party_hardware/ce_scsi_tester): plain Pico / Pico 2 on a BlueSCSI v2 as SCSI initiator, USB serial -
+# a test tool, not in the default build list / releases
+FQBN_SCSI_TESTER="rp2040:rp2040:rpipico:flash=2097152_0,freq=133,opt=Optimize2,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=default"
+FQBN_SCSI_TESTER2="rp2040:rp2040:rpipico2:arch=arm,flash=4194304_0,freq=150,opt=Optimize2,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=default"
+
 FQBN_CART="rp2040:rp2040:rpipico:flash=2097152_524288,freq=225,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
 FQBN_CART2="rp2040:rp2040:rpipico2:arch=arm,flash=4194304_2097152,freq=225,opt=Small,os=none,profile=Disabled,rtti=Disabled,stackprotect=Disabled,exceptions=Disabled,dbgport=Disabled,dbglvl=None,usbstack=picosdk,ipbtstack=ipv4only,uploadmethod=picoprobe_cmsis_dap"
 
@@ -61,6 +69,8 @@ for projectPath in "$@"; do
         ce_pico_display) FQBNS=$FQBN_DISPLAY ;;
         ce_bluescsi)     FQBNS="$FQBN_BLUESCSI_EVB $FQBN_BLUESCSI_EVB2" ;;   # one firmware per board
         ce_pico_cart)    FQBNS="$FQBN_CART $FQBN_CART2" ;;                   # one firmware per board
+        ce_scsi_tester)  FQBNS="$FQBN_SCSI_TESTER $FQBN_SCSI_TESTER2" ;;     # test tool, one per pico module
+        ce_pico_hdd)     FQBNS="$FQBN_HDD $FQBN_HDD2" ;;                     # W6100-EVB-Pico + -Pico2
         *)               FQBNS=$FQBN_HDD ;;
     esac
 

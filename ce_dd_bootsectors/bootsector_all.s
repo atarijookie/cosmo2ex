@@ -25,19 +25,39 @@
 	blt.s 	noxbios42
 
 	|----------------------------------
-	|first try DMAread
+	|first try DMAread - in chunks of max 16 sectors: one 71 sector DMAread over ACSI on TT left only 28 sectors in RAM
 	movem.l D1-A6,-(SP)
-	|int16_t DMAread( int32_t sector, int16_t count, void *buffer, int16_t devno );
-	moveq 	#0,D0
-	move.b  (A2),D0
-	move.w 	D0,-(sp)  	| devno (ACSI:0-7 SCSI:8-15)	Offset 12
-	pea     (A1)       	| buffer 	Offset  8
-    move.b  1(a2),D0    | d0 holds sector count we should transfer
-	move.w  D0,-(sp)  	| count 	Offset  6
-	move.l  #1,-(sp) 	| secno Offset  2
-	move.w  #42,-(sp)   | Offset  0
-	trap    #14         | Call XBIOS
-	lea     14(sp),sp   | Correct stack
+	movea.l	a1,a3		| a3 = buffer, a4 = config - XBIOS doesn't keep d0-d2/a0-a2
+	movea.l	a2,a4
+	moveq	#1,d4		| d4 = sector number
+	moveq	#0,d3
+	move.b	1(a4),d3	| d3 = sectors to go
+dmaLoop:
+	moveq	#16,d5		| d5 = sectors now = min(16, d3)
+	cmp.l	d5,d3
+	bge.s	dmaCnt
+	move.l	d3,d5
+dmaCnt:
+	moveq	#0,d0
+	move.b	(a4),d0
+	move.w	d0,-(sp)	| devno (ACSI:0-7 SCSI:8-15)
+	pea	(a3)		| buffer
+	move.w	d5,-(sp)	| count
+	move.l	d4,-(sp)	| secno
+	move.w	#42,-(sp)	| DMAread
+	trap	#14
+	lea	14(sp),sp
+	tst.l	d0
+	bne.s	dmaEnd		| error (<0) / not supported (>0)
+	add.l	d5,d4		| next sector
+	move.l	d5,d0
+	moveq	#9,d1
+	lsl.l	d1,d0
+	adda.l	d0,a3		| buffer += count * 512
+	sub.l	d5,d3
+	bne.s	dmaLoop
+	moveq	#0,d0		| all read - OK
+dmaEnd:
 	movem.l (SP)+,D1-A6
 	tst.l 	D0    		|0=OK, <0=TOS Error, (>0=not supported ?)
 	beq.s	dmareadok	|read OK?
@@ -48,7 +68,7 @@ noxbios42:
 	|only try ST dma if this isn't a Falcon or TT
 	move.l 	0x5a0.w,D0
  	beq.s	is_st 		|no Cookie Jar? This is an ST!
- 	move.l 	D0,A3
+ 	move.l 	D0,A0		| A0 = cookie jar (was A3 - the loop reads A0)
 cookieloop:
 	move.l 	(A0)+,D0
  	beq.s	is_st          |no _MCH Cokie found? This is an ST!

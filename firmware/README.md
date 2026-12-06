@@ -1,4 +1,4 @@
-Pico firmwares - ce_pico_hdd (Pico), ce_pico_fdd (Pico 2 W), ce_pico_display (RP2040-Zero, the FDD front panel),
+Pico firmwares - ce_pico_hdd (W6100-EVB-Pico / -Pico2), ce_pico_fdd (Pico 2 W), ce_pico_display (RP2040-Zero, the FDD front panel),
 ce_pico_cart (the HDD on the cartridge port, v40_pico_cart board with a W6100-EVB-Pico / -Pico2) and
 third_party_hardware/ce_bluescsi (the HDD on the BlueSCSI v2 board with a W6100-EVB-Pico / -Pico2) - Arduino sketches
 for the arduino-pico core, built on Linux with arduino-cli in a docker image.
@@ -14,6 +14,8 @@ The results are in firmware/out/:
 ce_pico_hdd_W6100-EVB-PICO.uf2
                                             - hold BOOTSEL while plugging in the Pico,
                                               then copy the .uf2 onto the RPI-RP2 drive
+ce_pico_hdd_W6100-EVB-PICO2.uf2             - the same with a W6100-EVB-Pico2 (drive RP2350) - tested on HW with
+                                              the SCSI variant only, ACSI not tested on HW yet
 ce_pico_fdd_PICO-2W.uf2                     - the same on the Pico 2 W, its drive is RP2350
 ce_pico_display_RP2040-ZERO.uf2             - the same on the RP2040-Zero (hold BOOT), its drive is RPI-RP2
 ce_pico_hdd_BLUESCSI-W6100-EVB-PICO.uf2     - HDD on the BlueSCSI v2 with a W6100-EVB-Pico (drive RPI-RP2)
@@ -27,8 +29,8 @@ web UI (device page, Update) shows which file the device needs. It comes from FW
 project. HDD and FDD can be updated from the web UI too (once they run a firmware with the file system partition).
 The firmware identity contains a build id - git describe (e.g. v1.0.0), or CE_BUILD_ID env var.
 
-ce_pico_hdd is for the v40_pico_hdd board (ACSI or SCSI variant, detected on boot). ce_bluescsi and ce_pico_cart are
-each one project built twice (RP2040 and RP2350) - see third_party_hardware/ce_bluescsi/readme.md and the top of
+ce_pico_hdd is for the v40_pico_hdd board (ACSI or SCSI variant, detected on boot). ce_pico_hdd, ce_bluescsi and
+ce_pico_cart are each one project built twice (RP2040 and RP2350) - see third_party_hardware/ce_bluescsi/readme.md and the top of
 ce_pico_cart/ce_pico_cart.ino.
 
 Files:

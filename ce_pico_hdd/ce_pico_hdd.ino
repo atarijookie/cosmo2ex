@@ -1,8 +1,15 @@
 /*
-    ce_pico_hdd - CosmosEx HDD (ACSI / SCSI, detected on boot) on the W6100-EVB-Pico
+    ce_pico_hdd - CosmosEx HDD (ACSI / SCSI, detected on boot) on the W6100-EVB-Pico or W6100-EVB-Pico2
 
-    Arduino IDE settings needed to compile it (the same as FQBN_HDD in firmware/compile.sh and in readme.md - keep
-    them in sync; the release file is ce_pico_hdd_W6100-EVB-PICO.uf2):
+    Arduino IDE settings needed to compile it (the same as FQBN_HDD / FQBN_HDD2 in firmware/compile.sh and in readme.md -
+    keep them in sync). 2 builds - the same sources, the board chosen in the Tools menu decides:
+
+    pico module        Board                  Flash Size                          CPU Speed  release file
+    W6100-EVB-Pico     Raspberry Pi Pico      2MB (Sketch: 1536KB, FS: 512KB)     133 MHz    ce_pico_hdd_W6100-EVB-PICO.uf2
+    W6100-EVB-Pico2    Raspberry Pi Pico 2    4MB (Sketch: 2MB, FS: 2MB)          150 MHz    ce_pico_hdd_W6100-EVB-PICO2.uf2
+                       (+ CPU Architecture: ARM)
+
+    Pico2: tested on HW with the SCSI variant only (TT, 2026-12-06), the ACSI variant NOT tested on HW yet.
 
     - core: Raspberry Pi Pico/RP2040/RP2350 by Earle F. Philhower (arduino-pico), version 5.4.2
             (Boards Manager URL: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json)
@@ -11,11 +18,8 @@
             (must win over the stock Ethernet library)
 
     Tools menu:
-    - Board:                Raspberry Pi Pico
-    - Flash Size:           2MB (Sketch: 1536KB, FS: 512KB)  - the FS is needed for the firmware update from the web UI;
-                                                                another FS size = different flash layout, the web update
-                                                                refuses it and the device must be flashed via USB
-    - CPU Speed:            133 MHz
+    - Board, Flash Size, CPU Speed: see above - the FS is needed for the firmware update from the web UI; another FS size
+                            = different flash layout, the web update refuses it and the device must be flashed via USB
     - Optimize:             Small (-Os) (standard)
     - Operating System:     None
     - Profiling:            Disabled
@@ -26,7 +30,7 @@
     - Debug Level:          None
     - USB Stack:            No USB
     - IP/Bluetooth Stack:   IPv4 Only
-    - Upload Method:        Picoprobe/Debugprobe (CMSIS-DAP)  - or hold BOOTSEL and copy the .uf2 onto the RPI-RP2 drive
+    - Upload Method:        Picoprobe/Debugprobe (CMSIS-DAP)  - or hold BOOTSEL and copy the .uf2 onto the RPI-RP2 / RP2350 drive
 
     After changing a .pio file run firmware/pioasm.sh ce_pico_hdd - the Arduino IDE doesn't regenerate the *.pio.h.
 */

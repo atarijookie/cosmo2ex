@@ -462,7 +462,11 @@ void debug(const char *fmt, ...)
 
 static const char *gpio_func_name(uint func) {
     switch (func) {
+#if defined(PICO_RP2350)
+        case GPIO_FUNC_PIO2:  return "PIO2";
+#else
         case GPIO_FUNC_XIP:   return "XIP";
+#endif
         case GPIO_FUNC_SPI:   return "SPI";
         case GPIO_FUNC_UART:  return "UART";
         case GPIO_FUNC_I2C:   return "I2C";
@@ -478,7 +482,7 @@ static const char *gpio_func_name(uint func) {
 void dump_gpio(uint gpio)
 {
     if (gpio >= 31) {
-        debug("GPIO %u is invalid on RP2040\n", gpio);
+        debug("GPIO %u is invalid\n", gpio);
         return;
     }
 

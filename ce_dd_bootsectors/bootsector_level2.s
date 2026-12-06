@@ -66,6 +66,16 @@ bss_loop:
     bne.b   bss_loop
 bss_done:
 
+    | the code was loaded by DMA and then patched through the data cache - flush the caches before running it
+    movem.l d0-d1/d7/a0, -(sp)
+    bsr     getCpu              | d7 = _CPU
+    bsr     flushCache030       | 020/030
+    cmp.l   #40, d7             | 040 / 060? push and invalidate both caches
+    blt.s   noCpush
+    .dc.w   0xf4f8              | cpusha bc
+noCpush:
+    movem.l (sp)+, d0-d1/d7/a0
+
     move.l  #0x12345678,-(sp)   | store magic number for the startup code of driver to know that there's no basepage (meaning no base page)
 
     move.l  a2, a1              | A2 and A1 now point to driver
@@ -78,6 +88,38 @@ bss_done:
     jmp     (a1)                | jump to the code, but it won't return here
 
     |-----------------------------
+
+|----------------------------
+| d7 = value of the _CPU cookie, 0 when there's no jar / cookie. Runs in supervisor (boot).
+getCpu:
+    moveq   #0, d7
+    move.l  0x5a0.w, d0
+    beq.s   gcDone
+    move.l  d0, a0
+gcLoop:
+    move.l  (a0)+, d0
+    beq.s   gcDone
+    move.l  (a0)+, d1
+    cmp.l   #0x5F435055, d0     | '_CPU'
+    bne.s   gcLoop
+    move.l  d1, d7
+gcDone:
+    rts
+
+| 020 / 030: clear both caches (CACR CD + CI). movec as words - assembled for 68000.
+flushCache030:
+    cmp.l   #20, d7
+    beq.s   fc030
+    cmp.l   #30, d7
+    bne.s   fcDone
+fc030:
+    move.l  d0, -(sp)
+    .dc.w   0x4e7a, 0x0002      | movec cacr, d0
+    or.w    #0x0808, d0
+    .dc.w   0x4e7b, 0x0002      | movec d0, cacr
+    move.l  (sp)+, d0
+fcDone:
+    rts
 
     .data
     .even

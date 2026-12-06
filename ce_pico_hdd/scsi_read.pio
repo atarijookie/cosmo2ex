@@ -4,7 +4,8 @@
 
 start:
         pull                side 1          ; load from the TX FIFO into the OSR
-        out pins, 9         side 1          ; write 9 bits from OSR to gpio
+        out pins, 9         side 1  [2]     ; write 9 bits from OSR to gpio, REQ stays H for 60 ns: SCSI wants the data
+                                            ; stable >= 55 ns (deskew + cable skew) before REQ - was 20 ns
 
         wait 0 gpio 10      side 0          ; set REQ to L, wait until ACK is L
         nop                 side 0  [8]     ; keep REQ in L, delay 200 ns to make this reasonably slow

@@ -377,6 +377,26 @@ void scsiStatusAndMsgRead(uint8_t scsiStatusByte)
     scsiResetBridge();           // put BSY, C/D, I/O in released states
 }
 
+// Is the read SM done with everything it got? TX FIFO empty and the SM parked on its 'pull' (offset 0), seen twice
+// 1 PIO cycle apart - a pull which just took the last byte moves the PC on in the next cycle. Just checking the FIFO and
+// the REQ / ACK levels isn't enough: right after the pull of the last byte both are H for the data setup time (80 ns),
+// and the bridge then changed the phase (STATUS -> MSG IN) or released BSY (after MSG IN) while the initiator still had
+// the byte's REQ pending - random failures at the end of the commands (TT retries, ce_scsi_tester "bus free in MSG IN").
+// Same as readSmIdle() of third_party_hardware/ce_bluescsi.
+static bool __not_in_flash_func(readSmIdle)(void)
+{
+    PIO pio = pioScsiRead;
+    const uint32_t txEmpty = 1u << (PIO_FSTAT_TXEMPTY_LSB + smScsiRead);
+
+    if(!(pio->fstat & txEmpty) || pio->sm[smScsiRead].addr != offsetScsiRead) {
+        return false;
+    }
+
+    busy_wait_at_least_cycles(20);      // > 20 ns (1 PIO cycle at 50 MHz) at up to 150 MHz
+
+    return (pio->fstat & txEmpty) && pio->sm[smScsiRead].addr == offsetScsiRead;
+}
+
 static void PIO_read(uint8_t val)
 {
     uint32_t valPar = byteWithParity[val];
@@ -390,13 +410,8 @@ static void PIO_read(uint8_t val)
             return;
         }
 
-        // nothing in TX fifo? pins idle? we're done
-        if(pio_sm_is_tx_fifo_empty(pioScsiRead, smScsiRead)) {
-            uint32_t allPins = gpio_get_all();
-
-            if((allPins & SCSI_HANDSHAKE_PINS_MASK) == SCSI_HANDSHAKE_PINS_MASK) {    // both handshake pins are H?
-                break;
-            }
+        if(readSmIdle()) {      // the byte went out, REQ released and ACK seen H
+            break;
         }
     }
 
@@ -407,13 +422,9 @@ void scsiDMA_read_waitForEnd(void)
 {
     // wait while read is still in progress (from FIFO to Atari)
     while(1) {
-        // nothing in TX fifo and handshake pins are idle? we're done
-        if(pio_sm_is_tx_fifo_empty(pioScsiRead, smScsiRead)) {
-            uint32_t allPins = gpio_get_all();
-
-            if((allPins & SCSI_HANDSHAKE_PINS_MASK) == SCSI_HANDSHAKE_PINS_MASK) {    // both handshake pins are H?
-                return;
-            }
+        // all the bytes went out (the last REQ released, ACK seen H)? we're done
+        if(readSmIdle()) {
+            return;
         }
 
         if(hasTimedOut) {       // on timeout
