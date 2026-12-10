@@ -13,12 +13,7 @@
 int test_acsi_main(void);
 int test_filesystem_main(void);
 int test_floppy_main(void);
-int test_floppy_read_main(void);
 int test_ikbd_main(void);
-int test_manual_main(void);
-int test_manual2_main(void);
-int test_rw_main(void);
-int test_rw_user_main(void);
 int test_sting_main(void);
 
 typedef struct {
@@ -32,13 +27,8 @@ static const TSubTest subTests[] = {
     {'1', "test_acsi",        "ACSI/SCSI read/write, DMA check",  test_acsi_main},
     {'2', "test_filesystem",  "GEMDOS filesystem functions",      test_filesystem_main},
     {'3', "test_floppy",      "floppy read / write / verify",     test_floppy_main},
-    {'4', "test_floppy_read", "manual floppy sector requests",    test_floppy_read_main},
-    {'5', "test_ikbd",        "IKBD injection chain",             test_ikbd_main},
-    {'6', "test_manual",      "manual HDD test tool",             test_manual_main},
-    {'7', "test_manual2",     "manual HDD tool, large reads",     test_manual2_main},
-    {'8', "test_rw",          "ACSI sector / file write+read",    test_rw_main},
-    {'9', "test_rw_user",     "destructive ACSI write+read",      test_rw_user_main},
-    {'0', "test_sting",       "STinG API compatibility recorder", test_sting_main},
+    {'4', "test_ikbd",        "IKBD injection chain",             test_ikbd_main},
+    {'5', "test_sting",       "STinG API compatibility recorder", test_sting_main},
     {0,   0,                  0,                                  0}
 };
 

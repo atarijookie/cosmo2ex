@@ -20,10 +20,8 @@ Open design, non-commercial license - see [License](#license).
   - test_acsi	- Atari ACSI/SCSI transfer tester
   - test_filesystem	- Atari filesystem tester
   - test_floppy	- Atari floppy emulation tester
-  - test_floppy_read	- Atari another floppy emulation tester
   - test_ikbd	- Atari IKBD injection chain tester
-  - test_manual, test_manual2	- Atari another ACSI/SCSI transfer testers
-  - test_rw, test_rw_user	- Atari ACSI write/read verification testers
+  - test_sting	- Atari STinG API compatibility recorder
 
 # Start / stop / restart
 

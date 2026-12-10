@@ -2,7 +2,7 @@
 
 Checks that a STinG clone (fake STinG) behaves like real STinG on the API level that applications use.
 
-The ST side is `test_sting` in `ce_tests.tos` (key **0** in its main menu). It calls the STinG API in normal and edge
+The ST side is `test_sting` in `ce_tests.tos` (key **5** in its main menu). It calls the STinG API in normal and edge
 cases against this test server and records what each call returned. It doesn't judge the results. The log of real
 STinG becomes the reference, and the clone has to produce the same values.
 
@@ -18,7 +18,7 @@ STinG becomes the reference, and the clone has to produce the same values.
    base+0 .. base+20 through, including base+9. Nothing listens on base+9, so the PC answers with a TCP reset and an
    ICMP 'port unreachable', and the 4001 and 5020 tests need exactly that. If the firewall drops base+9, those tests
    get a timeout instead. The PC must also answer ping (5xxx tests).
-2. On the ST with real STinG, run `ce_tests.tos`, press **0**, then **R**. Enter the server IP and base port (both
+2. On the ST with real STinG, run `ce_tests.tos`, press **5**, then **R**. Enter the server IP and base port (both
    remembered in `STNGTEST.INF`), then **A** for all tests. This writes `STNGREAL.LOG` to the root of the current drive.
 3. Boot with the fake STinG instead, and run the same steps with **F**. This gives `STNGFAKE.LOG`.
 4. `./sting_diff.py STNGREAL.LOG STNGFAKE.LOG` lists every exact value that differs, with error codes and TCP states
