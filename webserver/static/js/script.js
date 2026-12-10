@@ -328,6 +328,17 @@ CosmosEx.Remote=function(){
 				}
         	};
 
+	    //CTRL+ALT+DEL - reset on TOS 1.04 and newer
+	    var sendCtrlAltDel=function(){
+				sendKey(29,"down");
+				sendKey(56,"down");
+				sendKey(111,"down");
+				setTimeout(function(){
+					sendKey(29,"up");
+					sendKey(56,"up");
+					sendKey(111,"up");
+				},100);
+			};
 	    var sendKey=function(iCode,sState){
 	    		var xData={ "type": "pc", "code": iCode, "state":sState };
 				//console.log(xData);
@@ -555,14 +566,7 @@ CosmosEx.Remote=function(){
             		e.preventDefault();
 					e.stopPropagation();
 					if( confirm("Really send CTRL-ALT-DEL to the ST?") ){
-						sendKey(29,"down");
-						sendKey(56,"down");
-						sendKey(111,"down");
-						setTimeout(function(){
-							sendKey(29,"up");
-							sendKey(56,"up");
-							sendKey(111,"up");
-						},100);
+						sendCtrlAltDel();
 					}
                 });
             //Start recieving screencast from ST
@@ -636,6 +640,7 @@ CosmosEx.Remote=function(){
 				fMouseSpeed=fSpeed;
 				fRestDX=0;
 				fRestDY=0;
-			}
+			},
+			sendCtrlAltDel: sendCtrlAltDel
 		}
     }();        

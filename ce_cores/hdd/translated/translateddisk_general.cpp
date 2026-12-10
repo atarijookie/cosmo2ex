@@ -15,6 +15,7 @@
 #include "../../misc/debug.h"
 #include "../../misc/settings.h"
 #include "../../misc/utils.h"
+#include "../../misc/connecteddevices.h"
 #include "../acsidatatrans.h"
 #include "../acsicommand/screencastacsicommand.h"
 #include "../acsicommand/dateacsicommand.h"
@@ -674,14 +675,21 @@ void TranslatedDisk::onGetConfig(uint8_t *cmd)
 
     dataTrans->addDataWord(TRANSLATEDDISK_VERSION);             // byte 25 & 26 - version of translated disk interface / protocol -- driver will check this, and will refuse to work in cases of mismatch
     //-----------------
+    std::string macStr = ConnectedDevices::macToString(mac);
+    uint8_t reqs = deviceRequestPeek(macStr);
     dataTrans->addDataByte(events.screenShotVblEnabled);        // byte 27: enable screenshot VBL?
-    dataTrans->addDataByte(events.doScreenShot);                // byte 28: take screenshot? - only for older CE_DD, which read it on start;
+    dataTrans->addDataByte((reqs & DEVREQ_SCREENSHOT) != 0);    // byte 28: take screenshot? - only for older CE_DD, which read it on start;
                                                                 // not cleared here, getScreenShotConfig() hands it to CE_DD VBL
+    // CE_DD is just starting, so the ST has already been reset (keys, button, power) - a reset request still waiting
+    // from before would reset it once more, drop it
+    if(deviceRequestTake(macStr, DEVREQ_RESET_ANY)) {
+        logHdd(LOG_INFO, "onGetConfig - CE_DD started, dropping the waiting reset request");
+    }
     int bootDrive = s.getInt("BOOT_DRIVE", -1);                 // the last boot drive the user chose in CE_DD
     dataTrans->addDataByte((bootDrive >= 0 && bootDrive < 16) ? ('A' + bootDrive) : 0);    // byte 29: 'A' - 'P', 0: none
     //-----------------
     logHdd(LOG_DEBUG, "onGetConfig - frameSkip: %d, TRANSLATEDDISK_VERSION: 0x%04X, screenShotVblEnabled: %d, doScreenShot: %d",
-        frameSkip, TRANSLATEDDISK_VERSION, (int) events.screenShotVblEnabled, (int) events.doScreenShot);
+        frameSkip, TRANSLATEDDISK_VERSION, (int) events.screenShotVblEnabled, (int) ((reqs & DEVREQ_SCREENSHOT) != 0));
 
     dataTrans->padDataToMul16();                                // pad to multiple of 16
     dataTrans->setStatus(E_OK);
@@ -1526,8 +1534,9 @@ void TranslatedDisk::getScreenShotConfig(uint8_t *cmd)
 
     dataTrans->addDataByte(events.screenShotVblEnabled);                // 0: screenshots VBL enabled - not used by newer CE_DD
 
-    dataTrans->addDataByte(events.doScreenShot);                        // 1: take one screenshot?
-    events.doScreenShot = false;                                        // unset this flag so we will send only one screenshot
+    // requests from the web UI for this device - taken, so each is handed over only once
+    uint8_t reqs = deviceRequestTake(ConnectedDevices::macToString(mac), DEVREQ_SCREENSHOT | DEVREQ_RESET_ANY);
+    dataTrans->addDataByte((reqs & DEVREQ_SCREENSHOT) != 0);            // 1: take one screenshot?
 
     dataTrans->addDataByte(live);                                       // 2: send screencast frames?
     dataTrans->addDataByte(frameSkip);                                  // 3: VBLs between screencast frames
@@ -1536,6 +1545,14 @@ void TranslatedDisk::getScreenShotConfig(uint8_t *cmd)
     // ROM4 to TOS when this is 1. Set in the web UI (ikbd.html, cartridge devices only), off by default.
     bool ikbdEmulation = s.getBool("IKBD_EMULATION", false);
     dataTrans->addDataByte(ikbdEmulation);
+
+    // 5: reset the ST - 0: no, 1: warm, 2: cold. Older CE_DD doesn't read it.
+    uint8_t reset = (reqs & DEVREQ_RESET_COLD) ? 2 : ((reqs & DEVREQ_RESET_WARM) ? 1 : 0);
+    dataTrans->addDataByte(reset);
+
+    if(reset) {
+        logHdd(LOG_INFO, "getScreenShotConfig - sending %s reset request to CE_DD", (reset == 2) ? "cold" : "warm");
+    }
 
     logHdd(LOG_DEBUG, "getScreenShotConfig - live: %d, frameSkip: %d, ikbdEmulation: %d", (int) live, frameSkip, (int) ikbdEmulation);
 

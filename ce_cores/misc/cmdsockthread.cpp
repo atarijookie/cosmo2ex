@@ -334,8 +334,21 @@ void handleSceencastAction(std::string& action, json& data, int sock, const stru
         sendScreencastFrame(sock, from);
     } else if(action == "screencast_stop") {            // web UI stopped screencast
         ScreencastAcsiCommand::liveStop();
-    } else if(action == "do_screenshot") {                     // take a screenshot?
-        events.doScreenShot = true;
+    } else if(action == "do_screenshot" || action == "reset") {    // for one device, its CE_DD gets it on the next 3 s poll
+        std::string mac = data.contains("mac") ? data["mac"].get<std::string>() : "";
+        uint8_t req = DEVREQ_SCREENSHOT;
+
+        if(action == "reset") {                         // {"module":"screencast","action":"reset","mac":"...","type":"warm"|"cold"}
+            std::string type = data.contains("type") ? data["type"].get<std::string>() : "";
+            if(type != "warm" && type != "cold") {
+                logHdd(LOG_WARNING, "handleSceencastAction: reset with bad type '%s', ignoring message!", type.c_str());
+                return;
+            }
+            req = (type == "cold") ? DEVREQ_RESET_COLD : DEVREQ_RESET_WARM;
+        }
+
+        logHdd(LOG_INFO, "handleSceencastAction: %s %s for %s", action.c_str(), (req & DEVREQ_RESET_COLD) ? "cold" : ((req & DEVREQ_RESET_WARM) ? "warm" : ""), mac.c_str());
+        deviceRequestSet(mac, req);
     } else if(action == "vbl") {
         if(data.contains("value")) {                    // value is present in message
             int value = data["value"].get<int>();

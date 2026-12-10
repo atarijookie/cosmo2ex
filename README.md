@@ -25,6 +25,17 @@ Open design, non-commercial license - see [License](#license).
   - test_manual, test_manual2	- Atari another ACSI/SCSI transfer testers
   - test_rw, test_rw_user	- Atari ACSI write/read verification testers
 
+# Start / stop / restart
+
+| setup | start | stop | restart |
+|---|---|---|---|
+| on-host install (`release/install.sh`, /opt/ce/bin) | `sudo systemctl start ce` | `sudo systemctl stop ce` | `sudo systemctl restart ce` |
+| **dev service - current setup** (`release/dev/`, this repo) | `sudo systemctl start ce-dev` | `sudo systemctl stop ce-dev` | `sudo systemctl restart ce-dev` |
+| docker (from repo root) | `docker compose -f docker/docker-compose.yml up -d` | `docker compose -f docker/docker-compose.yml down` | `docker compose -f docker/docker-compose.yml restart` |
+| by hand, no systemd | `cd /opt/ce/bin && sudo ./ce_run.sh` | Ctrl+C | Ctrl+C, start again |
+
+`ce` and `ce-dev` conflict: starting one stops the other. Output: `journalctl -u ce -f` / `tail -f /var/log/ce/ce_dev.log` / `docker compose -f docker/docker-compose.yml logs -f`.
+
 # Android floppy app
 
 `android/` is an app for switching floppy images from a phone, with a home screen widget. `android/build.sh` builds it in

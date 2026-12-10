@@ -303,3 +303,71 @@ func TestScreenFpsInvalid(t *testing.T) {
 		t.Errorf("invalid mac: got %d, want 400", code)
 	}
 }
+
+// screenPost POSTs to /screen/{mac}/{what} with a fake ce_cores cmd socket, returns status and the message ce_cores got ("" if none)
+func screenPost(t *testing.T, mac, what, body string) (int, string) {
+	t.Helper()
+
+	ln, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+
+	tokenFile := filepath.Join(t.TempDir(), "core_cmd.token")
+	if err := os.WriteFile(tokenFile, []byte("tok"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CMD_UDP_PORT", strconv.Itoa(ln.LocalAddr().(*net.UDPAddr).Port))
+	t.Setenv("CMD_TOKEN_FILE", tokenFile)
+
+	r := chi.NewRouter()
+	s := &Server{}
+	r.Post("/screen/{mac}/screenshot", s.handlePostScreenScreenshot)
+	r.Post("/screen/{mac}/reset", s.handlePostScreenReset)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/screen/"+mac+"/"+what, strings.NewReader(body)))
+
+	buf := make([]byte, 4096)
+	ln.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
+	n, _, err := ln.ReadFrom(buf)
+	if err != nil {
+		return w.Code, ""
+	}
+	return w.Code, strings.TrimPrefix(string(buf[:n]), "tok\n")
+}
+
+func TestScreenResetSendsTypeAndMAC(t *testing.T) {
+	code, msg := screenPost(t, "f4%3A12%3Afa%3Ad5%3Ac5%3A54", "reset", `{"type":"cold"}`)
+	if code != http.StatusNoContent {
+		t.Fatalf("got %d, want 204", code)
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(msg), &m); err != nil {
+		t.Fatalf("bad message %q: %v", msg, err)
+	}
+	if m["module"] != "screencast" || m["action"] != "reset" || m["mac"] != "F412FAD5C554" || m["type"] != "cold" {
+		t.Fatalf("unexpected message %q", msg)
+	}
+}
+
+func TestScreenResetBadRequests(t *testing.T) {
+	for _, c := range []struct{ mac, body string }{
+		{"F412FAD5C554", `{"type":"hard"}`},
+		{"F412FAD5C554", `not json`},
+		{"nomac", `{"type":"warm"}`},
+	} {
+		code, msg := screenPost(t, c.mac, "reset", c.body)
+		if code != http.StatusBadRequest || msg != "" {
+			t.Errorf("%s %s: got %d / %q, want 400 and nothing sent", c.mac, c.body, code, msg)
+		}
+	}
+}
+
+func TestScreenshotSendsMAC(t *testing.T) {
+	code, msg := screenPost(t, "F412FAD5C554", "screenshot", "")
+	if code != http.StatusNoContent || !strings.Contains(msg, `"mac":"F412FAD5C554"`) || !strings.Contains(msg, `"do_screenshot"`) {
+		t.Fatalf("got %d / %q", code, msg)
+	}
+}

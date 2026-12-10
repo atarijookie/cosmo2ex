@@ -3,6 +3,8 @@
     .globl  _init_screencapture
     .globl  _screenVblTick
     .globl  _screenworker
+    .globl  _resetWarm
+    .globl  _resetCold
 
     .text
 
@@ -10,6 +12,9 @@ _vblqueue   = 0x456 |.l
 _nvbls      = 0x454 |.w
 _flock      = 0x43e |.w
 _v_bas_ad   = 0x44e |.l
+_memvalid   = 0x420 |.l
+_resvalid   = 0x426 |.l
+_memval2    = 0x43a |.l
 
 _init_screencapture:
     movem.l D0-A6,-(SP)
@@ -66,6 +71,25 @@ screenirq_end:
     rts
 | -------------------------------------------------
 
+| -------------------------------------------------
+| ST reset requested from web UI - called from screenworker() (supervisor mode), never return.
+| Same as on any TOS: jump to the reset entry of ROM, whose address is at 4 (first 8 bytes of RAM space are ROM).
+| Cold: invalidate the memory config magics first, so TOS clears memory and drops reset-resident programs like on power on.
+_resetCold:
+    move    #0x2700,sr
+    clr.l   _memvalid
+    clr.l   _memval2
+    clr.l   _resvalid                           | don't jump to resvector of reset-resident programs
+    bra.s   resetjump
+
+_resetWarm:
+    move    #0x2700,sr
+
+resetjump:
+    move.l  0x4,a0
+    jmp     (a0)
+
+| -------------------------------------------------
     .bss
 __savevbl:              .ds.l   1
 __savesp:               .ds.l   1           | SP of interrupted code while the workers run on private stack

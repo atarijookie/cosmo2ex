@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <string>
 #include <deque>
+#include <map>
+#include <ctype.h>
 #include <pthread.h>
 #include "utils.h"
 #include "global.h"
@@ -58,6 +60,61 @@ bool fddActionPop(int& action, std::string& mac)
 
     pthread_mutex_unlock(&fddActionsMutex);
     return got;
+}
+
+static std::map<std::string, uint8_t> deviceRequests;      // mac (12 upper case hex chars) -> DEVREQ_* bits
+static pthread_mutex_t deviceRequestsMutex = PTHREAD_MUTEX_INITIALIZER;
+
+static std::string normalizeMac(const std::string& mac)    // "2c:cf:67:c4:b1:e5" -> "2CCF67C4B1E5"
+{
+    std::string out;
+    for(char c : mac) {
+        if(c != ':' && c != '-') {
+            out += (char) toupper((unsigned char) c);
+        }
+    }
+    return out;
+}
+
+void deviceRequestSet(const std::string& mac, uint8_t req)
+{
+    std::string key = normalizeMac(mac);
+    if(key.empty()) {
+        logHdd(LOG_WARNING, "deviceRequestSet - no mac, request 0x%02x ignored", req);
+        return;
+    }
+
+    pthread_mutex_lock(&deviceRequestsMutex);
+    uint8_t& cur = deviceRequests[key];
+    if(req & DEVREQ_RESET_ANY) {            // the last reset request wins
+        cur &= ~DEVREQ_RESET_ANY;
+    }
+    cur |= req;
+    pthread_mutex_unlock(&deviceRequestsMutex);
+}
+
+uint8_t deviceRequestPeek(const std::string& mac)
+{
+    return deviceRequestTake(mac, 0);
+}
+
+uint8_t deviceRequestTake(const std::string& mac, uint8_t mask)
+{
+    std::string key = normalizeMac(mac);
+    uint8_t got = 0;
+
+    pthread_mutex_lock(&deviceRequestsMutex);
+    auto it = deviceRequests.find(key);
+    if(it != deviceRequests.end()) {
+        got = it->second;
+        it->second &= ~mask;
+        if(it->second == 0) {
+            deviceRequests.erase(it);
+        }
+    }
+    pthread_mutex_unlock(&deviceRequestsMutex);
+
+    return mask ? (got & mask) : got;
 }
 
 static std::deque<FwUpdateRequest> fwUpdateRequests;

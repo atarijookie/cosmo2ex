@@ -130,6 +130,9 @@ CosmosEx.JoyKeys = (function() {
 	}
 
 	function isOurControl(el) {		// typing into the selects / sliders of the page is not for the ST
+		if (document.querySelector('.reset-dialog:not(.hidden)')) {	// the RESET dialog of remote.html is open - its keys stay there
+			return true;
+		}
 		if (!el || !el.tagName) {
 			return false;
 		}

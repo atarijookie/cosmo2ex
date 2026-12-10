@@ -246,6 +246,7 @@ func newServer() *Server {
 		protected.Post("/device/{mac}/firmware/abort", s.handlePostFirmwareAbort)
 		protected.Get("/screen/{mac}", s.handleGetScreen)
 		protected.Post("/screen/{mac}/screenshot", s.handlePostScreenScreenshot)
+		protected.Post("/screen/{mac}/reset", s.handlePostScreenReset)
 		protected.Post("/screen/{mac}/stop", s.handlePostScreenStop)
 		protected.Post("/screen/{mac}/vbl", s.handlePostScreenVBL)
 		protected.Get("/screen/{mac}/vbl", s.handleGetScreenVBL)

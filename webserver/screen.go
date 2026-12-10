@@ -143,18 +143,56 @@ func (s *Server) handleGetScreen(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handlePostScreenScreenshot(w http.ResponseWriter, r *http.Request) {
 	logDebugf("handlePostScreenScreenshot %s %s", r.Method, r.URL.Path)
 
-	// Send screenshot command to core (log error but don't fail the request)
-	cmd := map[string]string{"module": "screencast", "action": "do_screenshot"}
-	cmdJSON, err := json.Marshal(cmd)
-	if err != nil {
-		logErrorf("handlePostScreenScreenshot - error marshaling command: %v", err)
-	} else {
-		if err := sendToCmdSocket(string(cmdJSON)); err != nil {
-			logErrorf("handlePostScreenScreenshot - failed to send cmd socket: %v", err)
-		}
+	mac := screenMACParam(r)
+	if mac == "" {
+		http.Error(w, "Invalid MAC address", http.StatusBadRequest)
+		return
+	}
+
+	// Send screenshot command to core, for this device only (log error but don't fail the request)
+	sendScreenDeviceRequest("handlePostScreenScreenshot", map[string]string{"module": "screencast", "action": "do_screenshot", "mac": mac})
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handlePostScreenReset asks CE_DD on the device's ST to reset it - body {"type":"warm"|"cold"}. CE_DD gets it with
+// its next 3 s poll, so it works only while CE_DD is loaded; a request still waiting when CE_DD starts is dropped.
+func (s *Server) handlePostScreenReset(w http.ResponseWriter, r *http.Request) {
+	logDebugf("handlePostScreenReset %s %s", r.Method, r.URL.Path)
+
+	mac := screenMACParam(r)
+	if mac == "" {
+		http.Error(w, "Invalid MAC address", http.StatusBadRequest)
+		return
+	}
+
+	var body struct {
+		Type string `json:"type"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || (body.Type != "warm" && body.Type != "cold") {
+		http.Error(w, `type must be "warm" or "cold"`, http.StatusBadRequest)
+		return
+	}
+
+	if err := sendScreenDeviceRequest("handlePostScreenReset", map[string]string{"module": "screencast", "action": "reset", "mac": mac, "type": body.Type}); err != nil {
+		http.Error(w, "Failed to send the request to the core", http.StatusInternalServerError)
+		return
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func sendScreenDeviceRequest(who string, cmd map[string]string) error {
+	cmdJSON, err := json.Marshal(cmd)
+	if err != nil {
+		logErrorf("%s - error marshaling command: %v", who, err)
+		return err
+	}
+	if err := sendToCmdSocket(string(cmdJSON)); err != nil {
+		logErrorf("%s - failed to send cmd socket: %v", who, err)
+		return err
+	}
+	return nil
 }
 
 // handlePostScreenStop stops the screencast right away, without waiting for the live frames timeout
@@ -273,8 +311,8 @@ func (s *Server) handleGetScreenVBL(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, response)
 }
 
-// screencastDeviceDir returns the settings dir of the device in the {mac} URL param, or "" when the MAC isn't valid
-func screencastDeviceDir(r *http.Request) string {
+// screenMACParam returns the {mac} URL param as 12 upper case hex chars, or "" when the MAC isn't valid
+func screenMACParam(r *http.Request) string {
 	// chi gives the param still escaped when the path had escaped chars, e.g. "F4%3A12%3A..." from encodeURIComponent()
 	mac, err := url.PathUnescape(chi.URLParam(r, "mac"))
 	if err != nil {
@@ -283,6 +321,15 @@ func screencastDeviceDir(r *http.Request) string {
 
 	mac = strings.ToUpper(stripMACColons(mac))
 	if !isValidMACFormat(mac) {
+		return ""
+	}
+	return mac
+}
+
+// screencastDeviceDir returns the settings dir of the device in the {mac} URL param, or "" when the MAC isn't valid
+func screencastDeviceDir(r *http.Request) string {
+	mac := screenMACParam(r)
+	if mac == "" {
 		return ""
 	}
 	return filepath.Join(getSettingsDir(), mac)

@@ -28,6 +28,10 @@ static uint16_t frameCount;                 // VBLs since the last sent screenca
 static uint8_t  castActive;                 // host wants screencast frames
 static uint8_t  castFrameSkip = 10;         // send screencast frame every this many VBLs
 static uint8_t  takeScreenShot;             // host wants one screenshot
+static uint8_t  resetRequest;               // host wants ST reset: 0 - no, 1 - warm, 2 - cold
+
+void resetWarm(void);                       // screenirq.s - never return
+void resetCold(void);
 
 // own command bytes and buffer - the VBL can come while CE_DD code has filled the global ones and is about to send them
 static uint8_t  vblCmdShort[CMD_LENGTH_SHORT] = {         0, 'C', 'E', HOSTMOD_TRANSLATED_DISK, 0, 0};
@@ -77,6 +81,14 @@ void screenworker(void)
     if(pollCount >= SCREENCAST_POLL_VBLS) {
         pollCount = 0;
         pollConfig();
+
+        if(resetRequest) {                  // reset from web UI? The command is done, nothing else is in progress here
+            if(resetRequest == 2) {
+                resetCold();
+            } else {
+                resetWarm();
+            }
+        }
     }
 
     if(takeScreenShot || (castActive && frameCount >= castFrameSkip)) {
@@ -115,6 +127,8 @@ static void pollConfig(void)
     }
 
     ikbdEmuEnabled = bfr[4];                // 4: IKBD emulation through the cartridge (0 from older host - off)
+
+    resetRequest = (bfr[5] <= 2) ? bfr[5] : 0;  // 5: reset ST - 0: no, 1: warm, 2: cold (0 from older host)
 }
 
 static void sendScreen(void)

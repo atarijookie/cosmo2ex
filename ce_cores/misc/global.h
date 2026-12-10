@@ -105,7 +105,6 @@ extern int logLevel;
 
 typedef struct {
     volatile bool screenShotVblEnabled;
-    volatile bool doScreenShot;
 
     volatile bool hddReloadRaw;
     volatile bool hddReloadTranslated;
@@ -122,6 +121,16 @@ extern InterProcessEvents events;
 // and the mac always belongs to its action
 void fddActionPush(int action, const std::string& mac);     // called by command socket thread
 bool fddActionPop(int& action, std::string& mac);           // called by FDD thread, false if no action is waiting
+
+// requests from the web UI for one device (by mac), handed to its CE_DD by the 3 s VBL poll (TRAN_CMD_SCREENSHOT_CONFIG)
+#define DEVREQ_SCREENSHOT   0x01        // take one screenshot
+#define DEVREQ_RESET_WARM   0x02        // warm reset of the ST
+#define DEVREQ_RESET_COLD   0x04        // cold reset of the ST
+#define DEVREQ_RESET_ANY    (DEVREQ_RESET_WARM | DEVREQ_RESET_COLD)
+
+void    deviceRequestSet(const std::string& mac, uint8_t req);          // command socket thread; a reset replaces the other reset type
+uint8_t deviceRequestPeek(const std::string& mac);                      // the waiting requests, not cleared
+uint8_t deviceRequestTake(const std::string& mac, uint8_t mask);        // the waiting requests in mask, cleared
 
 // firmware update requests from the web UI (command socket thread) to the HDD / FDD thread - see FwUpdateSender
 typedef struct {
