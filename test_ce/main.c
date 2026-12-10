@@ -72,6 +72,7 @@ static void runSubTest(const TSubTest *test)
 // Autorun - for automated tests (e.g. ce_hatari, the app in AUTO\): CE_TESTS.INF in the root of the start drive runs
 // the sub-tests listed there without any key presses, then the app quits. Lines:
 //   fs <drive> <groups>     test_filesystem on that drive, groups as the menu keys (A = all), e.g. 'fs C A', 'fs A 1234'
+//   ikbd <R|C|O>            test_ikbd, automatic part only, log IKBDREAL / IKBDCE / IKBDTEST.LOG on the start drive
 //   # ...                   comment
 // At the end 'CE_TESTS AUTORUN DONE' is printed (the emulator runner waits for it).
 const char *autoRunArgs = 0;
@@ -108,6 +109,13 @@ static int autoRun(void)
             autoRunArgs = 0;
             Dsetdrv(startDrive);
             Dsetpath("\\");
+        }
+
+        if(strncmp(line, "ikbd ", 5) == 0) {
+            memset(&hdIf, 0, sizeof(hdIf));
+            autoRunArgs = line + 5;
+            test_ikbd_main();
+            autoRunArgs = 0;
         }
 
         line = next ? end + 1 : end;
