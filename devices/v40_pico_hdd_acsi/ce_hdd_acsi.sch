@@ -9877,8 +9877,8 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 </part>
 <part name="GND10" library="supply1" deviceset="GND" device=""/>
 <part name="C101" library="rcl" deviceset="C-EU" device="C0603" value="1 uF">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C15849"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="GND42" library="supply1" deviceset="GND" device=""/>
 <part name="GND25" library="supply1" deviceset="GND" device=""/>
@@ -9888,21 +9888,21 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 </part>
 <part name="GND26" library="supply1" deviceset="GND" device=""/>
 <part name="R104" library="rcl" deviceset="R-EU_" device="R0402" value="10k">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C25744"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="R103" library="rcl" deviceset="R-EU_" device="R0402" value="10k">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C25744"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="R102" library="rcl" deviceset="R-EU_" device="R0402" value="10k">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C25744"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="GND30" library="supply1" deviceset="GND" device=""/>
 <part name="IC101" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device="">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C7494910"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="GND31" library="supply1" deviceset="GND" device=""/>
 <part name="P+5" library="supply1" deviceset="VCC" device=""/>
@@ -9958,12 +9958,12 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 </part>
 <part name="GND4" library="supply1" deviceset="GND" device=""/>
 <part name="R125" library="rcl" deviceset="R-EU_" device="R0603" value="100k">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C25803"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="R150" library="rcl" deviceset="R-EU_" device="R0603" value="220R">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C22962"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="SW1" library="ce_fdd_v40" deviceset="SMSR-1" device=""/>
 <part name="R6" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
@@ -9979,22 +9979,22 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <attribute name="LCSC" value="C53114383"/>
 </part>
 <part name="D101" library="BAT54WSTR" deviceset="BAT54WSTR" device="">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C7502694"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="D102" library="BAT54WSTR" deviceset="BAT54WSTR" device="">
 <attribute name="DESCRIPTION" value="DIODE SCHOTTKY 30V 200MA SOD323"/>
 <attribute name="HEIGHT" value="1mm"/>
+<attribute name="LCSC" value="C7502694"/>
 <attribute name="MANUFACTURER_NAME" value="SMC Diode Solutions"/>
 <attribute name="MANUFACTURER_PART_NUMBER" value="BAT54WSTR"/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PART_NUMBER" value=""/>
 <attribute name="TME_ELECTRONIC_COMPONENTS_PRICE-STOCK" value=""/>
 <variant name="SCSI" populate="no"/>
-<attribute name="LCSC" value="C7502694"/>
 </part>
 <part name="R151" library="rcl" deviceset="R-EU_" device="R0603" value="10k">
-<variant name="SCSI" populate="no"/>
 <attribute name="LCSC" value="C25804"/>
+<variant name="SCSI" populate="no"/>
 </part>
 <part name="GND3" library="supply1" deviceset="GND" device=""/>
 <part name="IC3" library="74LVC245AT20-13" deviceset="74LVC245AT20-13" device="">
@@ -10011,6 +10011,9 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 </part>
 <part name="GND1" library="supply1" deviceset="GND" device=""/>
 <part name="LED1" library="ce_jlc_parts" deviceset="SK6812MINI-HS" device=""/>
+<part name="R25" library="rcl" deviceset="R-EU_" device="R0603" value="2k2">
+<attribute name="LCSC" value="C25804"/>
+</part>
 </parts>
 <sheets>
 <sheet>
@@ -11064,10 +11067,10 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <wire x1="41.148" y1="152.908" x2="42.418" y2="152.4" width="0.1524" layer="94"/>
 <wire x1="42.418" y1="152.4" x2="42.418" y2="153.416" width="0.1524" layer="94"/>
 <wire x1="42.418" y1="153.416" x2="41.148" y2="152.908" width="0.1524" layer="94"/>
-<wire x1="-21.844" y1="124.968" x2="-18.796" y2="124.968" width="0.1524" layer="94"/>
-<wire x1="-18.796" y1="124.968" x2="-20.066" y2="125.476" width="0.1524" layer="94"/>
-<wire x1="-20.066" y1="125.476" x2="-20.066" y2="124.46" width="0.1524" layer="94"/>
-<wire x1="-20.066" y1="124.46" x2="-18.796" y2="124.968" width="0.1524" layer="94"/>
+<wire x1="-32.004" y1="124.968" x2="-28.956" y2="124.968" width="0.1524" layer="94"/>
+<wire x1="-28.956" y1="124.968" x2="-30.226" y2="125.476" width="0.1524" layer="94"/>
+<wire x1="-30.226" y1="125.476" x2="-30.226" y2="124.46" width="0.1524" layer="94"/>
+<wire x1="-30.226" y1="124.46" x2="-28.956" y2="124.968" width="0.1524" layer="94"/>
 <wire x1="41.402" y1="145.542" x2="44.45" y2="145.542" width="0.1524" layer="94"/>
 <wire x1="44.45" y1="145.542" x2="43.18" y2="146.05" width="0.1524" layer="94"/>
 <wire x1="43.18" y1="146.05" x2="43.18" y2="145.034" width="0.1524" layer="94"/>
@@ -11076,6 +11079,7 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <text x="119.38" y="73.66" size="1.778" layer="94">LEDs</text>
 <text x="124.46" y="66.04" size="0.8128" layer="94" font="vector">ACSI - pull up + GP9</text>
 <text x="124.46" y="64.516" size="0.8128" layer="94" font="vector">SCSI - LE1 + LE2</text>
+<text x="-63.5" y="112.522" size="0.8128" layer="94" font="vector" ratio="10">R25 (2k2) limits current for W6300 (KEYB_RX vs W6300 INT)</text>
 </plain>
 <instances>
 <instance part="GND27" gate="1" x="142.24" y="109.22"/>
@@ -11130,6 +11134,10 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <instance part="C7" gate="G$1" x="215.9" y="190.5"/>
 <instance part="GND1" gate="1" x="215.9" y="175.26"/>
 <instance part="LED1" gate="G$1" x="210.82" y="35.56"/>
+<instance part="R25" gate="G$1" x="-15.24" y="124.46" smashed="yes">
+<attribute name="NAME" x="-19.304" y="121.1326" size="1.778" layer="95"/>
+<attribute name="VALUE" x="-13.462" y="121.158" size="1.778" layer="96"/>
+</instance>
 </instances>
 <busses>
 </busses>
@@ -11494,9 +11502,9 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 </net>
 <net name="KEYB_RX" class="0">
 <segment>
-<pinref part="IC1" gate="U$1" pin="GP15"/>
-<wire x1="-7.62" y1="124.46" x2="-17.78" y2="124.46" width="0.1524" layer="91"/>
-<label x="-17.78" y="124.714" size="0.8128" layer="95" font="vector" ratio="10"/>
+<wire x1="-20.32" y1="124.46" x2="-27.94" y2="124.46" width="0.1524" layer="91"/>
+<label x="-27.94" y="124.714" size="0.8128" layer="95" font="vector" ratio="10"/>
+<pinref part="R25" gate="G$1" pin="1"/>
 </segment>
 </net>
 <net name="KEYB_TX" class="0">
@@ -11528,6 +11536,13 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <wire x1="139.7" y1="45.72" x2="139.7" y2="58.42" width="0.1524" layer="91"/>
 <pinref part="R151" gate="G$1" pin="1"/>
 <wire x1="139.7" y1="58.42" x2="137.16" y2="58.42" width="0.1524" layer="91"/>
+</segment>
+</net>
+<net name="N$5" class="0">
+<segment>
+<pinref part="IC1" gate="U$1" pin="GP15"/>
+<pinref part="R25" gate="G$1" pin="2"/>
+<wire x1="-7.62" y1="124.46" x2="-10.16" y2="124.46" width="0.1524" layer="91"/>
 </segment>
 </net>
 </nets>

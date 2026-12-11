@@ -14475,6 +14475,7 @@ Source: &lt;a href="http://www.smc-diodes.com/propdf/BAT54WS N0714 REV.D.pdf"&gt
 <part name="R251" library="rcl" deviceset="R-EU_" device="R0603" value="220R">
 <variant name="ACSI" populate="no"/>
 </part>
+<part name="R9" library="rcl" deviceset="R-EU_" device="R0603" value="2k2"/>
 </parts>
 <sheets>
 <sheet>
@@ -17062,10 +17063,10 @@ Source: &lt;a href="http://www.smc-diodes.com/propdf/BAT54WS N0714 REV.D.pdf"&gt
 <wire x1="41.148" y1="152.908" x2="42.418" y2="152.4" width="0.1524" layer="94"/>
 <wire x1="42.418" y1="152.4" x2="42.418" y2="153.416" width="0.1524" layer="94"/>
 <wire x1="42.418" y1="153.416" x2="41.148" y2="152.908" width="0.1524" layer="94"/>
-<wire x1="-21.844" y1="124.968" x2="-18.796" y2="124.968" width="0.1524" layer="94"/>
-<wire x1="-18.796" y1="124.968" x2="-20.066" y2="125.476" width="0.1524" layer="94"/>
-<wire x1="-20.066" y1="125.476" x2="-20.066" y2="124.46" width="0.1524" layer="94"/>
-<wire x1="-20.066" y1="124.46" x2="-18.796" y2="124.968" width="0.1524" layer="94"/>
+<wire x1="-37.084" y1="124.968" x2="-34.036" y2="124.968" width="0.1524" layer="94"/>
+<wire x1="-34.036" y1="124.968" x2="-35.306" y2="125.476" width="0.1524" layer="94"/>
+<wire x1="-35.306" y1="125.476" x2="-35.306" y2="124.46" width="0.1524" layer="94"/>
+<wire x1="-35.306" y1="124.46" x2="-34.036" y2="124.968" width="0.1524" layer="94"/>
 <wire x1="41.402" y1="145.542" x2="44.45" y2="145.542" width="0.1524" layer="94"/>
 <wire x1="44.45" y1="145.542" x2="43.18" y2="146.05" width="0.1524" layer="94"/>
 <wire x1="43.18" y1="146.05" x2="43.18" y2="145.034" width="0.1524" layer="94"/>
@@ -17075,6 +17076,7 @@ Source: &lt;a href="http://www.smc-diodes.com/propdf/BAT54WS N0714 REV.D.pdf"&gt
 <text x="119.38" y="73.66" size="1.778" layer="94">LEDs</text>
 <text x="124.46" y="66.04" size="0.8128" layer="94" font="vector">ACSI - pull up + GP9</text>
 <text x="124.46" y="64.516" size="0.8128" layer="94" font="vector">SCSI - LE1 + LE2</text>
+<text x="-63.5" y="112.522" size="0.8128" layer="94" font="vector" ratio="10">R9 (2k2) limits current for W6300 (KEYB_RX vs W6300 INT)</text>
 </plain>
 <instances>
 <instance part="GND27" gate="1" x="142.24" y="109.22"/>
@@ -17141,6 +17143,10 @@ Source: &lt;a href="http://www.smc-diodes.com/propdf/BAT54WS N0714 REV.D.pdf"&gt
 <instance part="R151" gate="G$1" x="132.08" y="58.42" rot="MR0"/>
 <instance part="R250" gate="G$1" x="132.08" y="35.56" rot="MR0"/>
 <instance part="R251" gate="G$1" x="132.08" y="50.8" rot="MR0"/>
+<instance part="R9" gate="G$1" x="-15.24" y="124.46" smashed="yes">
+<attribute name="NAME" x="-20.066" y="121.1326" size="1.778" layer="95"/>
+<attribute name="VALUE" x="-13.97" y="121.158" size="1.778" layer="96"/>
+</instance>
 </instances>
 <busses>
 </busses>
@@ -17553,9 +17559,9 @@ Source: &lt;a href="http://www.smc-diodes.com/propdf/BAT54WS N0714 REV.D.pdf"&gt
 </net>
 <net name="KEYB_RX" class="0">
 <segment>
-<pinref part="IC1" gate="U$1" pin="GP15"/>
-<wire x1="-7.62" y1="124.46" x2="-17.78" y2="124.46" width="0.1524" layer="91"/>
-<label x="-17.78" y="124.714" size="0.8128" layer="95" font="vector" ratio="10"/>
+<wire x1="-20.32" y1="124.46" x2="-33.02" y2="124.46" width="0.1524" layer="91"/>
+<label x="-33.02" y="124.714" size="0.8128" layer="95" font="vector" ratio="10"/>
+<pinref part="R9" gate="G$1" pin="1"/>
 </segment>
 </net>
 <net name="KEYB_TX" class="0">
@@ -17602,6 +17608,13 @@ Source: &lt;a href="http://www.smc-diodes.com/propdf/BAT54WS N0714 REV.D.pdf"&gt
 <junction x="139.7" y="50.8"/>
 <pinref part="R151" gate="G$1" pin="1"/>
 <wire x1="139.7" y1="58.42" x2="137.16" y2="58.42" width="0.1524" layer="91"/>
+</segment>
+</net>
+<net name="N$9" class="0">
+<segment>
+<pinref part="R9" gate="G$1" pin="2"/>
+<pinref part="IC1" gate="U$1" pin="GP15"/>
+<wire x1="-10.16" y1="124.46" x2="-7.62" y2="124.46" width="0.1524" layer="91"/>
 </segment>
 </net>
 </nets>

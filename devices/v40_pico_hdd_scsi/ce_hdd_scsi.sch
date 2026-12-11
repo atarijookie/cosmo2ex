@@ -12296,10 +12296,10 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <attribute name="LCSC" value="C485083"/>
 </part>
 <part name="IC204" library="AZ1117H-ADJTRE1" deviceset="AZ1117H-ADJTRE1" device="" value="AZ1117CH-ADJTRG1">
-<attribute name="MANUFACTURER_PART_NUMBER" value="AZ1117CH-ADJTRG1"/>
-<attribute name="MANUFACTURER_NAME" value="Diodes Incorporated"/>
 <attribute name="DESCRIPTION" value="Diodes AZ1117CH-ADJTRG1, LDO Voltage Regulator, Adjustable 1A, 1.25-10 V, SOT-223 (ceramic-cap stable)"/>
 <attribute name="LCSC" value="C95398"/>
+<attribute name="MANUFACTURER_NAME" value="Diodes Incorporated"/>
+<attribute name="MANUFACTURER_PART_NUMBER" value="AZ1117CH-ADJTRG1"/>
 </part>
 <part name="R204" library="rcl" deviceset="R-EU_" device="R0603" value="110 R">
 <attribute name="LCSC" value="C22781"/>
@@ -12590,6 +12590,9 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <attribute name="LCSC" value="C23182"/>
 </part>
 <part name="LED2" library="ce_jlc_parts" deviceset="SK6812MINI-HS" device=""/>
+<part name="R12" library="rcl" deviceset="R-EU_" device="R0603" value="2k2">
+<attribute name="LCSC" value="C25804"/>
+</part>
 </parts>
 <sheets>
 <sheet>
@@ -14403,16 +14406,17 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <wire x1="41.148" y1="152.908" x2="42.418" y2="152.4" width="0.1524" layer="94"/>
 <wire x1="42.418" y1="152.4" x2="42.418" y2="153.416" width="0.1524" layer="94"/>
 <wire x1="42.418" y1="153.416" x2="41.148" y2="152.908" width="0.1524" layer="94"/>
-<wire x1="-21.844" y1="124.968" x2="-18.796" y2="124.968" width="0.1524" layer="94"/>
-<wire x1="-18.796" y1="124.968" x2="-20.066" y2="125.476" width="0.1524" layer="94"/>
-<wire x1="-20.066" y1="125.476" x2="-20.066" y2="124.46" width="0.1524" layer="94"/>
-<wire x1="-20.066" y1="124.46" x2="-18.796" y2="124.968" width="0.1524" layer="94"/>
+<wire x1="-37.084" y1="124.968" x2="-34.036" y2="124.968" width="0.1524" layer="94"/>
+<wire x1="-34.036" y1="124.968" x2="-35.306" y2="125.476" width="0.1524" layer="94"/>
+<wire x1="-35.306" y1="125.476" x2="-35.306" y2="124.46" width="0.1524" layer="94"/>
+<wire x1="-35.306" y1="124.46" x2="-34.036" y2="124.968" width="0.1524" layer="94"/>
 <wire x1="41.402" y1="145.542" x2="44.45" y2="145.542" width="0.1524" layer="94"/>
 <wire x1="44.45" y1="145.542" x2="43.18" y2="146.05" width="0.1524" layer="94"/>
 <wire x1="43.18" y1="146.05" x2="43.18" y2="145.034" width="0.1524" layer="94"/>
 <wire x1="43.18" y1="145.034" x2="44.45" y2="145.542" width="0.1524" layer="94"/>
 <text x="79.502" y="138.43" size="0.8128" layer="91" font="vector" rot="R90">fit for SCSI</text>
 <text x="119.38" y="73.66" size="1.778" layer="94">LEDs</text>
+<text x="-63.5" y="112.522" size="0.8128" layer="94" font="vector" ratio="10">R12 (2k2) limits current for W6300 (KEYB_RX vs W6300 INT)</text>
 </plain>
 <instances>
 <instance part="GND27" gate="1" x="142.24" y="109.22"/>
@@ -14483,6 +14487,10 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <instance part="GND12" gate="1" x="259.08" y="175.26"/>
 <instance part="C7" gate="G$1" x="233.68" y="127"/>
 <instance part="LED2" gate="G$1" x="210.82" y="35.56"/>
+<instance part="R12" gate="G$1" x="-15.24" y="124.46" smashed="yes">
+<attribute name="NAME" x="-20.32" y="121.1326" size="1.778" layer="95"/>
+<attribute name="VALUE" x="-13.97" y="121.158" size="1.778" layer="96"/>
+</instance>
 </instances>
 <busses>
 </busses>
@@ -14857,9 +14865,9 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 </net>
 <net name="KEYB_RX" class="0">
 <segment>
-<pinref part="IC1" gate="U$1" pin="GP15"/>
-<wire x1="-7.62" y1="124.46" x2="-17.78" y2="124.46" width="0.1524" layer="91"/>
-<label x="-17.78" y="124.714" size="0.8128" layer="95" font="vector" ratio="10"/>
+<wire x1="-20.32" y1="124.46" x2="-33.02" y2="124.46" width="0.1524" layer="91"/>
+<label x="-33.02" y="124.714" size="0.8128" layer="95" font="vector" ratio="10"/>
+<pinref part="R12" gate="G$1" pin="1"/>
 </segment>
 </net>
 <net name="KEYB_TX" class="0">
@@ -14912,6 +14920,13 @@ Pads 1.5 x 1.0 mm, 1.8 mm apart horizontally, 0.8 mm vertically (OPSCO recommend
 <pinref part="SW1" gate="G$1" pin="P$1"/>
 <wire x1="137.16" y1="175.26" x2="137.16" y2="137.16" width="0.1524" layer="91"/>
 <junction x="137.16" y="137.16"/>
+</segment>
+</net>
+<net name="N$9" class="0">
+<segment>
+<pinref part="R12" gate="G$1" pin="2"/>
+<pinref part="IC1" gate="U$1" pin="GP15"/>
+<wire x1="-10.16" y1="124.46" x2="-7.62" y2="124.46" width="0.1524" layer="91"/>
 </segment>
 </net>
 </nets>
