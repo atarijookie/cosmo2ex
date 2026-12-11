@@ -761,3 +761,238 @@ TEST_CASE("ikbd: attached device which is not evdev / joystick, or can't be open
 }
 
 #endif
+
+//--------------------------------------------------
+// behaviour of real IKBD (STFM, TT) recorded by test_ce/test_ikbd - IKBDREAL_STFM.LOG / IKBDREAL_TT.LOG
+
+TEST_CASE("ikbd: mouse mode inquiries report the current mode with its params")
+{
+    IkbdHarness h;
+    h.sentToSt();
+
+    SUBCASE("relative mode - no params, whatever was asked") {
+        for(uint8_t q : {0x88, 0x89, 0x8a}) {
+            h.stSends({q});
+            CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x08, 0, 0, 0, 0, 0, 0}));
+        }
+    }
+
+    SUBCASE("absolute mode - maximums") {
+        h.stSends({STCMD_SET_ABS_MOUSE_POS_REPORTING, 0x01, 0x3f, 0x00, 0xc7});
+        for(uint8_t q : {0x88, 0x89, 0x8a}) {
+            h.stSends({q});
+            CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x09, 0x01, 0x3f, 0x00, 0xc7, 0, 0}));
+        }
+    }
+
+    SUBCASE("keycode mode - deltas") {
+        h.stSends({STCMD_SET_MOUSE_KEYCODE_MODE, 0x05, 0x07});
+        for(uint8_t q : {0x88, 0x89, 0x8a}) {
+            h.stSends({q});
+            CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x0a, 0x05, 0x07, 0, 0, 0, 0}));
+        }
+    }
+}
+
+TEST_CASE("ikbd: joystick keycode mode inquiry reports its params, also after joysticks were disabled")
+{
+    IkbdHarness h;
+    h.stSends({STCMD_SET_JOYSTICK_KEYCODE_MODE, 1, 2, 3, 4, 5, 6});
+    h.sentToSt();
+
+    for(uint8_t q : {0x94, 0x95, 0x99}) {
+        h.stSends({q});
+        CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x19, 1, 2, 3, 4, 5, 6}));
+    }
+
+    h.stSends({STCMD_DISABLE_JOYSTICKS, 0x94});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x19, 1, 2, 3, 4, 5, 6}));
+
+    h.stSends({0x80, 0x01, 0x94});                      // RESET clears them
+    CHECK(h.sentToSt() == Bytes({0xf1, KEYBDATA_STATUS, 0x14, 0, 0, 0, 0, 0, 0}));
+}
+
+TEST_CASE("ikbd: joystick interrogation is answered in any joystick mode, not when disabled")
+{
+    IkbdHarness h;
+    h.sentToSt();
+
+    h.stSends({STCMD_JOYSTICK_INTERROGATION});          // after reset - event reporting, mouse mode
+    CHECK(h.sentToSt().size() == 3);
+
+    h.stSends({STCMD_SET_JOYSTICK_EVENT_REPORTING, STCMD_JOYSTICK_INTERROGATION});
+    CHECK(h.sentToSt().size() == 3);
+
+    h.stSends({STCMD_DISABLE_MOUSE, STCMD_JOYSTICK_INTERROGATION});
+    CHECK(h.sentToSt().size() == 3);
+
+    h.stSends({STCMD_SET_JOYSTICK_INTERROG_MODE, STCMD_DISABLE_JOYSTICKS, STCMD_JOYSTICK_INTERROGATION});
+    CHECK(h.sentToSt().empty());
+}
+
+TEST_CASE("ikbd: loaded absolute position is not clamped to the maximum")
+{
+    IkbdHarness h;
+    h.stSends({STCMD_SET_ABS_MOUSE_POS_REPORTING, 0x01, 0x3f, 0x00, 0xc7});     // max 319 x 199
+    h.stSends({STCMD_LOAD_MOUSE_POS, 0x00, 0x02, 0x00, 0x02, 0x00});            // 512, 512
+    h.sentToSt();
+
+    h.stSends({STCMD_INTERROGATE_MOUSE_POS});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_MOUSE_ABS, 0, 0x02, 0x00, 0x02, 0x00}));
+
+    h.stSends({STCMD_LOAD_MOUSE_POS, 0x00, 0xff, 0xff, 0xff, 0xff, STCMD_INTERROGATE_MOUSE_POS});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_MOUSE_ABS, 0, 0xff, 0xff, 0xff, 0xff}));
+}
+
+TEST_CASE("ikbd: inquiry while paused gets no reply, other commands resume")
+{
+    IkbdHarness h;
+    h.stSends({STCMD_PAUSE_OUTPUT, 0x88});
+    CHECK(h.sentToSt().empty());
+
+    h.usbEvent(EV_KEY, KEY_A, 1, true);                 // still paused - queued
+    CHECK(h.sentToSt().empty());
+
+    h.stSends({STCMD_RESUME});                          // the queued key, but not the inquiry reply
+    CHECK(h.sentToSt() == Bytes({0x1e}));
+
+    h.stSends({STCMD_PAUSE_OUTPUT, STCMD_JOYSTICK_INTERROGATION});     // 16 resumes and is answered
+    CHECK(h.sentToSt().size() == 3);
+}
+
+TEST_CASE("ikbd: time-of-day clock - set, don't care fields, counting, roll overs")
+{
+    uint8_t c[6] = {0, 0, 0, 0, 0, 0};
+
+    const uint8_t t1[6] = {0x99, 0x12, 0x31, 0x23, 0x59, 0x58};
+    ikbdClockSet(c, t1);
+    ikbdClockAddSecond(c);
+    ikbdClockAddSecond(c);
+    CHECK(Bytes(c, c + 6) == Bytes({0x00, 0x01, 0x01, 0x00, 0x00, 0x00}));     // year roll
+
+    const uint8_t t2[6] = {0x24, 0x02, 0x28, 0x23, 0x59, 0x59};
+    ikbdClockSet(c, t2);
+    ikbdClockAddSecond(c);
+    CHECK(Bytes(c, c + 6) == Bytes({0x24, 0x02, 0x29, 0x00, 0x00, 0x00}));     // leap year
+
+    const uint8_t t3[6] = {0x23, 0x02, 0x28, 0x23, 0x59, 0x59};
+    ikbdClockSet(c, t3);
+    ikbdClockAddSecond(c);
+    CHECK(Bytes(c, c + 6) == Bytes({0x23, 0x03, 0x01, 0x00, 0x00, 0x00}));
+
+    const uint8_t t4[6] = {0x86, 0x04, 0x30, 0x23, 0x59, 0x59};
+    ikbdClockSet(c, t4);
+    ikbdClockAddSecond(c);
+    CHECK(Bytes(c, c + 6) == Bytes({0x86, 0x05, 0x01, 0x00, 0x00, 0x00}));
+
+    const uint8_t t5[6] = {0x20, 0x05, 0x06, 0x07, 0x08, 0x09};
+    const uint8_t t6[6] = {0xff, 0xff, 0xff, 0x12, 0xff, 0xff};
+    const uint8_t t7[6] = {0x3f, 0xf1, 0xff, 0xff, 0xff, 0xff};
+    ikbdClockSet(c, t5);
+    ikbdClockSet(c, t6);
+    CHECK(Bytes(c, c + 6) == Bytes({0x20, 0x05, 0x06, 0x12, 0x08, 0x09}));
+    ikbdClockSet(c, t7);
+    CHECK(Bytes(c, c + 6) == Bytes({0x20, 0x05, 0x06, 0x12, 0x08, 0x09}));
+
+    const uint8_t t8[6] = {0x25, 0x13, 0x32, 0x25, 0x60, 0x60};                // valid BCD, out of range - kept, counts on
+    ikbdClockSet(c, t8);
+    ikbdClockAddSecond(c);
+    CHECK(Bytes(c, c + 6) == Bytes({0x25, 0x13, 0x32, 0x25, 0x60, 0x61}));
+}
+
+TEST_CASE("ikbd: time-of-day clock - 1B / 1C, kept over RESET")
+{
+    IkbdHarness h;
+    h.sentToSt();
+
+    h.stSends({STCMD_INTERROGATE_TIMEOFDAT_CLOCK});     // power on: zeros
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_TIMEOFDAY, 0, 0, 0, 0, 0, 0}));
+
+    h.stSends({STCMD_TIMEOFDAY_CLOCK_SET, 0x20, 0x01, 0x02, 0x03, 0x04, 0x05});
+    h.stSends({0x80, 0x01});
+    h.sentToSt();
+    h.stSends({STCMD_INTERROGATE_TIMEOFDAT_CLOCK});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_TIMEOFDAY, 0x20, 0x01, 0x02, 0x03, 0x04, 0x05}));
+}
+
+TEST_CASE("ikbd: joystick monitoring and fire button monitoring send samples from tick()")
+{
+    IkbdHarness h;
+
+    SUBCASE("joystick monitoring - 2 bytes per sample, every rate * 10 ms") {
+        h.joystickAxis(1, 0, -20000);                   // joy 1 left
+        h.joystickButton(1, 1);
+        h.stSends({STCMD_SET_JOYSTICK_MONITORING, 0x01});
+        h.sentToSt();
+
+        usleep(45 * 1000);
+        h.ikbd->tick();
+        Bytes out = h.sentToSt();
+        REQUIRE(out.size() >= 6);
+        CHECK(out.size() <= 42);                       // late tick: at most 200 ms of samples
+        CHECK(out.size() % 2 == 0);
+        CHECK(out[0] == 0x01);                          // joystick 1 fire
+        CHECK(out[1] == JOYDIR_LEFT);                   // joystick 1 in the low nibble
+
+        h.stSends({STCMD_SET_JOYSTICK_EVENT_REPORTING});
+        h.sentToSt();
+        usleep(30 * 1000);
+        h.ikbd->tick();
+        CHECK(h.sentToSt().empty());
+    }
+
+    SUBCASE("fire button monitoring - bytes of 8 samples of joystick 1 fire") {
+        h.stSends({STCMD_SET_FIRE_BUTTON_MONITORING});
+        h.sentToSt();
+        usleep(50 * 1000);
+        h.ikbd->tick();
+        Bytes out = h.sentToSt();
+        CHECK(out.size() >= 20);
+        CHECK(out.size() <= 65);
+        for(uint8_t b : out) CHECK(b == 0x00);
+
+        h.joystickButton(1, 1);
+        h.sentToSt();
+        usleep(20 * 1000);
+        h.ikbd->tick();
+        out = h.sentToSt();
+        REQUIRE(!out.empty());
+        for(uint8_t b : out) CHECK(b == 0xff);
+    }
+
+    SUBCASE("nothing when the original keyboard is there (INJECT mode)") {
+        h.keyboardSends({0xf8, 0x00, 0x00});            // a packet from original keyboard -> INJECT
+        h.stSends({STCMD_SET_FIRE_BUTTON_MONITORING});
+        h.sentToSt();
+        usleep(20 * 1000);
+        h.ikbd->tick();
+        CHECK(h.sentToSt().empty());
+    }
+}
+
+TEST_CASE("ikbd: RESET is answered with F1 when CE is the only IKBD")
+{
+    IkbdHarness h;
+    h.sentToSt();
+    h.stSends({0x80, 0x01});
+    CHECK(h.sentToSt() == Bytes({0xf1}));
+
+    h.keyboardSends({0xf8, 0x00, 0x00});                // original keyboard there - it replies itself
+    h.sentToSt();
+    h.stSends({0x80, 0x01});
+    CHECK(h.sentToSt().empty());
+}
+
+TEST_CASE("ikbd: button action, threshold and scale replies start with the SET command")
+{
+    IkbdHarness h;
+    h.stSends({STCMD_SET_MOUSE_BTN_ACTION, 0x04, STCMD_SET_MOUSE_THRESHOLD, 7, 9, STCMD_SET_MOUSE_SCALE, 2, 3});
+    h.sentToSt();
+
+    h.stSends({0x87});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x07, 0x04, 0, 0, 0, 0, 0}));
+    h.stSends({0x8b});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x0b, 7, 9, 0, 0, 0, 0}));
+    h.stSends({0x8c});
+    CHECK(h.sentToSt() == Bytes({KEYBDATA_STATUS, 0x0c, 2, 3, 0, 0, 0, 0}));
+}

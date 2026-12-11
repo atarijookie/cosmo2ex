@@ -3,6 +3,7 @@
 #define _IKBD_H_
 
 #include <termios.h>
+#include <string.h>
 #include "linuxinput.h"
 
 #include <bitset>
@@ -12,6 +13,7 @@
 #include "../chipinterface/chipinterfacedefs.h"     // MAX_CLIENTS
 #include "keybjoys.h"
 #include "keytranslator.h"
+#include "../misc/utils.h"
 
 //#define SPYIKBD
 
@@ -64,6 +66,9 @@ struct IkbdClientState {
     int         ceIkbdMode;             // SOLO, or INJECT when this ST has its own (original) keyboard sending data
     bool        outputEnabled;          // false after ST sent PAUSE OUTPUT, until any other command
 
+    uint8_t     clock[6];               // time-of-day clock of this ST's IKBD: YY MM DD hh mm ss in BCD, 0 on power on
+    uint32_t    clockLastMs;            // when the clock was last advanced - the part of a second not counted yet
+
     void reset(void) {
         receivedData.init();
         stCommands.init();
@@ -71,10 +76,16 @@ struct IkbdClientState {
         pausedOutput.init();
         ceIkbdMode      = CE_IKBDMODE_SOLO;
         outputEnabled   = true;
+        memset(clock, 0, sizeof(clock));
+        clockLastMs     = Utils::getCurrentMs();
     }
 };
 
 extern TInputDevice ikbdDevs[INTYPE_COUNT];
+
+// IKBD time-of-day clock (BCD YY MM DD hh mm ss), as the real IKBD does it - see ikbd_st.cpp
+void ikbdClockSet(uint8_t *clock, const uint8_t *newValues);   // fields with a non-BCD digit are left as they are
+void ikbdClockAddSecond(uint8_t *clock);                        // out of range values are kept and keep counting
 
 class Ikbd
 {
@@ -101,6 +112,9 @@ public:
     int processReceivedCommands(bool skipKeyboardTranslation, int fdUartRead);     // returns bytes read, 0 = nothing now, -1 = connection closed / broken
 
     void clientConnected(int clientIndex);      // new device in this client slot - start with clean state
+
+    void tick(void);                            // call often: clocks, joystick monitoring / fire button monitoring samples
+    int  tickIntervalMs(void);                  // how soon tick() wants to be called again
 
 private:
     ChipInterface* ciIkbd;
@@ -164,6 +178,11 @@ private:
     bool            inputJoy[2];                // apps on the input socket send events of joystick 0 / 1
 
     int             joystickMode;
+    uint8_t         joyKeycodeParams[6];        // params of SET JOYSTICK KEYCODE MODE - reported by joystick mode inquiry
+    int             joyMonRate;                 // joystick monitoring: sample every joyMonRate * 10 ms
+    uint32_t        joyMonNextMs;               // ...next sample at
+    uint32_t        fireMonStartMs;             // fire button monitoring started at...
+    uint32_t        fireMonSent;                // ...and this many bytes were sent since
     TJoystickState  joystick[2];
     JoystickState   joystickState;
 
@@ -191,6 +210,9 @@ private:
     int  joyPort(int joyNumber);                // Atari port (0 / 1) on which joystick[joyNumber] is reported now (firstJoyIs0 swaps)
     void sendAllJoyStates(void);                // report current state of both joysticks (after swapping ports)
     void sendBothJoyReport(void);
+    void joyPortState(int port, uint8_t &dir, bool &fire);     // state of the joystick on this Atari port
+    void sendToSoloClients(const uint8_t *bfr, int len);       // data the IKBD sends on its own - only where CE is the IKBD
+    void advanceClock(IkbdClientState &st);
     void mouseMoved(int dx, int dy);                    // USB mouse movement, dy > 0 = down
     void sendRelMousePackets(int dx, int dy);           // relative packet(s) with current buttons, split to fit -128..127
     uint8_t mouseButtonsWithJoy(void);                  // mouse buttons + joystick fire buttons acting as mouse buttons

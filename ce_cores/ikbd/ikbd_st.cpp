@@ -196,6 +196,13 @@ void Ikbd::processStCommands(void)
             bfr[i] = cur->stCommands.get();
         }
 
+        bool isGet = (cmd != STCMD_RESET && (cmd & 0x80) != 0);
+
+        if(isGet && !cur->outputEnabled) {                  // real IKBD: an inquiry while paused gets no reply, not even
+            logIkbd(LOG_DEBUG, "Ikbd::processStCommands -- inquiry %02x while paused, dropped", cmd);   // after resume
+            continue;
+        }
+
         if(bfr[0] != STCMD_PAUSE_OUTPUT && !cur->outputEnabled) {   // any command other than PAUSE OUTPUT resumes the output
             cur->outputEnabled = true;
 
@@ -208,7 +215,7 @@ void Ikbd::processStCommands(void)
             }
         }
 
-        if(cmd != STCMD_RESET && (cmd & 0x80) != 0) {			// is it a GET command?
+        if(isGet) {			                                // is it a GET command?
 			processGetCommand(cmd);
 			continue;
 		}
@@ -225,7 +232,11 @@ void Ikbd::processStCommands(void)
             logIkbd(LOG_DEBUG,  "Ikbd::processStCommands -- ST says: STCMD_RESET");
 
             resetInternalIkbdVars();
-            // there's nothing more to do, the IKBD will send "0xF?" as reply and we just pass it forward
+
+            if(cur->ceIkbdMode == CE_IKBDMODE_SOLO) {   // no original keyboard to reply - real IKBD sends F1 (not F0 as the doc says)
+                static const uint8_t resetReply = 0xf1;
+                sendToSt(&resetReply, 1);
+            }
             break;
 
             //--------------------------------------------
@@ -259,6 +270,8 @@ void Ikbd::processStCommands(void)
 
             joystickMode = JOYMODE_MONITORING;
             joystickState = Enabled;
+            joyMonRate   = bfr[1] ? bfr[1] : 1;         // samples every rate * 10 ms, sent from tick()
+            joyMonNextMs = Utils::getCurrentMs() + joyMonRate * 10;
             break;
 
             //--------------------------------------------
@@ -267,6 +280,8 @@ void Ikbd::processStCommands(void)
 
             joystickMode = JOYMODE_FIRE_MONITORING;
             joystickState = Enabled;
+            fireMonStartMs = Utils::getCurrentMs();     // bytes of fire button samples, sent from tick()
+            fireMonSent    = 0;
             break;
 
             //--------------------------------------------
@@ -275,6 +290,7 @@ void Ikbd::processStCommands(void)
 
             joystickMode = JOYMODE_KEYCODE;
             joystickState = Enabled;
+            memcpy(joyKeycodeParams, bfr + 1, 6);       // RX RY TX TY VX VY - the mode inquiry reports them
             break;
 
             //--------------------------------------------
@@ -285,7 +301,7 @@ void Ikbd::processStCommands(void)
 				break;
 			}
 
-			if(joystickMode != JOYMODE_INTERROGATION) {	// if we're not in joy interrogation mode, ignore
+			if(joystickState == Disabled) {				// real IKBD answers in any joystick mode, but not when disabled
 				break;
 			}
 
@@ -298,6 +314,29 @@ void Ikbd::processStCommands(void)
 
             joystickState = Disabled;
             break;
+
+            //////////////////////////////////////////////
+            // time-of-day clock
+            case STCMD_TIMEOFDAY_CLOCK_SET:
+            logIkbd(LOG_DEBUG,  "Ikbd::processStCommands -- ST says: STCMD_TIMEOFDAY_CLOCK_SET");
+
+            ikbdClockSet(cur->clock, bfr + 1);
+            cur->clockLastMs = Utils::getCurrentMs();   // counts from the moment it was set
+            break;
+
+            case STCMD_INTERROGATE_TIMEOFDAT_CLOCK: {
+            logIkbd(LOG_DEBUG,  "Ikbd::processStCommands -- ST says: STCMD_INTERROGATE_TIMEOFDAT_CLOCK");
+
+			if(cur->ceIkbdMode != CE_IKBDMODE_SOLO) {	// original keyboard answers itself
+				break;
+			}
+
+            advanceClock(*cur);
+            uint8_t rep[7] = { KEYBDATA_TIMEOFDAY };
+            memcpy(rep + 1, cur->clock, 6);
+            sendToSt(rep, 7);
+            break;
+            }
 
             //////////////////////////////////////////////
             // mouse related commands
@@ -393,8 +432,7 @@ void Ikbd::processStCommands(void)
 
             absMouse.fracX = 0;                         // position set exactly - no partial step left
             absMouse.fracY = 0;
-
-            fixAbsMousePos();                           // if absolute coordinates are out of bounds, fix them
+            // not clamped to the maximum - the real IKBD reports what was loaded, even above the maximum
             break;
 
             //--------------------------------------------
@@ -454,30 +492,22 @@ void Ikbd::processGetCommand(uint8_t getCmd)
 	bfr[0] = KEYBDATA_STATUS;
 
 	switch(setEquivalent) {
-		case STCMD_SET_REL_MOUSE_POS_REPORTING:		// relative mouse: report mouse mode
-        logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_REL_MOUSE_POS_REPORTING");
+		case STCMD_SET_REL_MOUSE_POS_REPORTING:		// any of the 3 mouse mode inquiries: the current mode
+		case STCMD_SET_ABS_MOUSE_POS_REPORTING:		// with the params of that mode (as real IKBD does)
+		case STCMD_SET_MOUSE_KEYCODE_MODE:
+        logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- mouse mode inquiry, mode %02x", mouseMode);
 
 		bfr[1] = mouseMode;
-		send = true;
-		break;
 
-		case STCMD_SET_ABS_MOUSE_POS_REPORTING:		// absolute mouse: report mode and maximums
-        logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_ABS_MOUSE_POS_REPORTING");
-
-		bfr[1] = mouseMode;
-		bfr[2] = (uint8_t) (absMouse.maxX >> 8);
-		bfr[3] = (uint8_t)  absMouse.maxX;
-		bfr[4] = (uint8_t) (absMouse.maxY >> 8);
-		bfr[5] = (uint8_t)  absMouse.maxY;
-		send = true;
-		break;
-
-		case STCMD_SET_MOUSE_KEYCODE_MODE:			// keycode mouse: report mode and deltas
-        logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_MOUSE_KEYCODE_MODE");
-
-		bfr[1] = mouseMode;
-		bfr[2] = keycodeMouse.deltaX;
-		bfr[3] = keycodeMouse.deltaY;
+        if(mouseMode == MOUSEMODE_ABS) {
+            bfr[2] = (uint8_t) (absMouse.maxX >> 8);
+            bfr[3] = (uint8_t)  absMouse.maxX;
+            bfr[4] = (uint8_t) (absMouse.maxY >> 8);
+            bfr[5] = (uint8_t)  absMouse.maxY;
+        } else if(mouseMode == MOUSEMODE_KEYCODE) {
+            bfr[2] = keycodeMouse.deltaX;
+            bfr[3] = keycodeMouse.deltaY;
+        }
 		send = true;
 		break;
 
@@ -502,6 +532,9 @@ void Ikbd::processGetCommand(uint8_t getCmd)
         logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_JOYSTICK _EVENT_REPORTING or _INTERROG_MODE or _KEYCODE_MODE");
 
 		bfr[1] = joystickMode;
+        if(joystickMode == JOYMODE_KEYCODE) {       // keycode mode: with its params
+            memcpy(bfr + 2, joyKeycodeParams, 6);
+        }
 		send = true;
 		break;
 
@@ -515,23 +548,26 @@ void Ikbd::processGetCommand(uint8_t getCmd)
 		case STCMD_SET_MOUSE_BTN_ACTION:			// report mouse button actions
         logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_MOUSE_BTN_ACTION");
 
-		bfr[1] = mouseAbsBtnAct;
+		bfr[1] = STCMD_SET_MOUSE_BTN_ACTION;        // like all status replies: the SET command, then its params
+		bfr[2] = mouseAbsBtnAct;
 		send = true;
 		break;
 
 		case STCMD_SET_MOUSE_THRESHOLD:				// report current mouse threshold
         logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_MOUSE_THRESHOLD");
 
-		bfr[1] = relMouse.threshX;
-		bfr[2] = relMouse.threshY;
+		bfr[1] = STCMD_SET_MOUSE_THRESHOLD;
+		bfr[2] = relMouse.threshX;
+		bfr[3] = relMouse.threshY;
 		send = true;
 		break;
 
 		case STCMD_SET_MOUSE_SCALE:					// report current mouse scale
         logIkbd(LOG_DEBUG,  "Ikbd::processGetCommand -- STCMD_SET_MOUSE_SCALE");
 
-		bfr[1] = absMouse.scaleX;
-		bfr[2] = absMouse.scaleY;
+		bfr[1] = STCMD_SET_MOUSE_SCALE;
+		bfr[2] = absMouse.scaleX;
+		bfr[3] = absMouse.scaleY;
 		send = true;
 		break;
 	}
@@ -942,4 +978,176 @@ bool Ikbd::handleStKeyAsKeybJoy(uint8_t val)
 
     handleKeyAsKeybJoy(false, joyNumber, stKey, keyDown);   // handle this key press, and it comes from ST keys (therefore first param: false)
     return true;
+}
+
+//--------------------------------------------------
+// time-of-day clock
+
+static bool isBcd(uint8_t v)
+{
+    return (v >> 4) <= 9 && (v & 0x0f) <= 9;
+}
+
+static uint8_t bcdInc(uint8_t v)                // 99 -> 00
+{
+    v++;
+    if((v & 0x0f) > 9) {
+        v = (v & 0xf0) + 0x10;
+    }
+    if(v >= 0xa0) {
+        v = 0;
+    }
+    return v;
+}
+
+static int bcdToInt(uint8_t v)
+{
+    return (v >> 4) * 10 + (v & 0x0f);
+}
+
+static uint8_t intToBcd(int v)
+{
+    return (uint8_t) (((v / 10) << 4) | (v % 10));
+}
+
+// Real IKBD (STFM, TT): a field with a non-BCD digit (FF, 3F, F1) is not changed; valid BCD out of range values
+// (month 13, seconds 60) are stored as they are.
+void ikbdClockSet(uint8_t *clock, const uint8_t *newValues)
+{
+    for(int i=0; i<6; i++) {
+        if(isBcd(newValues[i])) {
+            clock[i] = newValues[i];
+        }
+    }
+}
+
+// Each field counts in BCD and carries when it reaches its limit exactly - an out of range value (seconds 60) just
+// counts on (61, real IKBD does that) and wraps at 99. Feb has 29 days in years divisible by 4 (00 included).
+void ikbdClockAddSecond(uint8_t *clock)
+{
+    static const int daysInMonth[13] = { 31, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+
+    clock[5] = bcdInc(clock[5]);                            // seconds
+    if(clock[5] != 0x60) return;
+    clock[5] = 0;
+
+    clock[4] = bcdInc(clock[4]);                            // minutes
+    if(clock[4] != 0x60) return;
+    clock[4] = 0;
+
+    clock[3] = bcdInc(clock[3]);                            // hours
+    if(clock[3] != 0x24) return;
+    clock[3] = 0;
+
+    int month = bcdToInt(clock[1]);
+    int days  = (month >= 1 && month <= 12) ? daysInMonth[month] : 31;
+    if(month == 2 && (bcdToInt(clock[0]) % 4) == 0) {
+        days = 29;
+    }
+
+    clock[2] = bcdInc(clock[2]);                            // day
+    if(clock[2] != intToBcd(days + 1)) return;
+    clock[2] = 0x01;
+
+    clock[1] = bcdInc(clock[1]);                            // month
+    if(clock[1] != 0x13) return;
+    clock[1] = 0x01;
+
+    clock[0] = bcdInc(clock[0]);                            // year, 99 -> 00
+}
+
+void Ikbd::advanceClock(IkbdClientState &st)
+{
+    uint32_t secs = Utils::elapsedMs(st.clockLastMs) / 1000;
+
+    for(uint32_t i=0; i<secs; i++) {
+        ikbdClockAddSecond(st.clock);
+    }
+    st.clockLastMs += secs * 1000;                          // keep the part of the second
+}
+
+//--------------------------------------------------
+// what the IKBD sends on its own, periodically
+
+void Ikbd::joyPortState(int port, uint8_t &dir, bool &fire)
+{
+    for(int j=0; j<2; j++) {
+        if(joyPort(j) == port) {
+            dir  = joystick[j].lastDir & 0x0f;
+            fire = joystick[j].lastBtn != 0;
+            return;
+        }
+    }
+    dir  = 0;
+    fire = false;
+}
+
+void Ikbd::sendToSoloClients(const uint8_t *bfr, int len)
+{
+    for(int i=0; i<MAX_CLIENTS; i++) {
+        if(clientState[i].ceIkbdMode == CE_IKBDMODE_SOLO) {     // with original keyboard it sends this itself
+            sendToClient(i, bfr, len);                          // skips empty slots
+        }
+    }
+}
+
+#define FIRE_MON_BYTES_PER_S    557         // what real IKBD sent (STFM, TT): ~167 bytes in 0.3 s
+
+int Ikbd::tickIntervalMs(void)
+{
+    if(joystickState != Disabled && (joystickMode == JOYMODE_MONITORING || joystickMode == JOYMODE_FIRE_MONITORING)) {
+        return 1;
+    }
+    return 1000;
+}
+
+void Ikbd::tick(void)
+{
+    for(int i=0; i<MAX_CLIENTS; i++) {          // clocks count even when nobody asks (no ms counter wrap issues)
+        advanceClock(clientState[i]);
+    }
+
+    if(joystickState == Disabled) {
+        return;
+    }
+
+    uint32_t now = Utils::getCurrentMs();
+
+    if(joystickMode == JOYMODE_MONITORING) {    // 2 bytes per sample: fire buttons, directions
+        uint32_t interval = joyMonRate * 10;
+
+        if((int32_t) (now - joyMonNextMs) > 200) {         // way behind (thread was busy) - don't send a burst
+            joyMonNextMs = now;
+        }
+
+        while((int32_t) (now - joyMonNextMs) >= 0) {
+            uint8_t dir0, dir1;
+            bool fire0, fire1;
+            joyPortState(0, dir0, fire0);
+            joyPortState(1, dir1, fire1);
+
+            uint8_t bfr[2];
+            bfr[0] = (fire0 ? 0x02 : 0) | (fire1 ? 0x01 : 0);  // %000000xy: x = joystick 0, y = joystick 1
+            bfr[1] = (uint8_t) ((dir0 << 4) | dir1);            // %nnnnmmmm: n = joystick 0, m = joystick 1
+            sendToSoloClients(bfr, 2);
+
+            joyMonNextMs += interval;
+        }
+    } else if(joystickMode == JOYMODE_FIRE_MONITORING) {   // bytes of 8 samples of joystick 1 fire button
+        uint32_t due = (uint32_t) (((uint64_t) Utils::elapsedMs(fireMonStartMs) * FIRE_MON_BYTES_PER_S) / 1000);
+
+        if(due - fireMonSent > 64) {            // way behind - don't send a burst
+            fireMonSent = due - 1;
+        }
+
+        uint8_t dir;
+        bool fire;
+        joyPortState(1, dir, fire);
+        uint8_t sample = fire ? 0xff : 0x00;
+
+        while(fireMonSent < due) {
+            sendToSoloClients(&sample, 1);
+            fireMonSent++;
+        }
+    }
 }

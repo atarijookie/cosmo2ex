@@ -124,7 +124,7 @@ static void t06_buttonAction(void)
 }
 
 // inquiry while the IKBD floods: look for the F6 reply in what came in 0.5 s
-static void queryInFlood(const char *key, uint8_t cmd)
+static void queryInFlood(const char *key, uint8_t cmd, uint8_t exact)
 {
     static uint8_t fb[600];
     ikSend(&cmd, 1);
@@ -140,9 +140,9 @@ static void queryInFlood(const char *key, uint8_t cmd)
         }
     }
     if(found < 0) {
-        rec_xs(key, "-");
+        if(exact) rec_xs(key, "-"); else rec_fs(key, "-");
     } else {
-        recBytes(key, fb + found, 8);
+        if(exact) recBytes(key, fb + found, 8); else recBytesF(key, fb + found, 8);
     }
 }
 
@@ -169,7 +169,7 @@ static void t07_mouseModes(void)
     int cnt = ikCollect(buf, sizeof(buf), 500);
     rec_f("key 0 bytes in 0.5 s", cnt);
     recBytesF("key 0 first", buf, cnt > 8 ? 8 : cnt);
-    queryInFlood("key 0 8A", 0x8a);
+    queryInFlood("key 0 8A", 0x8a, 0);   // real IKBD: reply mixed with the keycodes or lost
     SEND(0x08);
     ikCollect(buf, sizeof(buf), 200);
 
@@ -190,7 +190,7 @@ static void t08_thresholdScale(void)
     SEND(0x0b, 0x00, 0x00);                 // threshold 0 - flood?
     int cnt = ikCollect(buf, sizeof(buf), 500);
     rec_f("0B 0 0 bytes in 0.5 s", cnt);
-    queryInFlood("0B 0 0 8B", 0x8b);
+    queryInFlood("0B 0 0 8B", 0x8b, 1);
     SEND(0x0b, 0x01, 0x01);
     ikCollect(buf, sizeof(buf), 200);
     SEND(0x0c, 0x00, 0x00);

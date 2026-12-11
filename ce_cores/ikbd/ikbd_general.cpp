@@ -130,6 +130,11 @@ void Ikbd::resetInternalIkbdVars(void)
 
     joystickMode    = JOYMODE_EVENT;
     joystickState   = EnabledInMouseMode;
+    memset(joyKeycodeParams, 0, sizeof(joyKeycodeParams));
+    joyMonRate      = 1;
+    joyMonNextMs    = 0;
+    fireMonStartMs  = 0;
+    fireMonSent     = 0;
 
     resetHotkeyState();
 }

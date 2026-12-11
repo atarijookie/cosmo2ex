@@ -55,6 +55,13 @@ static int32_t testsOnOwnStack(void)        // Supexec() callback: testsBody() o
     return 0;
 }
 
+static void flushKeys(void)                 // empty the TOS keyboard buffer
+{
+    while(Bconstat(2)) {
+        Bconin(2);
+    }
+}
+
 static void runParts(const char *logName, int parts)
 {
     char tmp[64];
@@ -70,7 +77,13 @@ static void runParts(const char *logName, int parts)
     rec_comment(tmp);
 
     partsToRun = parts;
+    // The key that started this (menu choice / drive letter) must be released while TOS still gets the IKBD data:
+    // with the interrupt off it would miss the break code and auto-repeat the key into its buffer during the tests.
+    msleep(500);
+    flushKeys();
     Supexec(testsOnOwnStack);
+    msleep(300);                            // anything the IKBD sent after the end (reset, mouse) - not keys for us
+    flushKeys();
 
     Settime(((uint32_t) Tgetdate() << 16) | Tgettime());   // the GEMDOS time back to the IKBD clock
 

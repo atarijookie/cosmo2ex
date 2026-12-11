@@ -179,9 +179,11 @@ void *ikbdThreadCode(void *ptr)
         max_fd = MAX(max_fd, devWatch.setFds(&readfds));
 
         // add timeout to select(), so we can check for connection status, settings reload, etc.
-        timeval timeout;
+        timeval timeout;                    // short when the IKBD sends samples on its own (joystick monitoring)
         memset(&timeout, 0, sizeof(timeout));
-        timeout.tv_sec = 2;
+        int tickMs = ikbd.tickIntervalMs();
+        timeout.tv_sec  = tickMs / 1000;
+        timeout.tv_usec = (tickMs % 1000) * 1000;
 
         if(select(max_fd + 1, &readfds, NULL, NULL, &timeout) < 0) {
             if(errno == EINTR) {
@@ -211,6 +213,8 @@ void *ikbdThreadCode(void *ptr)
 
         // and from the app on the input socket
         inputSocket.handle(&readfds);
+
+        ikbd.tick();                        // clocks, joystick monitoring samples
     }
 
     inputSocket.close();                    // releases what the app still holds - before ikbd goes away
