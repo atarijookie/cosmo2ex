@@ -3,7 +3,35 @@
 - for the merged board devices/v40_pico_hdd - one PCB, assembled either as ACSI or as SCSI variant
 - one firmware for both: on boot it reads the variant strap on GP26 (R125 pull-up = ACSI, R225 pull-down = SCSI)
 - based on W6100-EVB-Pico (to simplify soldering), or W6100-EVB-Pico2 (SCSI tested on HW, ACSI not yet)
+- or on W6300-EVB-Pico / -Pico2 (ACSI tested on HW on both, SCSI not yet) - the same .uf2 as for the W6100 module with the same MCU, see
+  [W6300](#w6300) below
 - the older v40 boards (devices/v40_pico_acsi, devices/v40_pico_scsi) have a different pinout, they need ce_pico_hdd_acsi / ce_pico_hdd_scsi
+
+## W6300
+
+The W6300-EVB-Pico(2) wires its chip to other pins than the W6100-EVB-Pico(2), and uses 2 more:
+
+| | CSn | SCK | MOSI / IO0 | MISO / IO1 | IO2 | IO3 | RSTn | INTn |
+|---|---|---|---|---|---|---|---|---|
+| W6100 | GP17 | GP18 | GP19 | GP16 | - | - | GP20 | GP21 |
+| W6300 | GP16 | GP17 | GP18 | GP19 | GP20 | GP21 | GP22 | GP15 |
+
+- GP15 and GP22 are KEYB_RX and KEYB_TX on the v40 HDD boards, so **with W6300 the IKBD is off** (the feature bit too)
+  and the debug dongle check is skipped (it would drive the W6300 RSTn). The debug output stays on the LED pin (GP25) -
+  GP27 (KEYB_TX_ORIG) can't take it, IC5 drives it.
+- IC5 (74LVC245, always enabled A->B) drives GP15 all the time, the W6300 INTn too - **the board needs a 2k2 resistor
+  between IC5 B2 and GP15** (on older boards: cut the track at IC5 pin 17, add the resistor). It doesn't disturb KEYB_RX
+  with the W6100.
+- The chip is detected on boot, before anything else (`wiznetDetect()` in utils.cpp): both chips have the same chip ID, so
+  it reads it bit-banged the W6100 way on the W6100 pins first (up to 200 ms - the chip may still be starting), then the
+  W6300 way on the W6300 pins (up to 100 ms). Nothing answered = W6100, as before. The log shows the result and the time.
+- The ethernet library (third_party/Ethernet) talks to the W6300 as to a W6100 (same registers), over quad SPI on PIO
+  (`w6300_bus.cpp`, 1 PIO state machine + 2 DMA channels) - only after `Ethernet.initW6300()`. ce_pico_cart and
+  ce_bluescsi need GP15 / GP22 themselves, they don't call it and don't get any of the W6300 code.
+- The W6300 doesn't set SYSR[CHPL] (chip lock) again after its soft reset (SYSR stays 01), the library goes on without it
+  (the arduino-pico W6300 driver ignores the reset result too) - the log shows `W6300 soft reset: no relock`.
+- Tested on HW (2026-12-11): ACSI on W6300-EVB-Pico and -Pico2 - boot, DHCP, host connection, 10 MB write + 10 MB read.
+  SCSI not tested yet.
 
 ## Status LED (neopixel)
 

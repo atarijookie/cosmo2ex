@@ -173,7 +173,7 @@ void ikbdConnectDisconnect(void)
 
 void ikbdProcessing(void)
 {
-    if(debugToIkbd) {                   // KEYB_TX carries the debug output, IKBD functionality is off
+    if(ikbdOff) {                       // KEYB_TX carries the debug output, or the W6300 uses the IKBD pins
         return;
     }
 
@@ -245,6 +245,12 @@ void ikbdInit(void)
     // IKBD is off completely: no UARTs (KEYB_RX would just read back the debug output), no connection to host.
     if(debugToIkbd) {
         debug("debug output on KEYB_TX (J1 pin 2) - IKBD functionality is off\n");
+        return;
+    }
+
+    // W6300: GP15 = its INTn, GP22 = its RSTn - IKBD is off completely, none of GP15 / GP22 / GP27 is touched
+    if(ikbdOff) {
+        debug("W6300 - IKBD functionality is off\n");
         return;
     }
 

@@ -1,6 +1,12 @@
 /*
     ce_pico_hdd - CosmosEx HDD (ACSI / SCSI, detected on boot) on the W6100-EVB-Pico or W6100-EVB-Pico2
 
+    Also runs on the W6300-EVB-Pico / -Pico2 (the same .uf2 as the W6100 one with the same MCU), the chip is detected on
+    boot (wiznetDetect() in utils.cpp). The W6300 uses GP15 + GP22 (KEYB_RX + KEYB_TX), so IKBD is off with it, the debug
+    output stays on the LED pin. The board needs a 2k2 resistor between IC5 B2 and GP15 (IC5 drives KEYB_RX all the time,
+    the W6300 INTn too). W6300: tested on HW with ACSI on both W6300-EVB-Pico and -Pico2 (2026-12-11, 10 MB write +
+    10 MB read), SCSI NOT tested on HW yet.
+
     Arduino IDE settings needed to compile it (the same as FQBN_HDD / FQBN_HDD2 in firmware/compile.sh and in readme.md -
     keep them in sync). 2 builds - the same sources, the board chosen in the Tools menu decides:
 
@@ -93,7 +99,15 @@ void ethernetInit(void)
     debug("ethernetInit start\n");
     ledSetInitStep(LED_STEP_ETHERNET);
 
-    Ethernet.init(17);              // WIZnet W6100-EVB-Pico
+    if(wizChip == WIZ_W6300) {
+        if(!Ethernet.initW6300()) {     // WIZnet W6300-EVB-Pico(2) - QSPI over PIO
+            debug("W6300: no free PIO SM / DMA channel for the QSPI. HALT!\n");
+            bootStatusSet(BOOTST_NO_ETHERNET);
+            haltWithError(LED_ERR_PIO);
+        }
+    } else {
+        Ethernet.init(17);              // WIZnet W6100-EVB-Pico(2)
+    }
     bootStatusSet(BOOTST_WAIT_IP);
 
     while(true) {
@@ -140,12 +154,28 @@ void ethernetInit(void)
 
 void setup(void)
 {
-    debugDongleDetect();    // first - before anything that can hang; ~5 ms; J1 pin 2-3 loopback = debug output to KEYB_TX, IKBD off
+    // W6100 or W6300 - first, the W6300 uses GP15 + GP22 (KEYB_RX + KEYB_TX), which the dongle check / IKBD would drive.
+    // Bounded: 0.1 ms on W6100, ~200 ms on W6300, 300 ms when nothing answers. Touches only GP16..GP21.
+    wiznetDetect();
+
+    if(wizChip == WIZ_W6300) {
+        ikbdOff = true;         // no IKBD, no dongle check (it drives GP22 = W6300 RSTn); debug stays on the LED pin
+    } else {
+        debugDongleDetect();    // before anything that can hang; ~5 ms; J1 pin 2-3 loopback = debug output to KEYB_TX, IKBD off
+        ikbdOff = debugToIkbd;
+    }
+
     detectHwVariant();  // before anything touches the bus pins - their function depends on the variant
     ledSetInitStep(LED_STEP_SETUP);
 
     debugInit();
     debug("\n\n------------\nCORE 0 setup - %s variant\n", IS_ACSI ? "ACSI" : "SCSI");
+    debug("ethernet chip: %s (probe: %s, %u us)\n", wizChip == WIZ_W6300 ? "W6300" : "W6100",
+          wizDetected == WIZ_W6300 ? "W6300 answered" : (wizDetected == WIZ_W6100 ? "W6100 answered" : "nothing answered, using W6100"),
+          wizDetectUs);
+    if(wizChip == WIZ_W6300) {
+        debug("W6300 detected - IKBD disabled (GP15 = W6300 INTn, GP22 = W6300 RSTn)\n");
+    }
     debug("debug output: %s\n", debugToIkbd ? "KEYB_TX (debug dongle / DEBUG_TO_IKBD)" : "LED pin");
 
     // TEMPORARY - endless test of the bus pins (shorts / open pins), uncomment only for testing the board
@@ -181,11 +211,12 @@ void setupAtnBuffers(void)
     storeHeader(atnSendFwVersion, ATN_FW_VERSION, 0);
     storeWord(atnSendFwVersion + TX_HEADER_SIZE, version[0]);
     storeWord(atnSendFwVersion + TX_HEADER_SIZE + 2, version[1]);
+    uint8_t ikbdFeature = ikbdOff ? 0 : DEV_FEATURE_IKBD;          // no IKBD with W6300 / debug dongle
     if(IS_ACSI) {
-        atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_ACSI + DEV_FEATURE_IKBD;    // features bits - ACSI + IKBD
+        atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_ACSI + ikbdFeature;     // features bits - ACSI (+ IKBD)
         atnSendFwVersion[TX_HEADER_SIZE + 5] = 0x41;                    // v.4, ACSI
     } else {
-        atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_SCSI + DEV_FEATURE_IKBD;    // features bits - SCSI + IKBD
+        atnSendFwVersion[TX_HEADER_SIZE + 4] = DEV_FEATURE_SCSI + ikbdFeature;     // features bits - SCSI (+ IKBD)
         atnSendFwVersion[TX_HEADER_SIZE + 5] = 0x42;                    // v.4, SCSI
     }
 }

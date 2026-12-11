@@ -249,7 +249,8 @@ enum EthernetHardwareStatus {
     EthernetW5200,
     EthernetW5500,
     EthernetW5100S,
-    EthernetW6100
+    EthernetW6100,
+    EthernetW6300
 };
 
 class EthernetUDP;
@@ -276,6 +277,9 @@ public:
     static void begin(uint8_t *mac, IPAddress ip, IPAddress dns, IPAddress gateway);
     static void begin(uint8_t *mac, IPAddress ip, IPAddress dns, IPAddress gateway, IPAddress subnet);
     static void init(uint8_t sspin = 10);
+    // W6300-EVB-Pico / -Pico2 (QSPI over PIO on GP16..GP21) instead of init() - claims a PIO SM + 2 DMA channels, false
+    // when they are not available. Call it only on a board where a W6300 is known to be present (w6300_bus.cpp).
+    static bool initW6300(void);
 
     static void MACAddress(uint8_t *mac_address);
     static IPAddress localIP();

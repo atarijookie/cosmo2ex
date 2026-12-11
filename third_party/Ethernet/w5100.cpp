@@ -56,6 +56,7 @@ uint8_t  W5100Class::chip = 0;
 uint8_t  W5100Class::CH_BASE_MSB;
 uint16_t  W5100Class::CH_SIZE;
 uint8_t  W5100Class::ss_pin = SS_PIN_DEFAULT;
+W5100Class::W6300Xfer W5100Class::w6300Xfer = nullptr;
 #ifdef ETHERNET_LARGE_BUFFERS
 uint16_t W5100Class::SSIZE = 2048;
 uint16_t W5100Class::SMASK = 0x07FF;
@@ -129,16 +130,30 @@ uint8_t W5100Class::init(void)
 
     CH_SIZE = 0x0100;	// Default except W6100
 
-    SPI.begin();
-    initSS();
-    resetSS();
-    SPI.beginTransaction(SPI_ETHERNET_SETTINGS);
+    // W6300 (Ethernet.initW6300() set its bus): no SPI0 / SS pin setup (those pins are the W6300 QSPI ones), no probing
+    // of the other chips - it has the W6100 registers, detected and set up as W6100
+    const bool w6300 = isW6300();
 
+    if (!w6300) {
+        SPI.begin();
+        initSS();
+        resetSS();
+        SPI.beginTransaction(SPI_ETHERNET_SETTINGS);
+    }
+
+    if (w6300) {
+        if (!isW6100()) {
+            // what the chip says - tells a bus problem (FF / 00 everywhere) from a chip that answers but doesn't reset
+            debug("W6300 init failed: CIDR0 %02X, VER %02X, SYSR %02X\n", readVERSIONR_W6100(), readCVERSIONR_W6100(), readSYSR_W6100());
+            chip = 0;
+            return 0;
+        }
+        setupW6100();
     // Attempt W5200 detection first, because W5200 does not properly
     // reset its SPI state when CS goes high (inactive).  Communication
     // from detecting the other chips can leave the W5200 in a state
     // where it won't recover, unless given a reset pulse.
-    if (isW5200()) {
+    } else if (isW5200()) {
         CH_BASE_MSB = 0x40;
 #ifdef ETHERNET_LARGE_BUFFERS
 #if MAX_SOCK_NUM <= 1
@@ -235,20 +250,7 @@ uint8_t W5100Class::init(void)
 #endif
     // Try W6100 last. Brandnew based W5500.
     } else if (isW6100()) {
-        CH_BASE_MSB = 0x60;
-        CH_SIZE = 0x0400;	// W6100
-        // per-socket buffer sizes - must be set before any socket is opened
-        for (i=0; i<MAX_SOCK_NUM; i++) {
-            writeSnRX_SIZE(i, w6100RxKB[i]);
-            writeSnTX_SIZE(i, w6100TxKB[i]);
-        }
-        for (; i<8; i++) {
-            writeSnRX_SIZE(i, 0);
-            writeSnTX_SIZE(i, 0);
-        }
-        for (i=0; i<MAX_SOCK_NUM; i++) {    // read back what the chip took
-            debug("W6100 socket %d: RX %d KB, TX %d KB\n", i, readSnRX_SIZE(i), readSnTX_SIZE(i));
-        }
+        setupW6100();
     // No hardware seems to be present.  Or it could be a W5200
     // that's heard other SPI communication if its chip select
     // pin wasn't high when a SD card or other SPI chip was used.
@@ -258,9 +260,32 @@ uint8_t W5100Class::init(void)
         SPI.endTransaction();
         return 0; // no known chip is responding :-(
     }
-    SPI.endTransaction();
+    if (!w6300) {
+        SPI.endTransaction();
+    }
     initialized = true;
     return 1; // successful init
+}
+
+// W6100 / W6300 (the same registers) after detection
+void W5100Class::setupW6100(void)
+{
+    uint8_t i;
+
+    CH_BASE_MSB = 0x60;
+    CH_SIZE = 0x0400;	// W6100
+    // per-socket buffer sizes - must be set before any socket is opened
+    for (i=0; i<MAX_SOCK_NUM; i++) {
+        writeSnRX_SIZE(i, w6100RxKB[i]);
+        writeSnTX_SIZE(i, w6100TxKB[i]);
+    }
+    for (; i<8; i++) {
+        writeSnRX_SIZE(i, 0);
+        writeSnTX_SIZE(i, 0);
+    }
+    for (i=0; i<MAX_SOCK_NUM; i++) {    // read back what the chip took
+        debug("%s socket %d: RX %d KB, TX %d KB\n", isW6300() ? "W6300" : "W6100", i, readSnRX_SIZE(i), readSnTX_SIZE(i));
+    }
 }
 
 // Soft reset the Wiznet chip, by writing to its MR register reset bit
@@ -269,23 +294,38 @@ uint8_t W5100Class::softReset(void)
     uint16_t count=0;
 
     if(chip == 61) {
+        // W6100: 20 polls back to back (as always). W6300: polls 10 us apart, up to 10 ms - it takes longer than the
+        // 20 fast polls (the arduino-pico W6300 driver doesn't even check this)
+        const bool w6300 = isW6300();
+        const uint16_t maxCount = w6300 ? 1000 : 20;
+
         writeCHPLCKR_W6100(W6100_CHPLCKR_UNLOCK);		// Unlock SYSR[CHPL]
         count = 0;
         do{												// Wait Unlock Complete
-            if(++count > 20) {							// Check retry count
+            if(++count > maxCount) {					// Check retry count
+                if (w6300) debug("W6300 soft reset: unlock timeout, SYSR %02X\n", readSYSR_W6100());
                 return 0;								// Over Limit retry count
             }
+            if (w6300) delayMicroseconds(10);
         } while ((readSYSR_W6100() & W6100_SYSR_CHPL_LOCK) ^ W6100_SYSR_CHPL_ULOCK);	// Exit Wait Unlock Complete
 
         writeSYCR0(0x0);								// Software Reset
 
+        if (w6300) count = 0;                           // own budget for the 2nd wait (W6100: shared, as always)
         do{												// Wait Lock Complete
-            if(++count > 20) {							// Check retry count
+            if(++count > maxCount) {					// Check retry count
+                if (w6300) {
+                    // the W6300 doesn't set SYSR[CHPL] again after the soft reset (seen on HW: SYSR stays 01) -
+                    // the arduino-pico W6300 driver ignores the reset result too, isW6100() checks the chip ID next
+                    debug("W6300 soft reset: no relock (SYSR %02X), going on\n", readSYSR_W6100());
+                    return 1;
+                }
                 return 0;								// Over Limit retry count
             }
-
+            if (w6300) delayMicroseconds(10);
         } while ((readSYSR_W6100() & W6100_SYSR_CHPL_LOCK) ^ W6100_SYSR_CHPL_LOCK);	// Exit Wait Lock Complete
 
+        if (w6300) debug("W6300 soft reset OK (%u polls)\n", count);
         return 1;
     } else {
         count = 0;
@@ -324,7 +364,10 @@ uint8_t W5100Class::isW6100(void)
     //Serial.print("version = 0x");
     //Serial.println(ver, HEX);
 
-    if (ver != 97) return 0;
+    if (ver != 97) {
+        if (isW6300()) debug("W6300: chip ID %02X instead of 61\n", ver);
+        return 0;
+    }
     //Serial.println("chip is W6100");
     return 1;
 }
@@ -465,8 +508,6 @@ uint16_t W5100Class::write(uint16_t addr, const uint8_t *buf, uint16_t len)
 #endif
         resetSS();
     } else if (chip == 61) { // chip == 61
-        setSS();
-
         if (addr < CH_BASE()) {
             // common registers
 
@@ -489,9 +530,13 @@ uint16_t W5100Class::write(uint16_t addr, const uint8_t *buf, uint16_t len)
                     ;
         } else {
             // TX / RX buffers - with per-socket buffer sizes the socket number can't be told from addr, use writeSnTxBuf()
-            resetSS();
             return 0;
         }
+        if (w6300Xfer) {
+            w6300Xfer(cmd, (uint8_t *) buf, len, true);
+            return len;
+        }
+        setSS();
         if (len <= 5) {
             for (uint8_t i=0; i < len; i++) {
                 cmd[i + 3] = buf[i];
@@ -608,8 +653,6 @@ uint16_t W5100Class::read(uint16_t addr, uint8_t *buf, uint16_t len)
         SPI.transfer(buf, len);
         resetSS();
     } else if (chip == 61) { // chip == 61
-        setSS();
-
         if (addr < CH_BASE()) {
             // common registers
 
@@ -632,10 +675,14 @@ uint16_t W5100Class::read(uint16_t addr, uint8_t *buf, uint16_t len)
                     ;
         } else {
             // TX / RX buffers - with per-socket buffer sizes the socket number can't be told from addr, use readSnRxBuf()
-            resetSS();
             memset(buf, 0, len);
             return 0;
         }
+        if (w6300Xfer) {
+            w6300Xfer(cmd, buf, len, false);
+            return len;
+        }
+        setSS();
         spi_write_blocking(spi0, cmd, 3);
         memset(buf, 0, len);
         spi_read_blocking(spi0, 0, buf, len);
@@ -701,6 +748,11 @@ void W5100Class::writeSnTxBuf(SOCKET s, uint16_t ptr, const uint8_t *buf, uint16
             | W6100_SPI_FRAME_CTL_OPM_VDM
             ;
 
+    if (w6300Xfer) {
+        w6300Xfer(cmd, (uint8_t *) buf, len, true);
+        return;
+    }
+
     setSS();
     spi_write_blocking(spi0, cmd, 3);
 #ifdef SPI_HAS_TRANSFER_BUF
@@ -723,6 +775,11 @@ void W5100Class::readSnRxBuf(SOCKET s, uint16_t ptr, uint8_t *buf, uint16_t len)
             | W6100_SPI_FRAME_CTL_RD
             | W6100_SPI_FRAME_CTL_OPM_VDM
             ;
+
+    if (w6300Xfer) {
+        w6300Xfer(cmd, buf, len, false);
+        return;
+    }
 
     setSS();
     spi_write_blocking(spi0, cmd, 3);

@@ -110,8 +110,8 @@
                                     //       SCSI: the neopixel data is OUT_LE1 on IC6.A, gated by OUT_LE2 on IC6.B
 #define PIN_VARIANT_STRAP   26      // in on boot - H: ACSI (R125 pull-up), L: SCSI (R225 pull-down)
 
-#define PIN_KEYB_RX         15
-#define PIN_KEYB_TX         22
+#define PIN_KEYB_RX         15      // W6300-EVB-Pico: W6300 INTn - IKBD is off then, see wiznetDetect() in utils.cpp
+#define PIN_KEYB_TX         22      // W6300-EVB-Pico: W6300 RSTn
 #define PIN_KEYB_TX_ORIG    27
 
 #define PIN_DEBUG_TX_LED    25          // LOG_LED debug output by default - the LED pin of the module, not on its edge pins

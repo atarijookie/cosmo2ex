@@ -22,6 +22,13 @@ struct TSettings settings;
 // true: the debug output goes to KEYB_TX at 115200 baud, IKBD functionality is off (debug dongle detected / DEBUG_TO_IKBD)
 bool debugToIkbd = false;
 
+// true: no IKBD functionality - debugToIkbd, or the W6300 uses the IKBD pins (see wiznetDetect())
+bool ikbdOff = false;
+
+uint8_t wizChip = WIZ_W6100;
+uint8_t wizDetected = WIZ_NONE;
+uint32_t wizDetectUs = 0;
+
 #ifdef LOG_LED
 #include "uart_tx.pio.h"
 
@@ -294,6 +301,182 @@ void loadSettings(void)
     ledColorsValidate();
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// W6100 vs W6300 detection. Both chips read the same chip ID (CIDR0 = 0x61), but the EVB-Pico boards wire them to
+// different pins, so the chip is told by which bus answers:
+//
+//              CSn     SCK     MOSI/IO0    MISO/IO1    IO2     IO3     RSTn    INTn
+//  W6100       GP17    GP18    GP19        GP16        -       -       GP20    GP21
+//  W6300       GP16    GP17    GP18        GP19        GP20    GP21    GP22    GP15
+//
+// Both probes read CIDR0 (common register 0x0000) bit-banged, touching only GP16..GP21 - never GP15 / GP22 (W6300 INTn /
+// RSTn, KEYB_RX / KEYB_TX on the W6100). The W6100 probe goes first: on a W6300 board it holds W6300 CSn (GP16) H with
+// the pull-up, so the W6300 ignores it. The W6300 probe drives GP16, which is the W6100 MISO - it runs only after the
+// W6100 didn't answer for WIZ_W6100_WAIT_MS, so a healthy W6100 board never gets it.
+// Nothing answered = W6100 (as before this detection), so a slow W6100 never loses its IKBD.
+
+#define WIZ_W6100_WAIT_MS       200     // the W6100 may still be in reset / PLL lock right after power on
+#define WIZ_W6300_WAIT_MS       100
+#define WIZ_CHIP_ID             0x61    // CIDR0 of both W6100 and W6300
+
+#define WIZ_PROBE_HALF_US       1       // half of SCK period of the bit-banged probe - 500 kHz
+
+static void wizPinOut(uint pin, bool level)
+{
+    gpio_init(pin);
+    gpio_put(pin, level);
+    gpio_set_dir(pin, GPIO_OUT);
+}
+
+// W6100 SPI mode 0 on its pins: address 0x0000, control 0x00 (common block, read, variable length), read 1 B
+static uint8_t wizProbeW6100(void)
+{
+    const uint miso = 16, cs = 17, sck = 18, mosi = 19;
+
+    gpio_init(miso);
+    gpio_set_dir(miso, GPIO_IN);
+    gpio_pull_up(miso);                 // W6300 board: this is W6300 CSn - keep it deselected
+    wizPinOut(cs, 1);
+    wizPinOut(sck, 0);
+    wizPinOut(mosi, 0);
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+
+    gpio_put(cs, 0);
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+
+    for(int i=0; i<24; i++) {           // 3 header bytes, all 0
+        gpio_put(mosi, 0);
+        busy_wait_us_32(WIZ_PROBE_HALF_US);
+        gpio_put(sck, 1);
+        busy_wait_us_32(WIZ_PROBE_HALF_US);
+        gpio_put(sck, 0);
+    }
+
+    uint8_t val = 0;
+    for(int i=0; i<8; i++) {            // data, MSB first, sampled with SCK H
+        busy_wait_us_32(WIZ_PROBE_HALF_US);
+        gpio_put(sck, 1);
+        busy_wait_us_32(WIZ_PROBE_HALF_US);
+        val = (val << 1) | (gpio_get(miso) ? 1 : 0);
+        gpio_put(sck, 0);
+    }
+
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    gpio_put(cs, 1);
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    return val;
+}
+
+// W6300 quad mode on its pins, the frame as the arduino-pico W6300 driver sends it (lwIP_w6300 wiznet_pio_qspi.c):
+// opcode 0x80 (quad, read, common block) 1 bit per SCK on IO0, address 0x0000 in 4 nibbles, 1 dummy byte (2 nibbles),
+// IO0..3 turned to inputs, then 2 nibbles of data (high first). Nibble bit 0 = IO0.
+static void wizQuadOut(uint8_t nibble)
+{
+    const uint sck = 17, io0 = 18;
+
+    for(int b=0; b<4; b++) {
+        gpio_put(io0 + b, (nibble >> b) & 1);
+    }
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    gpio_put(sck, 1);
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    gpio_put(sck, 0);
+}
+
+static uint8_t wizQuadIn(void)
+{
+    const uint sck = 17, io0 = 18;
+
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    gpio_put(sck, 1);
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    uint8_t nibble = (gpio_get_all() >> io0) & 0x0f;
+    gpio_put(sck, 0);
+    return nibble;
+}
+
+static uint8_t wizProbeW6300(void)
+{
+    const uint cs = 16, sck = 17, io0 = 18;
+    const uint8_t opcode = 0x80;
+
+    wizPinOut(cs, 1);
+    wizPinOut(sck, 0);
+    for(int b=0; b<4; b++) {
+        wizPinOut(io0 + b, 0);
+    }
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+
+    gpio_put(cs, 0);
+
+    for(int i=7; i>=0; i--) {           // opcode on IO0
+        wizQuadOut((opcode >> i) & 1);
+    }
+    for(int i=0; i<6; i++) {            // address 0x0000 (4 nibbles) + dummy byte (2 nibbles)
+        wizQuadOut(0);
+    }
+
+    for(int b=0; b<4; b++) {            // turn around - the W6300 drives IO0..3 now
+        gpio_put(io0 + b, 0);
+        gpio_set_dir(io0 + b, GPIO_IN);
+    }
+
+    uint8_t val = wizQuadIn() << 4;
+    val |= wizQuadIn();
+
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    gpio_put(cs, 1);
+    busy_wait_us_32(WIZ_PROBE_HALF_US);
+    return val;
+}
+
+static void wizPinsRelease(void)
+{
+    for(uint pin = 16; pin <= 21; pin++) {
+        gpio_init(pin);                 // SIO input
+    }
+}
+
+uint8_t wiznetDetect(void)
+{
+    uint32_t start = time_us_32();
+    wizDetected = WIZ_NONE;
+
+    while(time_us_32() - start < WIZ_W6100_WAIT_MS * 1000) {
+        if(wizProbeW6100() == WIZ_CHIP_ID) {
+            wizDetected = WIZ_W6100;
+            break;
+        }
+        busy_wait_us_32(500);
+    }
+
+    if(wizDetected == WIZ_NONE) {
+        uint32_t start2 = time_us_32();
+
+        while(time_us_32() - start2 < WIZ_W6300_WAIT_MS * 1000) {
+            if(wizProbeW6300() == WIZ_CHIP_ID) {
+                wizDetected = WIZ_W6300;
+                break;
+            }
+            busy_wait_us_32(500);
+        }
+    }
+
+    wizPinsRelease();
+    gpio_set_pulls(16, false, true);    // undo the probe's pull-up - back to the reset default (pull-down)
+
+    if(wizDetected == WIZ_W6300) {
+        wizPinOut(16, 1);               // W6300 CSn H till Ethernet.initW6300() takes the pins
+    } else {
+        wizPinOut(17, 1);               // W6100 CSn H till Ethernet.init() takes the pins
+    }
+
+    wizChip = (wizDetected == WIZ_W6300) ? WIZ_W6300 : WIZ_W6100;
+    wizDetectUs = time_us_32() - start;
+    return wizChip;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Debug dongle detection - J1 pin 2 (KEYB_TX, to the Atari) shorted to J1 pin 3 (KEYB_RX, from the Atari).
 // Call it first in setup(), before anything that can hang. Takes ~5 ms, touches only GP22 and GP15.
 // Sends 3 bytes at the IKBD baud rate on KEYB_TX (bit-banged) and checks that every bit (incl. start / stop and the idle

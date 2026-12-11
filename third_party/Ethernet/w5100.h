@@ -461,9 +461,22 @@ private:
   static uint8_t isW5200(void);
   static uint8_t isW5500(void);
   static uint8_t isW6100(void);
+  static void setupW6100(void);
 
 public:
   static uint8_t getChip(void) { return chip; }
+
+  // W6300 (W6300-EVB-Pico / -Pico2): the W6100 register map on a quad SPI bus over PIO. The chip is handled as a W6100
+  // (chip 61), only the bus access goes through this hook instead of SPI0. Set only by Ethernet.initW6300() (w6300_bus.cpp),
+  // so a sketch not calling it doesn't get any of the W6300 code. hdr: the 3 B W6100 SPI frame header (addr hi, lo, control).
+  typedef void (*W6300Xfer)(const uint8_t *hdr, uint8_t *buf, uint16_t len, bool write);
+  static void setW6300Bus(W6300Xfer xfer) { w6300Xfer = xfer; }
+  static bool isW6300(void) { return w6300Xfer != nullptr; }
+
+private:
+  static W6300Xfer w6300Xfer;
+
+public:
 #ifdef ETHERNET_LARGE_BUFFERS
   static uint16_t SSIZE;
   static uint16_t SMASK;
