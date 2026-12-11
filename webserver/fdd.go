@@ -274,18 +274,20 @@ func (s *Server) handleDeleteFDDImage(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// FDD device settings (beep on step, device IKBD) - stored per device, the FDD core sends them to the device, and
+// FDD device settings (beep on step, other beeps, device IKBD) - stored per device, the FDD core sends them to the device, and
 // stores the device's own changes (its captive portal) into the same files. The names must match FDD_SETTING_* in
 // ce_cores/chipinterface/chipinterface.h.
 const (
 	fddSettingIkbdEnabled = "FDD_IKBD_ENABLED"
 	fddSettingBeepOnStep  = "FDD_BEEP_ON_STEP"
+	fddSettingBeepOther   = "FDD_BEEP_OTHER"       // connected, lost, image loaded, button
 	fddSettingPending     = "FDD_SETTINGS_PENDING" // 1 = changed here, not sent to the device yet (core sends it on connect)
 )
 
 // FDDSettings - a PUT may contain just some of them, the others stay as they are
 type FDDSettings struct {
 	BeepOnStep  *int `json:"beep_on_step,omitempty"`
+	BeepOther   *int `json:"beep_other,omitempty"`
 	IkbdEnabled *int `json:"ikbd_enabled,omitempty"`
 }
 
@@ -309,8 +311,9 @@ func (s *Server) handleGetFDDSettings(w http.ResponseWriter, r *http.Request) {
 
 	deviceDir := filepath.Join(getSettingsDir(), stripMACColons(chi.URLParam(r, "mac")))
 
-	writeJSON(w, http.StatusOK, map[string]int{ // both on by default, as on the device
+	writeJSON(w, http.StatusOK, map[string]int{ // all on by default, as on the device
 		"beep_on_step": readSettingIntDefault(deviceDir, fddSettingBeepOnStep, 1),
+		"beep_other":   readSettingIntDefault(deviceDir, fddSettingBeepOther, 1),
 		"ikbd_enabled": readSettingIntDefault(deviceDir, fddSettingIkbdEnabled, 1),
 	})
 }
@@ -326,7 +329,8 @@ func (s *Server) handlePutFDDSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	values := map[string]*int{fddSettingBeepOnStep: payload.BeepOnStep, fddSettingIkbdEnabled: payload.IkbdEnabled}
+	values := map[string]*int{fddSettingBeepOnStep: payload.BeepOnStep, fddSettingBeepOther: payload.BeepOther,
+		fddSettingIkbdEnabled: payload.IkbdEnabled}
 	given := 0
 	for _, v := range values {
 		if v == nil {

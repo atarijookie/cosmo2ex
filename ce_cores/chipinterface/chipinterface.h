@@ -31,6 +31,7 @@ typedef struct {
 // per-device settings of the FDD device, shared with the webserver (webserver/fdd.go)
 #define FDD_SETTING_IKBD_ENABLED        "FDD_IKBD_ENABLED"
 #define FDD_SETTING_BEEP_ON_STEP        "FDD_BEEP_ON_STEP"
+#define FDD_SETTING_BEEP_OTHER          "FDD_BEEP_OTHER"           // the other beeps of the device on
 #define FDD_SETTING_PENDING             "FDD_SETTINGS_PENDING"     // 1 = changed in the web UI, not sent to the device yet
 
 // neopixel colors while running - global settings shared with the webserver (webserver/settings.go), RGB hex "rrggbb";

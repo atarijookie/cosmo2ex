@@ -25,9 +25,9 @@ static void faultPutStr(const char* s)
 {
     while(*s) {
         if(*s == '\n') {
-            uart_putc_raw(uart0, '\r');
+            debugPutc('\r');
         }
-        uart_putc_raw(uart0, *s++);
+        debugPutc(*s++);
     }
 }
 

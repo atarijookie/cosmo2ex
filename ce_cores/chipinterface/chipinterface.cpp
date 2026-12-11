@@ -327,10 +327,12 @@ void ChipInterface::fdd_syncDeviceSettings(ClientInfo* ci)
 
     bool ikbd = (ci->deviceSettings & DEV_SETTING_IKBD) != 0;
     bool beep = (ci->deviceSettings & DEV_SETTING_BEEP_ON_STEP) != 0;
+    bool beepOther = (ci->deviceSettings & DEV_SETTING_BEEP_OTHER_OFF) == 0;
     s.setBool(FDD_SETTING_IKBD_ENABLED, ikbd);
     s.setBool(FDD_SETTING_BEEP_ON_STEP, beep);
+    s.setBool(FDD_SETTING_BEEP_OTHER, beepOther);
 
-    Debug::out(whichLog, LOG_DEBUG, "fdd_syncDeviceSettings - device settings stored: ikbd: %d, beep on step: %d", ikbd, beep);
+    Debug::out(whichLog, LOG_DEBUG, "fdd_syncDeviceSettings - device settings stored: ikbd: %d, beep on step: %d, other beeps: %d", ikbd, beep, beepOther);
 }
 
 bool ChipInterface::fdd_sendDeviceSettings(ClientInfo* ci)
@@ -338,8 +340,9 @@ bool ChipInterface::fdd_sendDeviceSettings(ClientInfo* ci)
     Settings s(ci->mac);
     bool ikbd = s.getBool(FDD_SETTING_IKBD_ENABLED, true);
     bool beep = s.getBool(FDD_SETTING_BEEP_ON_STEP, true);
+    bool beepOther = s.getBool(FDD_SETTING_BEEP_OTHER, true);
 
-    uint8_t flags = (ikbd ? DEV_SETTING_IKBD : 0) | (beep ? DEV_SETTING_BEEP_ON_STEP : 0);
+    uint8_t flags = (ikbd ? DEV_SETTING_IKBD : 0) | (beep ? DEV_SETTING_BEEP_ON_STEP : 0) | (beepOther ? 0 : DEV_SETTING_BEEP_OTHER_OFF);
 
     if(!sendHeaderAndDataToChip(ci->fdClient, ATN_DEVICE_SETTINGS, &flags, 1)) {
         Debug::out(whichLog, LOG_WARNING, "fdd_sendDeviceSettings - failed to send, will be sent on next connect");
@@ -347,7 +350,7 @@ bool ChipInterface::fdd_sendDeviceSettings(ClientInfo* ci)
     }
 
     s.setBool(FDD_SETTING_PENDING, false);
-    Debug::out(whichLog, LOG_DEBUG, "fdd_sendDeviceSettings - sent: ikbd: %d, beep on step: %d", ikbd, beep);
+    Debug::out(whichLog, LOG_DEBUG, "fdd_sendDeviceSettings - sent: ikbd: %d, beep on step: %d, other beeps: %d", ikbd, beep, beepOther);
     return true;
 }
 

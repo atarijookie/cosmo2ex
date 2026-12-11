@@ -57,6 +57,7 @@
 #include "beeper.h"
 #include "neopixel.h"
 #include "diag.h"
+#include "debug_dongle.h"
 #include "mfm_perf.h"
 #include "builtin_image.h"
 
@@ -123,11 +124,20 @@ void waitForCore1Running(void)
 
 void setup(void)
 {
-    // uart0 for debug strings (debug() writes to it directly) - TX only, its RX pin is the captive portal button
-    uart_init(uart0, 115200);
-    gpio_set_function(PIN_TXD_DEBUG, UART_FUNCSEL_NUM(uart0, PIN_TXD_DEBUG));
+    debugDongleDetect();    // first - before anything that can hang; ~5 ms; SV1 pin 2-3 loopback = debug output to KEYB_TX, IKBD off
+
+    if(debugToIkbd) {
+        // uart1 on KEYB_TX for debug strings - ikbdInit() leaves it alone then
+        uart_init(uart1, 115200);
+        gpio_set_function(PIN_KEYB_TX, UART_FUNCSEL_NUM(uart1, PIN_KEYB_TX));
+    } else {
+        // uart0 for debug strings (debug() writes to it directly) - TX only, its RX pin is the captive portal button
+        uart_init(uart0, 115200);
+        gpio_set_function(PIN_TXD_DEBUG, UART_FUNCSEL_NUM(uart0, PIN_TXD_DEBUG));
+    }
 
     debug("\n\nsetup() starting\n");
+    debug("debug output: %s\n", debugToIkbd ? "KEYB_TX, SV1 pin 2 (debug dongle / DEBUG_TO_IKBD)" : "GP0");
     debug("firmware: %s\n", fwIdent + FW_IDENT_PREFIX_LEN);
     diagPrintBootInfo();
 

@@ -52,6 +52,8 @@
 
 #define DEV_SETTING_IKBD                0x01        // device IKBD (keyboard / mouse via the host) enabled
 #define DEV_SETTING_BEEP_ON_STEP        0x02        // beeper clicks on every head step
+#define DEV_SETTING_BEEP_OTHER_OFF      0x04        // the other beeps (connected, lost, image loaded, button) off - inverted,
+                                                    //   so firmware without this setting reports them on, as they are
 
 #define INSERT_IMAGE_OK                 0           // found, loading - the image follows as on ATN_SEND_WHOLE_IMAGE
 #define INSERT_IMAGE_NOT_FOUND          1           // no such image in the folder (anymore)

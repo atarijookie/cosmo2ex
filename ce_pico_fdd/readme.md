@@ -158,10 +158,33 @@
 - stored in EEPROM (`Settings_t.ledRunning` + `ledCheck` - not matching on a new board / after older firmware: the
   default is used), only when it differs from the stored one
 
+## Debug dongle on the keyboard header SV1 (no opening, no recompile)
+
+SV1 pins: 1 = KEYB_TX_ORIG (from the keyboard), 2 = KEYB_TX (to the Atari), 3 = KEYB_RX (from the Atari), 4 = GND - the
+same as J1 on ce_pico_hdd.
+
+1. Unplug the keyboard / Atari cable from SV1.
+2. **Short SV1 pin 2 with SV1 pin 3** (a jumper wire).
+3. Connect a 3.3V USB-serial adapter: its **RX to SV1 pin 2**, its **GND to SV1 pin 4**. Leave its TX unconnected.
+4. Open a terminal on the adapter at 115200 8N1 and power the device on (or reset it).
+
+The device checks for the dongle on every boot, as the first step of `setup()` (`debugDongleDetect()` in
+debug_dongle.cpp, ~5 ms): it bit-bangs 3 bytes on KEYB_TX at the IKBD baud rate (7812) and checks that each bit comes
+back on KEYB_RX. The bytes are the key break codes of ESC, SPACE and RETURN, so an Atari connected instead ignores them.
+- **loopback detected**: all the debug output (also the crash diagnostics) goes to SV1 pin 2 at 115200 baud instead of
+  GP0, and the IKBD functionality is off (no keyboard pass through, no IKBD connection to the host). The first lines say
+  `debug output: KEYB_TX ...`.
+- **not detected**: debug output stays on GP0, IKBD works normally.
+
+A real Atari can't trigger it: powered, it drives KEYB_RX itself; off, it holds KEYB_RX low; with nothing connected
+KEYB_RX is pulled high by R16. None of those echo the test bytes. Remove the jumper and reset to go back to normal.
+
+Compiling with `DEBUG_TO_IKBD 1` (defs.h) forces the KEYB_TX output without the dongle.
+
 ## Notes
 
-- debug strings: debug() writes directly to uart0 on GP0 (TX0), 115200 baud. They're on by default, DEBUG_STRINGS 0 in
-  defs.h turns them off. Once the 32 byte UART FIFO is full debug() waits (~87 us per char), so don't call it from IRQs
+- debug strings: debug() writes directly to uart0 on GP0 (TX0), 115200 baud (with the debug dongle to uart1 on KEYB_TX,
+  see Debug dongle below). They're on by default, DEBUG_STRINGS 0 in defs.h turns them off. Once the 32 byte UART FIFO is full debug() waits (~87 us per char), so don't call it from IRQs
   or the floppy streaming
 - crash / reset diagnostics (diag.cpp) on the same UART: at boot the boot count since power on and the reset reasons;
   on a hard fault (also a panic() without a debugger) the core, pc / lr and the fault status, then that core stops -

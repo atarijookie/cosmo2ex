@@ -200,7 +200,27 @@ TEST_CASE("fdd settings: changed in the web UI while the device wasn't connected
     CHECK(d.receivedSettings() == -1);
 }
 
-TEST_CASE("fdd settings: nothing stored for the device yet - both settings default to on when sent")
+TEST_CASE("fdd settings: other beeps - reported as an 'off' bit, so firmware without it reports them on")
+{
+    FddDevice d;
+    d.fwReport(BOTH);                               // older firmware - no bit, other beeps on
+    CHECK(d.stored(FDD_SETTING_BEEP_OTHER));
+
+    d.fwReport(BOTH | DEV_SETTING_BEEP_OTHER_OFF);  // switched off in the captive portal
+    CHECK_FALSE(d.stored(FDD_SETTING_BEEP_OTHER));
+    CHECK(d.stored(FDD_SETTING_BEEP_ON_STEP));
+
+    Settings s(deviceMac);                          // switched on in the web UI
+    s.setBool(FDD_SETTING_BEEP_OTHER, true);
+    CHECK(d.ci->fdd_sendDeviceSettings(d.client));
+    CHECK(d.receivedSettings() == BOTH);
+
+    s.setBool(FDD_SETTING_BEEP_OTHER, false);
+    CHECK(d.ci->fdd_sendDeviceSettings(d.client));
+    CHECK(d.receivedSettings() == (BOTH | DEV_SETTING_BEEP_OTHER_OFF));
+}
+
+TEST_CASE("fdd settings: nothing stored for the device yet - all settings default to on when sent")
 {
     FddDevice d;
     d.fwReport(-1);                                 // the mac is known now

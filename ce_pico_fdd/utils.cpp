@@ -89,6 +89,13 @@ void BIT_INVERT(int pin)
     gpio_put(pin, BIT_IS_H(pin) ? 0 : 1);
 }
 
+bool debugToIkbd = false;
+
+void debugPutc(char c)
+{
+    uart_putc_raw(debugToIkbd ? uart1 : uart0, c);
+}
+
 // Waits for the UART when its 32 byte FIFO is full (~87 us per char), so don't call this from IRQs or the floppy streaming.
 void debug(const char *fmt, ...)
 {
@@ -102,10 +109,10 @@ void debug(const char *fmt, ...)
 
     for(int i=0; i<len; i++) {
         if(buf[i] == '\n') {
-            uart_putc_raw(uart0, '\n');
-            uart_putc_raw(uart0, '\r');
+            debugPutc('\n');
+            debugPutc('\r');
         } else {
-            uart_putc_raw(uart0, buf[i]);
+            debugPutc(buf[i]);
         }
     }
 #endif

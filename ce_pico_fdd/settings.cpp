@@ -47,10 +47,15 @@ void loadSettingsFromEeprom(void)
         Settings.ikbdEnabled = 1;
     }
 
-    if(Settings.layout != SETTINGS_LAYOUT) {        // stored by older firmware, or the defaults - the newer fields too
-        Settings.layout = SETTINGS_LAYOUT;
+    if(Settings.layout != 2 && Settings.layout != SETTINGS_LAYOUT) {   // stored by older firmware, or the defaults
         Settings.beepOnStep = 1;
     }
+
+    if(Settings.layout != SETTINGS_LAYOUT) {        // layout 2 didn't have it either
+        Settings.beepOther = 1;
+    }
+
+    Settings.layout = SETTINGS_LAYOUT;
 
     ledColorValidate();             // own check, not the layout - the byte after beepOnStep was padding before
     applySettings();
@@ -59,12 +64,14 @@ void loadSettingsFromEeprom(void)
 void applySettings(void)
 {
     beeperSetStepClick(Settings.beepOnStep != 0);
+    beeperSetOther(Settings.beepOther != 0);
     ledSetRunningColor(Settings.ledRunning);
 }
 
 uint8_t deviceSettingsFlags(void)
 {
-    return (Settings.ikbdEnabled ? DEV_SETTING_IKBD : 0) | (Settings.beepOnStep ? DEV_SETTING_BEEP_ON_STEP : 0);
+    return (Settings.ikbdEnabled ? DEV_SETTING_IKBD : 0) | (Settings.beepOnStep ? DEV_SETTING_BEEP_ON_STEP : 0) |
+           (Settings.beepOther ? 0 : DEV_SETTING_BEEP_OTHER_OFF);
 }
 
 // From the host (web UI). Stored only when something changed - the flash write pauses the floppy streaming.
@@ -72,17 +79,19 @@ void deviceSettingsReceived(uint8_t flags)
 {
     uint8_t ikbd = (flags & DEV_SETTING_IKBD) ? 1 : 0;
     uint8_t beep = (flags & DEV_SETTING_BEEP_ON_STEP) ? 1 : 0;
+    uint8_t beepOther = (flags & DEV_SETTING_BEEP_OTHER_OFF) ? 0 : 1;
 
-    if(Settings.ikbdEnabled == ikbd && Settings.beepOnStep == beep) {
+    if(Settings.ikbdEnabled == ikbd && Settings.beepOnStep == beep && Settings.beepOther == beepOther) {
         return;
     }
 
     Settings.ikbdEnabled = ikbd;
     Settings.beepOnStep = beep;
+    Settings.beepOther = beepOther;
     saveSettingsToEeprom();
     applySettings();
 
-    debug("settings from host - ikbd: %d, beep on step: %d\n", ikbd, beep);
+    debug("settings from host - ikbd: %d, beep on step: %d, other beeps: %d\n", ikbd, beep, beepOther);
 }
 
 // From the host on each connect, and when changed in the web UI. Stored only when different - the flash write pauses

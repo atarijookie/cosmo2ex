@@ -19,9 +19,11 @@
 
 void beeperInit(void);              // core 0, with the other pins - before core 1 runs
 void beeperCore1Init(void);         // core 1 setup, before the STEP IRQ - the alarm ending the step clicks (IRQ on core 1)
-void beep(uint16_t ms);             // core 0 - core 1 starts it in beeperLoop(); a running longer beep isn't cut short
+void beep(uint16_t ms);             // core 0 - core 1 starts it in beeperLoop(); a running longer beep isn't cut short;
+                                    // nothing if the other beeps are switched off
 void beeperStepClick(void);         // core 1, STEP ISR - nothing if switched off
 void beeperSetStepClick(bool on);   // the click on head step on / off (setting beep on step), on after beeperInit()
+void beeperSetOther(bool on);       // beep() on / off (setting other beeps), on after beeperInit()
 void beeperLoop(void);              // core 1 loop - starts the beep from core 0, ends the beeps
 
 #endif

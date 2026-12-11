@@ -27,5 +27,8 @@ uint32_t millis(void);                  // from the test fakes
 void BIT_INVERT(int pin);
 
 void debug(const char *fmt, ...);
+void debugPutc(char c);             // raw, to the debug UART - uart0 on GP0, or uart1 on KEYB_TX with the debug dongle
+
+extern bool debugToIkbd;            // debug output on KEYB_TX (debug dongle / DEBUG_TO_IKBD), IKBD off
 
 #endif

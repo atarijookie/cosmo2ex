@@ -86,6 +86,20 @@ TEST_CASE_FIXTURE(BeeperFixture, "no click on a step with beep on step switched 
     CHECK(beeping());
 }
 
+TEST_CASE_FIXTURE(BeeperFixture, "no beep with the other beeps switched off, the step clicks still work") {
+    beeperSetOther(false);
+    beep(BEEP_HOST_LOST_MS);
+    CHECK(runLoop(1000) == 0);
+
+    step();
+    CHECK(beeping());                       // the click is the other setting
+    runLoop(10);
+
+    beeperSetOther(true);
+    beep(BEEP_IMAGE_LOADED_MS);
+    CHECK(runLoop(100) == BEEP_IMAGE_LOADED_MS);
+}
+
 TEST_CASE_FIXTURE(BeeperFixture, "no click on a step with the motor off - the head doesn't move") {
     fakeGpioLevel[PIN_MOT_EN] = true;
     step();

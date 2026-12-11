@@ -72,6 +72,14 @@ static void pioIrq(void)
 
 void ikbdInit(void)
 {
+    // The debug dongle (SV1 pin 2-3 loopback) detected on boot / DEBUG_TO_IKBD - KEYB_TX carries the debug output (uart1).
+    // IKBD is off completely: no keyboard pass through, no ST commands (KEYB_RX would just read back the debug output),
+    // no connection to the host.
+    if(debugToIkbd) {
+        debug("debug output on KEYB_TX (SV1 pin 2) - IKBD functionality is off\n");
+        return;
+    }
+
     queue_init(&fifoFromKeyb, 1, IKBD_QUEUE_SIZE);
     queue_init(&fifoFromSt, 1, IKBD_QUEUE_SIZE);
     queue_init(&fifoToSt, 1, IKBD_QUEUE_SIZE);
@@ -203,6 +211,10 @@ static void dropFromHost(void)
 
 void ikbdProcessing(void)
 {
+    if(debugToIkbd) {                       // KEYB_TX carries the debug output, IKBD functionality is off
+        return;
+    }
+
     static uint32_t lastRun = 0;
     static uint32_t lastStatus = 0;
     static uint32_t droppedReported = 0;

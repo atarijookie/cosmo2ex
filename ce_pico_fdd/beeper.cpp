@@ -7,6 +7,7 @@
 
 static volatile uint16_t requestMs;     // from core 0, 0 = none
 static volatile bool stepClick = true;  // from core 0 - the setting beep on step
+static bool otherBeeps = true;         // the setting other beeps - core 0 only, as beep()
 static volatile bool clickOn;           // a step click is on now - its alarm ends it
 static alarm_pool_t* clickAlarmPool;    // on core 1, so the alarm IRQ comes there
 static bool on;
@@ -30,6 +31,7 @@ void beeperInit(void)
     requestMs = 0;
     on = false;
     stepClick = true;
+    otherBeeps = true;
     clickOn = false;
 
     gpio_init(PIN_BEEPER);
@@ -39,12 +41,20 @@ void beeperInit(void)
 
 void beep(uint16_t ms)
 {
+    if(!otherBeeps) {
+        return;
+    }
     requestMs = ms;                     // one not picked up yet is replaced
 }
 
 void beeperSetStepClick(bool enabled)
 {
     stepClick = enabled;
+}
+
+void beeperSetOther(bool enabled)
+{
+    otherBeeps = enabled;
 }
 
 void beeperCore1Init(void)

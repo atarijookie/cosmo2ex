@@ -4,6 +4,12 @@
 #include <cstdint>
 
 #define DEBUG_STRINGS   1       // debug() on GP0 (TX0), 115200 baud; 0 = no output, see debug() in utils.cpp
+// The debug output goes to KEYB_TX (GP8, SV1 pin 2) at 115200 baud instead, with the IKBD functionality off, when:
+//   - the debug dongle (SV1 pin 2 shorted to SV1 pin 3) is detected on boot - see debugDongleDetect() in debug_dongle.cpp, or
+//   - DEBUG_TO_IKBD is 1 - forced, without the dongle.
+#ifndef DEBUG_TO_IKBD
+#define DEBUG_TO_IKBD   0
+#endif
 #ifndef MFM_PERF_TEST
 #define MFM_PERF_TEST   0       // 1 = track stream timing test next to the real stream, results in the debug log every 5 s, see mfm_perf.h
 #endif

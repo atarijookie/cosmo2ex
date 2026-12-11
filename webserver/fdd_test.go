@@ -172,7 +172,7 @@ func TestFDDSettings(t *testing.T) {
 	}
 
 	// nothing stored yet - both on, as the device defaults
-	if code, got := call(http.MethodGet, ""); code != http.StatusOK || got["beep_on_step"] != 1 || got["ikbd_enabled"] != 1 {
+	if code, got := call(http.MethodGet, ""); code != http.StatusOK || got["beep_on_step"] != 1 || got["beep_other"] != 1 || got["ikbd_enabled"] != 1 {
 		t.Fatalf("defaults: %d %v", code, got)
 	}
 
@@ -194,6 +194,16 @@ func TestFDDSettings(t *testing.T) {
 		t.Errorf("get after put ikbd: %v", got)
 	}
 
+	if code, _ := call(http.MethodPut, `{"beep_other":0}`); code != http.StatusNoContent {
+		t.Fatalf("put beep other: %d", code)
+	}
+	if file(fddSettingBeepOther) != "0" {
+		t.Errorf("after put beep other: %s", file(fddSettingBeepOther))
+	}
+	if _, got := call(http.MethodGet, ""); got["beep_other"] != 0 || got["beep_on_step"] != 0 || got["ikbd_enabled"] != 0 {
+		t.Errorf("get after put beep other: %v", got)
+	}
+
 	// the core writes 0 / 1 with a newline
 	if err := os.WriteFile(filepath.Join(deviceDir, fddSettingBeepOnStep), []byte("1\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -202,7 +212,7 @@ func TestFDDSettings(t *testing.T) {
 		t.Errorf("value written by the core: %v", got)
 	}
 
-	for _, bad := range []string{`{}`, `{"beep_on_step":2}`, `{"ikbd_enabled":-1}`, `not json`} {
+	for _, bad := range []string{`{}`, `{"beep_on_step":2}`, `{"beep_other":5}`, `{"ikbd_enabled":-1}`, `not json`} {
 		if code, _ := call(http.MethodPut, bad); code != http.StatusBadRequest {
 			t.Errorf("put %s: %d, want 400", bad, code)
 		}

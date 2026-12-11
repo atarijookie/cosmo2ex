@@ -423,35 +423,41 @@
             }
           });
 
-          // device setting - stored on the device too (sent by the core now, or when the device connects)
+          // device settings - stored on the device too (sent by the core now, or when the device connects)
+          var fddSettingBoxes = { 'beep-on-step': 'beep_on_step', 'beep-other': 'beep_other' };     // checkbox id: JSON key
+
           function loadFddSettings() {
             var mac = getURLParameter('mac');
-            var box = document.getElementById('beep-on-step');
-            if (!mac || !box) return;
+            if (!mac) return;
             fetch('/fdd/' + encodeURIComponent(mac) + '/settings', { method: 'GET' })
               .then(function(res) {
                 if (!res.ok) { throw new Error('GET failed ' + res.status); }
                 return res.json();
               })
               .then(function(data) {
-                box.checked = (data.beep_on_step === 1);
-                box.disabled = false;
+                Object.keys(fddSettingBoxes).forEach(function(id) {
+                  var box = document.getElementById(id);
+                  if (!box) return;
+                  box.checked = (data[fddSettingBoxes[id]] === 1);
+                  box.disabled = false;
+                });
               })
               .catch(function(err) {
                 console.log('Error loading floppy settings:', err);
               });
           }
 
-          function saveBeepOnStep() {
+          function saveFddSetting(box) {
             var mac = getURLParameter('mac');
-            var box = document.getElementById('beep-on-step');
-            var saved = document.getElementById('beep-saved');
-            if (!mac || !box) return;
+            var saved = document.getElementById(box.id + '-saved');
+            if (!mac) return;
+            var body = {};
+            body[fddSettingBoxes[box.id]] = box.checked ? 1 : 0;
             saved.style.display = 'none';
             fetch('/fdd/' + encodeURIComponent(mac) + '/settings', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ beep_on_step: box.checked ? 1 : 0 })
+              body: JSON.stringify(body)
             }).then(function(res) {
               if (!res.ok) { throw new Error('PUT failed ' + res.status); }
               saved.style.display = 'inline';
@@ -470,8 +476,10 @@
             loadCurrentImage();
             setTimeout(pollCurrentImage, 1000);
             loadFddSettings();
-            var beepBox = document.getElementById('beep-on-step');
-            if (beepBox) { beepBox.onchange = saveBeepOnStep; }
+            Object.keys(fddSettingBoxes).forEach(function(id) {
+              var box = document.getElementById(id);
+              if (box) { box.onchange = function() { saveFddSetting(box); }; }
+            });
           }
 
           // Logout function
@@ -762,11 +770,17 @@
         </div>
 
         <div style="margin-top: 30px; display: flex; flex-direction: column; align-items: center;">
-          <div style="display: flex; flex-direction: column; align-items: flex-start; max-width: 600px; width: 100%;">
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 600px; width: 100%; border-top: 1px solid #ccc; padding-top: 15px;">
+            <div style="font-size: 16px; font-weight: bold;">Floppy sounds</div>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 16px; cursor: pointer;">
               <input type="checkbox" id="beep-on-step" disabled>
               Beep on every floppy head step
-              <span id="beep-saved" style="display: none; color: #3baf16; font-weight: bold;">saved</span>
+              <span id="beep-on-step-saved" style="display: none; color: #3baf16; font-weight: bold;">saved</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 16px; cursor: pointer;">
+              <input type="checkbox" id="beep-other" disabled>
+              Other beeps (connected, disconnected, image loaded, button held)
+              <span id="beep-other-saved" style="display: none; color: #3baf16; font-weight: bold;">saved</span>
             </label>
           </div>
         </div>
