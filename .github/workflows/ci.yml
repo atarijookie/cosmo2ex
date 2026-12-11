@@ -25,6 +25,8 @@ jobs:
 
       - name: Install libraries for ce_cores
         run: |      # USB keyboard / mouse / joysticks - update first, the runner image's package list can point to removed versions
+          # runner image's packages.microsoft.com repo sometimes fails (403 / not signed) and breaks the update - not needed here
+          sudo grep -l -r "packages.microsoft.com" /etc/apt/sources.list.d/ | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libudev-dev libevdev-dev
 
