@@ -197,6 +197,9 @@
         return row.childNodes.length ? row : null;
     }
 
+    var DEVICES_REFRESH_MS = 5000;     // connect / disconnect of a device shows up without reloading the page
+    var lastDevicesJson = null;        // what's shown - redrawn only when /devices returns something else
+
     // Fetch and display devices
     function loadDevices() {
         fetch('/devices', {
@@ -211,6 +214,12 @@
         })
         .then(function(devices) {
             var container = document.getElementById('devices-container');
+
+            var json = JSON.stringify(devices);
+            if (json === lastDevicesJson) {
+                return;                // no change - don't redraw (no flicker, hover stays)
+            }
+            lastDevicesJson = json;
 
             if (devices.length === 0) {
                 container.innerHTML = '<p>No devices found.</p>';
@@ -283,12 +292,22 @@
         })
         .catch(function(error) {
             console.error('Error loading devices:', error);
+            if (lastDevicesJson !== null) {
+                return;                // a refresh failed (server restarting?) - keep showing the last list
+            }
             document.getElementById('devices-container').innerHTML = '<p style="color: red;">Error loading devices. Please refresh the page.</p>';
         });
     }
 
-    // Load devices when page loads
-    document.addEventListener('DOMContentLoaded', loadDevices);
+    // Load devices when page loads, then refresh them periodically
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDevices();
+        setInterval(function() {
+            if (!document.hidden) {    // not while the tab is in the background
+                loadDevices();
+            }
+        }, DEVICES_REFRESH_MS);
+    });
 
     // Logout function
     function logout() {

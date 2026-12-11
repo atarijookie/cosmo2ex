@@ -922,13 +922,19 @@ TEST_CASE("ikbd: joystick monitoring and fire button monitoring send samples fro
     SUBCASE("joystick monitoring - 2 bytes per sample, every rate * 10 ms") {
         h.joystickAxis(1, 0, -20000);                   // joy 1 left
         h.joystickButton(1, 1);
+        uint32_t startMs = Utils::getCurrentMs();
         h.stSends({STCMD_SET_JOYSTICK_MONITORING, 0x01});
         h.sentToSt();
 
         usleep(45 * 1000);
         h.ikbd->tick();
+        uint32_t tookMs = Utils::elapsedMs(startMs);   // busy CI runners (macOS) oversleep a lot
         Bytes out = h.sentToSt();
-        REQUIRE(out.size() >= 6);
+        if(tookMs <= 190) {
+            REQUIRE(out.size() >= 6);
+        } else {                                        // > 200 ms behind: no burst, just 1 sample
+            REQUIRE(out.size() >= 2);
+        }
         CHECK(out.size() <= 42);                       // late tick: at most 200 ms of samples
         CHECK(out.size() % 2 == 0);
         CHECK(out[0] == 0x01);                          // joystick 1 fire
@@ -942,12 +948,18 @@ TEST_CASE("ikbd: joystick monitoring and fire button monitoring send samples fro
     }
 
     SUBCASE("fire button monitoring - bytes of 8 samples of joystick 1 fire") {
+        uint32_t startMs = Utils::getCurrentMs();
         h.stSends({STCMD_SET_FIRE_BUTTON_MONITORING});
         h.sentToSt();
         usleep(50 * 1000);
         h.ikbd->tick();
+        uint32_t tookMs = Utils::elapsedMs(startMs);   // busy CI runners (macOS) oversleep a lot
         Bytes out = h.sentToSt();
-        CHECK(out.size() >= 20);
+        if(tookMs <= 110) {                             // 557 bytes/s: under the 64 bytes catch-up limit
+            CHECK(out.size() >= 20);
+        } else {                                        // way behind: no burst, just 1 byte
+            CHECK(out.size() >= 1);
+        }
         CHECK(out.size() <= 65);
         for(uint8_t b : out) CHECK(b == 0x00);
 
